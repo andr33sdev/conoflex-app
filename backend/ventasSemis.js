@@ -36,7 +36,7 @@ function agruparVentasSemis({ semis, recetas, items, pvML = pvsMercadoLibre() })
     const cant = Number(it.cantidad) || 0;
     if (!signo || !cant) continue;
     const canal = canalDe(it, pvML);
-    const mes = String(it.fecha || "").slice(0, 7);
+    const mes = it.ym || String(it.fecha || "").slice(0, 7);
 
     for (const rec of recs) {
       const acc = porSemi.get(rec.semiId);
@@ -103,7 +103,7 @@ async function analizarVentasSemis(db, { desde, hasta, semiIds }) {
 
   // Líneas de factura (y notas de crédito, signo negativo) del rango.
   const [items] = await db.query(
-    `SELECT UPPER(TRIM(i.codigo)) AS codigo, i.cantidad, f.signo, f.empresa, f.punto_venta, f.fecha
+    `SELECT UPPER(TRIM(i.codigo)) AS codigo, i.cantidad, f.signo, f.empresa, f.punto_venta, DATE_FORMAT(f.fecha, '%Y-%m') AS ym
        FROM factura_items i JOIN facturas f ON f.id = i.factura_id
       WHERE f.fecha BETWEEN ? AND ? AND f.signo <> 0`,
     [desde, hasta],

@@ -238,16 +238,17 @@ function SemiCard({ s }) {
       {/* Serie mensual */}
       {s.porMes.length > 0 && (
         <div className="mt-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500 mb-2">Por mes</p>
-          <div className="flex items-end gap-1.5 h-28">
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500 mb-3">Por mes</p>
+          <div className="flex items-end gap-1.5 h-36 border-b border-white/[0.07]">
             {s.porMes.map((m) => (
-              <div key={m.mes} className="flex-1 min-w-0 flex flex-col items-center gap-1 group">
-                <div className="w-full rounded-t-md bg-[#FF5A00]/70 group-hover:bg-[#FF5A00] transition-colors relative" style={{ height: `${Math.max(3, (Math.abs(m.unidades) / max) * 100)}%` }}>
-                  <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold text-zinc-300 opacity-0 group-hover:opacity-100 whitespace-nowrap">{u(m.unidades)}</span>
-                </div>
-                <span className="text-[9px] text-zinc-600 truncate w-full text-center">{mesLabel(m.mes)}</span>
+              <div key={m.mes} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center group">
+                <span className="mb-1 text-[10px] font-bold text-zinc-400 tabular-nums opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">{u(m.unidades)}</span>
+                <div className="w-full max-w-[34px] rounded-t-md bg-[#FF5A00]/75 group-hover:bg-[#FF5A00] transition-colors" style={{ height: `${Math.max(2, (Math.abs(m.unidades) / max) * 100)}%` }} />
               </div>
             ))}
+          </div>
+          <div className="flex gap-1.5 mt-1.5">
+            {s.porMes.map((m) => <span key={m.mes} className="flex-1 min-w-0 text-[9px] text-zinc-500 text-center truncate">{mesLabel(m.mes)}</span>)}
           </div>
         </div>
       )}

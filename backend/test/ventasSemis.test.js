@@ -63,6 +63,16 @@ test("arma serie mensual y top de productos", () => {
   assert.equal(base.topProductos[0].unidadesSemi, 20);
 });
 
+test("agrupa por mes usando el campo ym (como lo manda el backend)", () => {
+  const items = [
+    { codigo: "CONO75", cantidad: 5, signo: 1, empresa: "CONOPLAS", punto_venta: "0001", ym: "2026-01" },
+    { codigo: "CONO75", cantidad: 3, signo: 1, empresa: "CONOPLAS", punto_venta: "0001", ym: "2026-01" },
+    { codigo: "CONO75", cantidad: 1, signo: 1, empresa: "CONOPLAS", punto_venta: "0001", ym: "2026-02" },
+  ];
+  const base = agruparVentasSemis({ semis, recetas, items, pvML }).semis.find((s) => s.id === 1);
+  assert.deepEqual(base.porMes, [{ mes: "2026-01", unidades: 16 }, { mes: "2026-02", unidades: 2 }]);
+});
+
 test("ignora códigos que no son de ningún producto con receta", () => {
   const items = [{ codigo: "OTRO_PRODUCTO", cantidad: 99, signo: 1, empresa: "CONOPLAS", punto_venta: "0001", fecha: "2026-03-10" }];
   const { totales } = agruparVentasSemis({ semis, recetas, items, pvML });
