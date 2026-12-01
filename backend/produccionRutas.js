@@ -879,6 +879,10 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     const [anio, m] = mes.split("-").map(Number);
     const desde = `${mes}-01`;
     const hasta = `${mes}-${String(new Date(anio, m, 0).getDate()).padStart(2, "0")}`;
+    // Filtro opcional por un semielaborado (su código): limita calendario, totales y detalle a ese.
+    const semi = String(req.query.semi || "").trim();
+    const filtroSemi = semi ? " AND modelo_codigo = ?" : "";
+    const argsSemi = semi ? [semi] : [];
     const [filas] = await db.query(
       `SELECT ${FECHA("fecha")} AS fecha,
               SUM(CASE WHEN estado = 'APROBADA' THEN total_producido - fallas ELSE 0 END) AS buenas,
@@ -886,18 +890,29 @@ function registrarRutasProduccion(app, db, requirePermiso) {
               COUNT(DISTINCT CASE WHEN estado = 'APROBADA' THEN modelo_codigo END) AS productos,
               COUNT(DISTINCT CASE WHEN estado = 'APROBADA' THEN maquina END) AS maquinas
          FROM prod_cargas
-        WHERE fecha BETWEEN ? AND ? AND estado <> 'RECHAZADA'
+        WHERE fecha BETWEEN ? AND ? AND estado <> 'RECHAZADA'${filtroSemi}
         GROUP BY ${FECHA("fecha")} ORDER BY fecha`,
-      [desde, hasta],
+      [desde, hasta, ...argsSemi],
     );
     const dias = filas.map((f) => ({ fecha: f.fecha, buenas: Number(f.buenas) || 0, por_aprobar: Number(f.por_aprobar) || 0, productos: Number(f.productos) || 0, maquinas: Number(f.maquinas) || 0 }));
+    // Semielaborados producidos en el mes (para poblar el selector). Ordenados por lo producido.
+    const [semisMes] = await db.query(
+      `SELECT modelo_codigo AS codigo, MAX(modelo_nombre) AS nombre,
+              SUM(CASE WHEN estado = 'APROBADA' THEN total_producido - fallas ELSE 0 END) AS buenas
+         FROM prod_cargas
+        WHERE fecha BETWEEN ? AND ? AND estado <> 'RECHAZADA' AND modelo_codigo IS NOT NULL AND modelo_codigo <> ''
+        GROUP BY modelo_codigo ORDER BY buenas DESC, nombre`,
+      [desde, hasta],
+    );
     res.json({
       mes,
       desde,
       hasta,
+      semi: semi || null,
       total_buenas: dias.reduce((t, d) => t + d.buenas, 0),
       total_por_aprobar: dias.reduce((t, d) => t + d.por_aprobar, 0),
       dias,
+      semis: semisMes.map((s) => ({ codigo: s.codigo, nombre: s.nombre, buenas: Number(s.buenas) || 0 })),
     });
   }));
 
@@ -905,13 +920,15 @@ function registrarRutasProduccion(app, db, requirePermiso) {
   app.get("/api/prod/producido/dia", PLAN, seguro(async (req, res) => {
     const fecha = String(req.query.fecha || "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return res.status(400).json({ error: "Fecha inválida." });
+    const semi = String(req.query.semi || "").trim();
+    const filtroSemi = semi ? " AND modelo_codigo = ?" : "";
     const [rows] = await db.query(
       `SELECT id, turno, lote, modelo_nombre, modelo_codigo, maquina, operario,
               total_producido, fallas, (total_producido - fallas) AS buenas, estado
          FROM prod_cargas
-        WHERE fecha = ? AND estado <> 'RECHAZADA'
+        WHERE fecha = ? AND estado <> 'RECHAZADA'${filtroSemi}
         ORDER BY turno, maquina, id`,
-      [fecha],
+      semi ? [fecha, semi] : [fecha],
     );
     res.json({ fecha, cargas: rows.map((r) => ({ ...r, total_producido: Number(r.total_producido), fallas: Number(r.fallas), buenas: Number(r.buenas) })) });
   }));
