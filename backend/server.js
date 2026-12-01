@@ -45,7 +45,7 @@ const { asegurarMovimientos, registrarRutasMovimientos, sincronizarHojas, inicia
 const solInternas = require("./solicitudesInternas");
 const { asegurarConfigApp, leerBool: leerConfigBool, guardarConfig, DEFAULTS: CONFIG_DEFAULTS } = require("./configApp");
 const { iniciarAlertaStockMinimo, revisarStockMinimoSemis } = require("./alertasStock");
-const { analizarVentasSemis } = require("./ventasSemis");
+const { analizarVentasSemis, detalleClientesSemi } = require("./ventasSemis");
 const { registrarRutasFotos } = require("./comercial/fotos");
 const { generarCotizacion } = require("./comercial/cotizador");
 const { crearCorreoCrudo } = require("./comercial/correo");
@@ -4350,6 +4350,16 @@ app.get("/api/informes/ventas-semielaborados", requirePermiso("ventas-semielabor
   try {
     const semiIds = String(req.query.semis || "").split(",").map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0);
     const datos = await analizarVentasSemis(db, { desde: String(req.query.desde || ""), hasta: String(req.query.hasta || ""), semiIds });
+    res.json(datos);
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+// Detalle de clientes que compraron un semielaborado en el rango (para el drill-down).
+app.get("/api/informes/ventas-semielaborados/clientes", requirePermiso("ventas-semielaborados"), async (req, res) => {
+  try {
+    const datos = await detalleClientesSemi(db, { desde: String(req.query.desde || ""), hasta: String(req.query.hasta || ""), semiId: req.query.semi });
     res.json(datos);
   } catch (error) {
     res.status(error.status || 500).json({ error: error.message });
