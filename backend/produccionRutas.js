@@ -138,6 +138,15 @@ async function asegurarTablasProduccion(db) {
  * propias: cargas de la asignación, más nueva primero. Devuelve las partes vigentes (sin rechazadas), de la más vieja a la más nueva,
  * y el estado y totales de conjunto.
  */
+// Elige el día que la tablet debe mostrar a partir de las filas (día+turno con pendientes, ordenadas
+// de más vieja a más nueva). Si no hay pendientes, el día base (hoy). retenida = quedó en un día anterior.
+function elegirDiaDeTrabajo(filas, base) {
+  if (!filas || !filas.length) return { fecha: base, turno: null, pendientes: 0, retenida: false };
+  const f = filas[0];
+  const pendientes = filas.filter((x) => x.fecha === f.fecha).reduce((t, x) => t + Number(x.pendientes), 0);
+  return { fecha: f.fecha, turno: f.turno, pendientes, retenida: f.fecha < base };
+}
+
 function partesDe(propias) {
   const vigentes = propias.filter((c) => c.estado !== "RECHAZADA").reverse();
   const partes = vigentes.map((c) => ({ id: c.id, operario: c.operario, estado: c.estado, total_producido: Number(c.total_producido), fallas: Number(c.fallas), buenas: Number(c.total_producido) - Number(c.fallas) }));
@@ -718,6 +727,27 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     res.json({ ok: true });
   }));
 
+  // El día que la tablet debe mostrar: no avanza sola al día nuevo si quedó producción
+  // lanzada sin cargar en un día anterior. Devuelve el día más viejo (dentro de una ventana)
+  // que tenga al menos una producción lanzada sin carga; si no hay ninguno, el día base (hoy).
+  const TABLET_DIAS_ATRAS = Math.max(0, Number(process.env.TABLET_DIAS_ATRAS) || 3);
+  app.get("/api/prod/tablet/dia-actual", TABLET, seguro(async (req, res) => {
+    const base = esISO(req.query.base) ? req.query.base : hoyISO();
+    const desde = P.sumarDias(base, -TABLET_DIAS_ATRAS);
+    const [filas] = await db.query(
+      `SELECT ${FECHA("a.fecha")} AS fecha, a.turno, COUNT(*) AS pendientes
+         FROM prod_asignaciones a
+         JOIN prod_turnos t ON t.fecha = a.fecha AND t.turno = a.turno AND t.lanzado = 1
+        WHERE a.fecha BETWEEN ? AND ?
+          AND a.maquina_id IS NOT NULL AND a.operario IS NOT NULL AND a.operario <> '' AND a.receta_confirmada = 1
+          AND NOT EXISTS (SELECT 1 FROM prod_cargas c WHERE c.asignacion_id = a.id AND c.estado <> 'RECHAZADA')
+        GROUP BY a.fecha, a.turno
+        ORDER BY a.fecha ASC, FIELD(a.turno, 'DIA', 'NOCHE')`,
+      [desde, base],
+    );
+    res.json(elegirDiaDeTrabajo(filas, base));
+  }));
+
   // ---------------------------------------------------------------- tablet de planta
   app.get("/api/prod/tablet", TABLET, seguro(async (req, res) => {
     const fecha = esISO(req.query.fecha) ? req.query.fecha : hoyISO();
@@ -1084,4 +1114,4 @@ function registrarRutasProduccion(app, db, requirePermiso) {
   }));
 }
 
-module.exports = { asegurarTablasProduccion, registrarRutasProduccion, partesDe };
+module.exports = { asegurarTablasProduccion, registrarRutasProduccion, partesDe, elegirDiaDeTrabajo };
