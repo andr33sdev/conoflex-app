@@ -2,7 +2,7 @@
 // vendió (según las ingenierías de los productos terminados facturados), separado por Conoplas, Serenplas y
 // MercadoLibre. Los datos salen de las facturas reales (carpetas de Equal).
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Building2, Calendar, Loader2, Package, Search, Store, TrendingUp, Users, X } from "lucide-react";
+import { BarChart3, Building2, Calendar, Check, Loader2, Package, Search, Store, TrendingUp, Users, X } from "lucide-react";
 import { api, sinSemi } from "./produccion/util";
 
 const n0 = (v) => Number(v || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
@@ -282,6 +282,9 @@ function SemiCard({ s, rango }) {
 function ClientesModal({ semi, rango, onCerrar }) {
   const [clientes, setClientes] = useState(null);
   const [error, setError] = useState("");
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(() => new Set()); // índices tildados; vacío = todos
+
   useEffect(() => {
     let vivo = true;
     api(`/api/informes/ventas-semielaborados/clientes?desde=${rango.desde}&hasta=${rango.hasta}&semi=${semi.id}`)
@@ -290,42 +293,78 @@ function ClientesModal({ semi, rango, onCerrar }) {
     return () => { vivo = false; };
   }, [semi.id, rango.desde, rango.hasta]);
 
+  const toggle = (i) => setSel((s) => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
+  const t = q.trim().toLowerCase();
+  const visibles = (clientes || []).map((c, i) => ({ c, i })).filter(({ c }) => !t || `${c.nombre || ""} ${c.cuit || ""}`.toLowerCase().includes(t));
+  // Resumen: lo tildado, o todo si no hay nada tildado.
+  const base = sel.size ? (clientes || []).filter((_, i) => sel.has(i)) : clientes || [];
+  const resumen = base.reduce((a, c) => ({ vendidas: a.vendidas + c.vendidas, devueltas: a.devueltas + c.devueltas }), { vendidas: 0, devueltas: 0 });
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={onCerrar}>
       <div className="w-full sm:max-w-lg max-h-[85vh] flex flex-col bg-[#101014] border border-white/[0.1] rounded-t-3xl sm:rounded-3xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.07]">
           <div className="min-w-0">
             <h3 className="text-base font-extrabold text-white truncate">Clientes · {sinSemi(semi.nombre)}</h3>
-            <p className="text-xs text-zinc-500">Quién compró en el rango elegido</p>
+            <p className="text-xs text-zinc-500">Tildá uno o más para ver solo esos. Por defecto, todos.</p>
           </div>
           <button onClick={onCerrar} aria-label="Cerrar" className="w-9 h-9 grid place-items-center rounded-xl text-zinc-400 hover:bg-white/[0.08] cursor-pointer"><X size={18} /></button>
         </div>
-        <div className="overflow-y-auto px-3 py-3">
+
+        {clientes && clientes.length > 0 && (
+          <div className="px-4 pt-3 pb-2 border-b border-white/[0.05]">
+            <div className="relative">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente por nombre…" className="w-full min-h-[42px] rounded-xl bg-white/[0.05] border border-white/[0.08] pl-9 pr-3 text-sm text-white placeholder:text-zinc-600 outline-none focus:border-[#FF5A00]/60" />
+            </div>
+          </div>
+        )}
+
+        <div className="overflow-y-auto px-3 py-3 flex-1">
           {error ? (
             <p className="text-sm text-rose-300 px-2 py-6 text-center">{error}</p>
           ) : !clientes ? (
             <div className="grid place-items-center py-10 text-zinc-500"><Loader2 className="animate-spin" /></div>
           ) : clientes.length === 0 ? (
             <p className="text-sm text-zinc-500 px-2 py-6 text-center">No hay clientes con compras de este semielaborado en el rango.</p>
+          ) : visibles.length === 0 ? (
+            <p className="text-sm text-zinc-500 px-2 py-6 text-center">Ningún cliente coincide con “{q}”.</p>
           ) : (
-            clientes.map((c, i) => (
-              <div key={(c.cuit || c.nombre) + i} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 odd:bg-white/[0.02]">
-                <div className="min-w-0">
-                  <span className={`block text-sm font-semibold truncate ${c.consumidorFinal ? "text-[#FFD60A]" : "text-zinc-100"}`}>{c.nombre || "Sin nombre"}</span>
-                  {c.consumidorFinal ? (
-                    <span className="block text-[11px] text-zinc-500">{c.compradores ? `${c.compradores} compradores distintos` : "Ventas a consumidor final"}</span>
-                  ) : c.cuit ? (
-                    <span className="block text-[11px] text-zinc-600 tabular-nums">CUIT {c.cuit}</span>
-                  ) : null}
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="block text-sm font-extrabold tabular-nums text-[#FF5A00]">{u(c.vendidas)} u.</span>
-                  {c.devueltas > 0 && <span className="block text-[11px] font-bold text-rose-300/90">{u(c.devueltas)} devueltas</span>}
-                </div>
-              </div>
-            ))
+            visibles.map(({ c, i }) => {
+              const marcado = sel.has(i);
+              return (
+                <button key={i} onClick={() => toggle(i)} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left odd:bg-white/[0.02] hover:bg-white/[0.05] cursor-pointer">
+                  <span className={`w-5 h-5 shrink-0 rounded-md border grid place-items-center ${marcado ? "bg-[#FF5A00] border-[#FF5A00]" : "border-white/20"}`}>{marcado && <Check size={13} className="text-black" strokeWidth={3} />}</span>
+                  <div className="min-w-0 flex-1">
+                    <span className={`block text-sm font-semibold truncate ${c.consumidorFinal ? "text-[#FFD60A]" : "text-zinc-100"}`}>{c.nombre || "Sin nombre"}</span>
+                    {c.consumidorFinal ? (
+                      <span className="block text-[11px] text-zinc-500">{c.compradores ? `${c.compradores} compradores distintos` : "Ventas a consumidor final"}</span>
+                    ) : c.cuit ? (
+                      <span className="block text-[11px] text-zinc-600 tabular-nums">CUIT {c.cuit}</span>
+                    ) : null}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="block text-sm font-extrabold tabular-nums text-[#FF5A00]">{u(c.vendidas)} u.</span>
+                    {c.devueltas > 0 && <span className="block text-[11px] font-bold text-rose-300/90">{u(c.devueltas)} devueltas</span>}
+                  </div>
+                </button>
+              );
+            })
           )}
         </div>
+
+        {clientes && clientes.length > 0 && (
+          <div className="px-5 py-3.5 border-t border-white/[0.07] bg-[#0c0c10] flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-zinc-500">{sel.size ? `${sel.size} seleccionado${sel.size > 1 ? "s" : ""}` : `Todos (${clientes.length})`}</span>
+              {resumen.devueltas > 0 && <span className="block text-[11px] text-rose-300/90">{u(resumen.devueltas)} u. devueltas</span>}
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {sel.size > 0 && <button onClick={() => setSel(new Set())} className="text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">Limpiar</button>}
+              <span className="text-xl font-black tabular-nums text-[#FF5A00]">{u(resumen.vendidas)}<span className="text-sm font-bold text-zinc-500"> u.</span></span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
