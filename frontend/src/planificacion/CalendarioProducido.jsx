@@ -1,7 +1,7 @@
 // Calendario de la producción realizada: mes a mes, cada día muestra lo producido (aprobado) y
 // lo que está por aprobar. Al tocar un día se ve el detalle en tabla.
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, FileDown, Loader2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, FileDown, Filter, Loader2, X } from "lucide-react";
 import { api, num, sinSemi, turnoLabel } from "../produccion/util";
 import { getApiUrl } from "../apiConfig";
 
@@ -26,16 +26,80 @@ function sumarMes(mes, delta) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+// Selector de un semielaborado para filtrar todo el calendario. Buscable; "Todos" lo quita.
+function SelectorSemi({ semis, valor, nombreSel, onElegir }) {
+  const [abierto, setAbierto] = useState(false);
+  const [q, setQ] = useState("");
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const cerrar = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
+    document.addEventListener("mousedown", cerrar);
+    return () => document.removeEventListener("mousedown", cerrar);
+  }, [abierto]);
+
+  const filtro = q.trim().toLowerCase();
+  const lista = filtro
+    ? semis.filter((s) => sinSemi(s.nombre).toLowerCase().includes(filtro) || String(s.codigo).toLowerCase().includes(filtro))
+    : semis;
+  const nombreValor = valor ? (nombreSel || semis.find((s) => s.codigo === valor)?.nombre || valor) : "";
+  const etiqueta = valor ? sinSemi(nombreValor) : "Todos los semielaborados";
+
+  return (
+    <div ref={ref} className="relative flex items-center gap-1.5">
+      <button
+        onClick={() => setAbierto((v) => !v)}
+        className={`inline-flex items-center gap-2 h-10 px-3 rounded-xl border text-[14px] font-bold cursor-pointer max-w-[300px] ${
+          valor ? "border-[#FF5A00]/60 bg-[#FF5A00]/[0.08] text-white" : "border-white/[0.08] bg-[#111114] text-zinc-200 hover:border-[#FF5A00]/50"
+        }`}
+      >
+        <Filter size={15} className="text-zinc-400 shrink-0" />
+        <span className="truncate">{etiqueta}</span>
+        <ChevronDown size={15} className="text-zinc-500 shrink-0" />
+      </button>
+      {valor && (
+        <button onClick={() => onElegir(null)} aria-label="Quitar filtro" className="w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={15} /></button>
+      )}
+      {abierto && (
+        <div className="absolute z-30 top-11 left-0 w-[320px] rounded-xl border border-white/[0.1] bg-[#15151a] shadow-xl shadow-black/50 p-1.5">
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar semielaborado…"
+            className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50"
+          />
+          <div className="max-h-[280px] overflow-y-auto custom-scrollbar">
+            <button onClick={() => { onElegir(null); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-white/[0.06] cursor-pointer ${!valor ? "text-[#FF5A00] font-semibold" : "text-zinc-300"}`}>Todos los semielaborados</button>
+            {lista.map((s) => (
+              <button
+                key={s.codigo}
+                onClick={() => { onElegir(s.codigo, s.nombre); setAbierto(false); setQ(""); }}
+                className={`w-full text-left px-3 py-2 rounded-lg hover:bg-white/[0.06] cursor-pointer ${s.codigo === valor ? "bg-[#FF5A00]/[0.12]" : ""}`}
+              >
+                <span className="block text-sm font-semibold text-white truncate">{sinSemi(s.nombre)}</span>
+                <span className="block text-[11px] text-zinc-500">{s.codigo} · {num(s.buenas)} u</span>
+              </button>
+            ))}
+            {lista.length === 0 && <p className="px-3 py-3 text-xs text-zinc-600">Sin producción para esa búsqueda este mes.</p>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Detalle de un día en tabla.
-function DetalleDia({ fecha, onCerrar }) {
+function DetalleDia({ fecha, semi, onCerrar }) {
   const [dato, setDato] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let vivo = true;
     setDato(null);
-    api(`/api/prod/producido/dia?fecha=${fecha}`).then((d) => vivo && setDato(d)).catch((e) => vivo && setError(e.message));
+    const qs = semi ? `?fecha=${fecha}&semi=${encodeURIComponent(semi)}` : `?fecha=${fecha}`;
+    api(`/api/prod/producido/dia${qs}`).then((d) => vivo && setDato(d)).catch((e) => vivo && setError(e.message));
     return () => { vivo = false; };
-  }, [fecha]);
+  }, [fecha, semi]);
 
   const [a, m, d] = fecha.split("-").map(Number);
   const titulo = `${d} de ${MESES[m - 1]}`;
@@ -100,14 +164,19 @@ export default function CalendarioProducido() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [diaSel, setDiaSel] = useState(null);
+  const [semiSel, setSemiSel] = useState(null);     // código del semielaborado filtrado, o null = todos
+  const [nombreSel, setNombreSel] = useState("");    // su nombre, para la etiqueta aunque no esté en el mes
 
   useEffect(() => {
     let vivo = true;
     setData(null);
     setDiaSel(null);
-    api(`/api/prod/producido?mes=${mes}`).then((d) => vivo && (setData(d), setError(""))).catch((e) => vivo && setError(e.message));
+    const qs = semiSel ? `?mes=${mes}&semi=${encodeURIComponent(semiSel)}` : `?mes=${mes}`;
+    api(`/api/prod/producido${qs}`).then((d) => vivo && (setData(d), setError(""))).catch((e) => vivo && setError(e.message));
     return () => { vivo = false; };
-  }, [mes]);
+  }, [mes, semiSel]);
+
+  const elegirSemi = (codigo, nombre) => { setSemiSel(codigo || null); setNombreSel(nombre || ""); };
 
   const [anio, m] = mes.split("-").map(Number);
   const porFecha = {};
@@ -126,9 +195,10 @@ export default function CalendarioProducido() {
           <button onClick={() => setMes(sumarMes(mes, 1))} aria-label="Mes siguiente" className="w-10 h-10 grid place-items-center rounded-lg text-zinc-300 hover:bg-white/[0.07] cursor-pointer"><ChevronRight size={18} /></button>
         </div>
         {mes !== mesActual() && <button onClick={() => setMes(mesActual())} className="text-sm font-bold text-zinc-300 hover:text-white rounded-lg border border-white/[0.08] px-3 h-10 cursor-pointer">Este mes</button>}
+        <SelectorSemi semis={data?.semis || []} valor={semiSel} nombreSel={nombreSel} onElegir={elegirSemi} />
         {data && (
           <div className="ml-auto flex items-baseline gap-5">
-            <div className="text-right"><span className="block text-[11px] text-zinc-500">Producido en el mes</span><span className="text-xl font-extrabold text-emerald-300 tabular-nums">{num(data.total_buenas)} u</span></div>
+            <div className="text-right"><span className="block text-[11px] text-zinc-500">{semiSel ? "De este semielaborado" : "Producido en el mes"}</span><span className="text-xl font-extrabold text-emerald-300 tabular-nums">{num(data.total_buenas)} u</span></div>
             {data.total_por_aprobar > 0 && <div className="text-right"><span className="block text-[11px] text-zinc-500">Por aprobar</span><span className="text-xl font-extrabold text-[#FFD60A] tabular-nums">{num(data.total_por_aprobar)} u</span></div>}
           </div>
         )}
@@ -165,7 +235,7 @@ export default function CalendarioProducido() {
                   {conProd ? (
                     <>
                       <span className="block text-[15px] sm:text-[16px] font-extrabold text-white tabular-nums leading-tight mt-0.5">{num(info.buenas)}</span>
-                      <span className="block text-[11px] text-zinc-500">{info.productos} prod · {info.maquinas} máq</span>
+                      <span className="block text-[11px] text-zinc-500">{semiSel ? `${info.maquinas} máq` : `${info.productos} prod · ${info.maquinas} máq`}</span>
                     </>
                   ) : null}
                   {info?.por_aprobar > 0 && <span className="block text-[11px] text-[#FFD60A] mt-0.5">+{num(info.por_aprobar)} por aprobar</span>}
@@ -174,7 +244,10 @@ export default function CalendarioProducido() {
             })}
           </div>
 
-          {diaSel && <DetalleDia fecha={diaSel} onCerrar={() => setDiaSel(null)} />}
+          {semiSel && data.total_buenas === 0 && data.total_por_aprobar === 0 && (
+            <p className="mt-4 rounded-2xl border border-white/[0.08] bg-[#0f0f12] p-4 text-sm text-zinc-400">No se produjo este semielaborado en {MESES[m - 1]} {anio}. Probá con otro mes.</p>
+          )}
+          {diaSel && <DetalleDia fecha={diaSel} semi={semiSel} onCerrar={() => setDiaSel(null)} />}
         </>
       )}
     </section>
