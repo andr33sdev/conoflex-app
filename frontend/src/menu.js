@@ -28,6 +28,7 @@ import {
   FlaskConical,
   Microscope,
   Warehouse,
+  TrendingUp,
 } from "lucide-react";
 
 export const INICIO = {
@@ -257,6 +258,15 @@ export const ALL_MENU_ITEMS = [
     desc: "Tablero de indicadores del negocio",
     kw: "kpi tablero indicadores",
     highlight: true,
+  },
+  {
+    id: "ventas-semielaborados",
+    corto: "Ventas semis",
+    grupo: "inteligencia",
+    label: "Ventas de semielaborados",
+    icon: TrendingUp,
+    desc: "Cuánto se vendió de cada semielaborado, por Conoplas, Serenplas y MercadoLibre",
+    kw: "ventas semielaborados facturas conoplas serenplas mercadolibre",
   },
 
   {
