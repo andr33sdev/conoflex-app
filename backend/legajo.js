@@ -55,9 +55,13 @@ async function asegurarNotas(db) {
     editado_en DATETIME NULL,
     KEY idx_autor_operario (autor_id, operario, fecha)
   )`);
+  // tipo: null = nota común; "JUSTIFICACION" = justificación de un día (retiro, falta, etc.).
+  const [col] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'legajo_notas' AND column_name = 'tipo'");
+  if (!col[0].n) await db.query("ALTER TABLE legajo_notas ADD COLUMN tipo VARCHAR(20) NULL");
 }
 
 const TONOS = ["POSITIVO", "NEGATIVO"];
+const TIPOS_NOTA = ["JUSTIFICACION"];
 const hoyLocal = () => fechaDe(new Date());
 
 function datosNota(b, { parcial = false } = {}) {
@@ -68,6 +72,7 @@ function datosNota(b, { parcial = false } = {}) {
     out.texto = t.slice(0, 5000);
   }
   if (!parcial || b.tono !== undefined) out.tono = TONOS.includes(b.tono) ? b.tono : null;
+  if (!parcial || b.tipo !== undefined) out.tipo = TIPOS_NOTA.includes(b.tipo) ? b.tipo : null;
   if (!parcial || b.fecha !== undefined) {
     const f = b.fecha ? String(b.fecha) : hoyLocal();
     if (!FECHA.test(f)) throw err(400, "Fecha inválida.");
@@ -81,12 +86,18 @@ function datosNota(b, { parcial = false } = {}) {
 async function leerNotas(db, { operario, autorId }) {
   await asegurarNotas(db);
   const [notas] = await db.query(
-    `SELECT id, operario, DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha, texto, tono, autor_nombre,
+    `SELECT id, operario, DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha, texto, tono, tipo, autor_nombre,
             DATE_FORMAT(creado_en, '%Y-%m-%d %H:%i') AS creado_en, DATE_FORMAT(editado_en, '%Y-%m-%d %H:%i') AS editado_en
        FROM legajo_notas WHERE autor_id = ? AND operario = ? ORDER BY fecha DESC, id DESC`,
     [autorId, operario],
   );
-  return { notas, positivas: notas.filter((n) => n.tono === "POSITIVO").length, negativas: notas.filter((n) => n.tono === "NEGATIVO").length, total: notas.length };
+  return {
+    notas,
+    positivas: notas.filter((n) => n.tono === "POSITIVO").length,
+    negativas: notas.filter((n) => n.tono === "NEGATIVO").length,
+    justificaciones: notas.filter((n) => n.tipo === "JUSTIFICACION").length,
+    total: notas.length,
+  };
 }
 
 async function crearNota(db, { operario, autorId, autorNombre, ...b }) {
@@ -95,7 +106,7 @@ async function crearNota(db, { operario, autorId, autorNombre, ...b }) {
   if (!operario) throw err(400, "Falta el operario.");
   if (!autorId) throw err(401, "Sesión inválida.");
   const d = datosNota(b);
-  const [r] = await db.query("INSERT INTO legajo_notas (operario, fecha, texto, tono, autor_id, autor_nombre) VALUES (?,?,?,?,?,?)", [operario.slice(0, 150), d.fecha, d.texto, d.tono, autorId, autorNombre ? String(autorNombre).slice(0, 120) : null]);
+  const [r] = await db.query("INSERT INTO legajo_notas (operario, fecha, texto, tono, tipo, autor_id, autor_nombre) VALUES (?,?,?,?,?,?,?)", [operario.slice(0, 150), d.fecha, d.texto, d.tono, d.tipo || null, autorId, autorNombre ? String(autorNombre).slice(0, 120) : null]);
   return { ok: true, id: r.insertId };
 }
 

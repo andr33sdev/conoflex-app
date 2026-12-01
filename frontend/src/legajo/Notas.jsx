@@ -1,7 +1,7 @@
 // Notas personales sobre el operario: lo bueno y lo malo que uno va viendo, para tenerlo a mano al tomar decisiones.
 // Cada nota puede marcarse positiva (verde) o negativa (roja). Solo las ve quien las escribió.
 import { useCallback, useEffect, useState } from "react";
-import { Check, Loader2, Lock, Pencil, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
+import { CalendarCheck, Check, Loader2, Lock, Pencil, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
 const hoy = () => {
@@ -61,8 +61,9 @@ function Nota({ n, alCambiar, setError }) {
     }
   };
   const Icono = t?.icono;
+  const esJust = n.tipo === "JUSTIFICACION";
   return (
-    <li className={`rounded-lg border border-zinc-800 border-l-4 ${t ? t.borde : "border-l-zinc-700"} bg-[#121212] p-3.5`}>
+    <li className={`rounded-lg border border-zinc-800 border-l-4 ${t ? t.borde : esJust ? "border-l-amber-500" : "border-l-zinc-700"} bg-[#121212] p-3.5`}>
       {editando ? (
         <div className="flex flex-col gap-2.5">
           <textarea value={f.texto} onChange={(e) => setF((x) => ({ ...x, texto: e.target.value }))} rows={3} autoFocus className="w-full bg-[#18181b] border border-zinc-700 focus:border-[#FF5A00] rounded-lg p-2.5 text-sm text-white outline-none resize-y" />
@@ -79,6 +80,7 @@ function Nota({ n, alCambiar, setError }) {
           <div className="flex items-start gap-2">
             <p className="flex-1 text-xs text-zinc-500">
               {fechaLarga(n.fecha)}
+              {esJust && <span className="ml-2 inline-flex items-center gap-1 font-bold text-amber-300"><CalendarCheck size={12} /> Justificación</span>}
               {t && <span className={`ml-2 inline-flex items-center gap-1 font-bold ${t.chip}`}>{Icono && <Icono size={12} />} {t.texto}</span>}
               {n.editado_en && <span className="ml-2 text-zinc-600">· editada</span>}
             </p>
@@ -137,7 +139,7 @@ export default function Notas({ operario, alContar }) {
     }
   };
 
-  const visibles = (datos?.notas || []).filter((n) => filtro === "TODAS" || n.tono === filtro);
+  const visibles = (datos?.notas || []).filter((n) => filtro === "TODAS" || (filtro === "JUSTIFICACION" ? n.tipo === "JUSTIFICACION" : n.tono === filtro));
 
   return (
     <div className="flex flex-col gap-4">
@@ -163,8 +165,8 @@ export default function Notas({ operario, alContar }) {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            {[["TODAS", `Todas (${datos.total})`], ["POSITIVO", `Positivas (${datos.positivas})`], ["NEGATIVO", `Negativas (${datos.negativas})`]].map(([k, t]) => (
-              <button key={k} onClick={() => setFiltro(k)} className={`px-3 py-1.5 rounded text-[11px] font-bold cursor-pointer ${filtro === k ? (k === "POSITIVO" ? "bg-emerald-500/20 text-emerald-300" : k === "NEGATIVO" ? "bg-rose-500/20 text-rose-300" : "bg-[#FF5A00] text-white") : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>{t}</button>
+            {[["TODAS", `Todas (${datos.total})`], ["POSITIVO", `Positivas (${datos.positivas})`], ["NEGATIVO", `Negativas (${datos.negativas})`], ...(datos.justificaciones ? [["JUSTIFICACION", `Justificaciones (${datos.justificaciones})`]] : [])].map(([k, t]) => (
+              <button key={k} onClick={() => setFiltro(k)} className={`px-3 py-1.5 rounded text-[11px] font-bold cursor-pointer ${filtro === k ? (k === "POSITIVO" ? "bg-emerald-500/20 text-emerald-300" : k === "NEGATIVO" ? "bg-rose-500/20 text-rose-300" : k === "JUSTIFICACION" ? "bg-amber-500/20 text-amber-300" : "bg-[#FF5A00] text-white") : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>{t}</button>
             ))}
             {(datos.positivas > 0 || datos.negativas > 0) && (
               <div className="ml-auto flex items-center gap-2 min-w-[140px]" title={`${datos.positivas} positivas · ${datos.negativas} negativas`}>

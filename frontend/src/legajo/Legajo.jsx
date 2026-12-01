@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { CalendarCheck, Loader2, X } from "lucide-react";
 import Sanciones from "./Sanciones";
 import Notas from "./Notas";
 
@@ -22,6 +22,47 @@ async function pedir(path) {
   return d;
 }
 
+async function enviar(path, body) {
+  const res = await fetch(`${API_BASE_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || "No se pudo guardar.");
+  return d;
+}
+
+// Justificar un día: escribís el motivo (retiro, falta, permiso…) y queda como registro en "Mis notas".
+function JustificarDia({ operario, fecha, onCerrar, onGuardado }) {
+  const [f, setF] = useState(fecha || iso(new Date()));
+  const [motivo, setMotivo] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+  const hoy = iso(new Date());
+  const guardar = async () => {
+    setGuardando(true); setError("");
+    try {
+      await enviar("/api/legajo/notas", { operario, fecha: f, texto: motivo.trim(), tipo: "JUSTIFICACION" });
+      onGuardado?.(f);
+    } catch (e) { setError(e.message); setGuardando(false); }
+  };
+  return (
+    <div className="rounded-lg border border-amber-800/60 bg-amber-950/20 p-3.5 flex flex-col gap-2.5">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-bold text-amber-200">Justificar un día de {operario}</p>
+        <button onClick={onCerrar} aria-label="Cancelar" className="w-7 h-7 grid place-items-center rounded text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"><X size={14} /></button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="text-[11px] text-zinc-400">Día</label>
+        <input type="date" value={f} max={hoy} onChange={(e) => setF(e.target.value)} className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded-lg outline-none focus:border-[#FF5A00] [color-scheme:dark]" />
+      </div>
+      <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} autoFocus placeholder="Motivo: retiro anticipado por turno médico, falta avisada, permiso, etc." className="w-full bg-[#18181b] border border-zinc-700 focus:border-[#FF5A00] rounded-lg p-2.5 text-sm text-white outline-none resize-y placeholder:text-zinc-600" />
+      {error && <p className="text-xs text-rose-300">{error}</p>}
+      <div className="flex items-center gap-2">
+        <button onClick={guardar} disabled={guardando || !motivo.trim()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-xs font-bold cursor-pointer disabled:opacity-50">{guardando && <Loader2 size={14} className="animate-spin" />} Guardar en Mis notas</button>
+        <button onClick={onCerrar} className="px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-white cursor-pointer">Cancelar</button>
+      </div>
+    </div>
+  );
+}
+
 function Dato({ titulo, valor, detalle, alerta }) {
   return (
     <div className={`rounded-lg border px-3.5 py-3 ${alerta ? "border-amber-800/60 bg-amber-950/20" : "border-zinc-800 bg-[#121212]"}`}>
@@ -32,10 +73,19 @@ function Dato({ titulo, valor, detalle, alerta }) {
   );
 }
 
-function Asistencia({ a }) {
-  if (!a.con_datos) return <p className="text-sm text-zinc-500 text-center py-10">{a.mensaje || "No hay fichadas en este rango."}</p>;
+function Asistencia({ a, operario, onJustificado }) {
+  const [justif, setJustif] = useState(null); // { fecha } o null
+  const abrir = (fecha) => setJustif({ fecha: fecha || iso(new Date()) });
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-end">
+        <button onClick={() => abrir()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-800/60 text-amber-200 text-[11px] font-bold hover:bg-amber-950/30 cursor-pointer"><CalendarCheck size={13} /> Justificar un día</button>
+      </div>
+      {justif && <JustificarDia key={justif.fecha} operario={operario} fecha={justif.fecha} onCerrar={() => setJustif(null)} onGuardado={(f) => { setJustif(null); onJustificado?.(f); }} />}
+      {!a.con_datos ? (
+        <p className="text-sm text-zinc-500 text-center py-10">{a.mensaje || "No hay fichadas en este rango."}</p>
+      ) : (
+      <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <Dato titulo="Días trabajados" valor={a.dias_trabajados} detalle={`${a.fichadas} fichadas`} />
         <Dato titulo="Horas normales" valor={fmt(a.horas_normales)} />
@@ -58,7 +108,7 @@ function Asistencia({ a }) {
         <div className="rounded-lg border border-zinc-800 overflow-hidden">
           <table className="w-full text-xs">
             <thead className="bg-[#121212] text-zinc-500 text-[10px] uppercase tracking-wider">
-              <tr><th className="text-left px-3 py-2">Día</th><th className="text-left px-2">Ingreso</th><th className="text-left px-2">Salida</th><th className="text-right px-2">Normales</th><th className="text-right px-3">Extra</th></tr>
+              <tr><th className="text-left px-3 py-2">Día</th><th className="text-left px-2">Ingreso</th><th className="text-left px-2">Salida</th><th className="text-right px-2">Normales</th><th className="text-right px-3">Extra</th><th className="px-2" /></tr>
             </thead>
             <tbody className="divide-y divide-zinc-900">
               {a.dias.map((d) => (
@@ -68,12 +118,15 @@ function Asistencia({ a }) {
                   <td className={`px-2 font-mono ${d.sin_salida ? "text-amber-300" : "text-zinc-300"}`}>{d.egreso || "sin salida"}</td>
                   <td className="px-2 text-right tabular-nums text-zinc-300">{d.sin_salida ? "—" : fmt(d.horas_normales)}</td>
                   <td className="px-3 text-right tabular-nums text-zinc-300">{d.sin_salida ? "—" : fmt(d.horas_extra)}</td>
+                  <td className="px-2 text-right"><button onClick={() => abrir(d.fecha)} title="Justificar este día" aria-label="Justificar este día" className="text-zinc-600 hover:text-amber-300 cursor-pointer align-middle"><CalendarCheck size={14} /></button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+      </div>
+      )}
     </div>
   );
 }
@@ -214,7 +267,7 @@ export default function Legajo({ operarioInicial, onCerrar }) {
         <div className="flex-1 overflow-y-auto p-5">
           {cargando && tab !== "notas" && <div className="grid place-items-center py-16 text-zinc-500"><Loader2 className="animate-spin" size={22} /></div>}
           {error && <p className="text-sm text-rose-300">{error}</p>}
-          {datos && tab === "asistencia" && <Asistencia a={datos.asistencia} />}
+          {datos && tab === "asistencia" && <Asistencia a={datos.asistencia} operario={operario} onJustificado={() => setCantNotas((n) => (n || 0) + 1)} />}
           {datos && tab === "produccion" && <Produccion p={datos.produccion} />}
           {operario && tab === "notas" && <Notas key={operario} operario={operario} alContar={setCantNotas} />}
           {datos && tab === "sanciones" && <Sanciones operario={datos.operario} datos={datos.sanciones} alCambiar={alCambiar} />}

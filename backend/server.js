@@ -5394,7 +5394,7 @@ app.get("/api/legajo/notas", requireLegajo, async (req, res) => {
 app.post("/api/legajo/notas", requireLegajo, async (req, res) => {
   try {
     const b = req.body || {};
-    res.json(await legajo.crearNota(db, { operario: b.operario, texto: b.texto, tono: b.tono, fecha: b.fecha, autorId: req.user?.id, autorNombre: await nombreAdmin(req) }));
+    res.json(await legajo.crearNota(db, { operario: b.operario, texto: b.texto, tono: b.tono, tipo: b.tipo, fecha: b.fecha, autorId: req.user?.id, autorNombre: await nombreAdmin(req) }));
   } catch (error) {
     responderLegajo(res, error);
   }
