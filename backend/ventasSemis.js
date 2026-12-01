@@ -7,6 +7,17 @@ const { esMercadoLibre, pvsMercadoLibre } = require("./facturas");
 const fechaOk = (f) => /^\d{4}-\d{2}-\d{2}$/.test(String(f || ""));
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+// CUIT genéricos de "consumidor final" (ventas de mostrador / MercadoLibre facturadas con un CUIT comodín).
+// Se agrupan todos bajo una sola fila en vez de mostrarse como un cliente real. Configurable por env.
+const CUITS_GENERICOS = new Set(
+  String(process.env.FACTURAS_CUIT_GENERICOS || "20222222223")
+    .split(/[,;\s]+/)
+    .map((s) => s.replace(/\D/g, ""))
+    .filter(Boolean),
+);
+const LABEL_CONSUMIDOR_FINAL = "Consumidor final / MercadoLibre";
+const esCuitGenerico = (cuit) => CUITS_GENERICOS.has(String(cuit || "").replace(/\D/g, ""));
+
 /** Canal de una línea: MercadoLibre tiene prioridad; si no, por empresa. */
 function canalDe(item, pvML) {
   if (esMercadoLibre(item, pvML)) return "ml";
@@ -83,6 +94,41 @@ function agruparVentasSemis({ semis, recetas, items, pvML = pvsMercadoLibre() })
   return { semis: semisOut, totales };
 }
 
+/**
+ * Agrupa las líneas de factura por cliente, en unidades de semielaborado (cantidad × receta del PT).
+ * Los CUIT comodín de consumidor final se juntan todos en una sola fila "Consumidor final / MercadoLibre".
+ * @param items  [{ codigo(UPPER), cantidad, signo, cliente_cuit, cliente_nombre }]
+ * @param receta Map ptCodigo(UPPER) -> recetaQty del semielaborado.
+ */
+function agruparClientes(items, receta) {
+  const porCliente = new Map();
+  for (const it of items) {
+    const rq = receta.get(it.codigo);
+    if (!rq) continue;
+    const cant = Number(it.cantidad) || 0;
+    if (!cant) continue;
+    const uSemi = cant * rq;
+    const generico = esCuitGenerico(it.cliente_cuit);
+    const key = generico ? "__CONSUMIDOR_FINAL__" : (it.cliente_cuit || "").trim() || (it.cliente_nombre || "").trim().toUpperCase() || "SIN CLIENTE";
+    const c = porCliente.get(key) || {
+      cuit: generico ? "" : it.cliente_cuit || "",
+      nombre: generico ? LABEL_CONSUMIDOR_FINAL : it.cliente_nombre || "Sin nombre",
+      consumidorFinal: generico,
+      compradores: generico ? new Set() : null,
+      vendidas: 0,
+      devueltas: 0,
+    };
+    if (Number(it.signo) > 0) c.vendidas += uSemi;
+    else c.devueltas += uSemi;
+    if (!generico && !c.nombre && it.cliente_nombre) c.nombre = it.cliente_nombre;
+    if (generico && it.cliente_nombre) c.compradores.add(it.cliente_nombre.trim());
+    porCliente.set(key, c);
+  }
+  return [...porCliente.values()]
+    .map((c) => ({ cuit: c.cuit, nombre: c.nombre, consumidorFinal: !!c.consumidorFinal, compradores: c.compradores ? c.compradores.size : undefined, vendidas: r2(c.vendidas), devueltas: r2(c.devueltas) }))
+    .sort((a, b) => b.vendidas - a.vendidas || b.devueltas - a.devueltas);
+}
+
 /** Clientes que compraron (o devolvieron) un semielaborado en el rango. Devuelve [{ cuit, nombre, vendidas, devueltas }]. */
 async function detalleClientesSemi(db, { desde, hasta, semiId }) {
   if (!fechaOk(desde) || !fechaOk(hasta)) throw Object.assign(new Error("Fechas inválidas."), { status: 400 });
@@ -108,24 +154,7 @@ async function detalleClientesSemi(db, { desde, hasta, semiId }) {
     [desde, hasta],
   );
 
-  const porCliente = new Map();
-  for (const it of items) {
-    const rq = receta.get(it.codigo);
-    if (!rq) continue;
-    const cant = Number(it.cantidad) || 0;
-    if (!cant) continue;
-    const uSemi = cant * rq;
-    const key = (it.cliente_cuit || "").trim() || (it.cliente_nombre || "").trim().toUpperCase() || "SIN CLIENTE";
-    const c = porCliente.get(key) || { cuit: it.cliente_cuit || "", nombre: it.cliente_nombre || "Sin nombre", vendidas: 0, devueltas: 0 };
-    if (Number(it.signo) > 0) c.vendidas += uSemi;
-    else c.devueltas += uSemi;
-    if (!c.nombre && it.cliente_nombre) c.nombre = it.cliente_nombre;
-    porCliente.set(key, c);
-  }
-  const clientes = [...porCliente.values()]
-    .map((c) => ({ ...c, vendidas: r2(c.vendidas), devueltas: r2(c.devueltas) }))
-    .sort((a, b) => b.vendidas - a.vendidas || b.devueltas - a.devueltas);
-  return { clientes };
+  return { clientes: agruparClientes(items, receta) };
 }
 
 /** Corre las consultas y devuelve el análisis para el rango y los semielaborados pedidos. */
@@ -168,4 +197,4 @@ async function analizarVentasSemis(db, { desde, hasta, semiIds }) {
   return { desde, hasta, ...resultado, sinReceta, pvMercadoLibre: pvML };
 }
 
-module.exports = { agruparVentasSemis, analizarVentasSemis, detalleClientesSemi, canalDe };
+module.exports = { agruparVentasSemis, analizarVentasSemis, detalleClientesSemi, agruparClientes, canalDe, esCuitGenerico, LABEL_CONSUMIDOR_FINAL };

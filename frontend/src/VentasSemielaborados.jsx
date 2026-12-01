@@ -311,8 +311,12 @@ function ClientesModal({ semi, rango, onCerrar }) {
             clientes.map((c, i) => (
               <div key={(c.cuit || c.nombre) + i} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 odd:bg-white/[0.02]">
                 <div className="min-w-0">
-                  <span className="block text-sm font-semibold text-zinc-100 truncate">{c.nombre || "Sin nombre"}</span>
-                  {c.cuit && <span className="block text-[11px] text-zinc-600 tabular-nums">CUIT {c.cuit}</span>}
+                  <span className={`block text-sm font-semibold truncate ${c.consumidorFinal ? "text-[#FFD60A]" : "text-zinc-100"}`}>{c.nombre || "Sin nombre"}</span>
+                  {c.consumidorFinal ? (
+                    <span className="block text-[11px] text-zinc-500">{c.compradores ? `${c.compradores} compradores distintos` : "Ventas a consumidor final"}</span>
+                  ) : c.cuit ? (
+                    <span className="block text-[11px] text-zinc-600 tabular-nums">CUIT {c.cuit}</span>
+                  ) : null}
                 </div>
                 <div className="text-right shrink-0">
                   <span className="block text-sm font-extrabold tabular-nums text-[#FF5A00]">{u(c.vendidas)} u.</span>
