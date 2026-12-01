@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { agruparVentasSemis, canalDe } = require("../ventasSemis");
+const { agruparVentasSemis, canalDe, agruparClientes, esCuitGenerico } = require("../ventasSemis");
 
 const semis = [
   { id: 1, codigo: "SE_BASE", nombre: "Base cono" },
@@ -80,6 +80,35 @@ test("agrupa por mes usando el campo ym (como lo manda el backend)", () => {
   ];
   const base = agruparVentasSemis({ semis, recetas, items, pvML }).semis.find((s) => s.id === 1);
   assert.deepEqual(base.porMes, [{ mes: "2026-01", unidades: 16 }, { mes: "2026-02", unidades: 2 }]);
+});
+
+test("agrupa los CUIT comodín de consumidor final en una sola fila", () => {
+  const receta = new Map([["CONO50", 1]]);
+  const items = [
+    { codigo: "CONO50", cantidad: 4, signo: 1, cliente_cuit: "20222222223", cliente_nombre: "Carlos Silva" },
+    { codigo: "CONO50", cantidad: 10, signo: 1, cliente_cuit: "20-22222222-3", cliente_nombre: "Sofia Carreras" },
+    { codigo: "CONO50", cantidad: 2, signo: -1, cliente_cuit: "20222222223", cliente_nombre: "Juan Pérez" },
+    { codigo: "CONO50", cantidad: 5, signo: 1, cliente_cuit: "30711577390", cliente_nombre: "SOSTEN S.A." },
+  ];
+  const clientes = agruparClientes(items, receta);
+  const cf = clientes.find((c) => c.consumidorFinal);
+  assert.ok(cf, "debe existir la fila de consumidor final");
+  assert.equal(cf.nombre, "Consumidor final / MercadoLibre");
+  assert.equal(cf.vendidas, 14); // 4 + 10, la devolución va aparte
+  assert.equal(cf.devueltas, 2);
+  assert.equal(cf.compradores, 3); // Carlos, Sofia, Juan
+  assert.equal(cf.cuit, ""); // no muestra el CUIT comodín
+  // el cliente real sigue separado
+  const real = clientes.find((c) => c.cuit === "30711577390");
+  assert.equal(real.nombre, "SOSTEN S.A.");
+  assert.equal(real.vendidas, 5);
+});
+
+test("esCuitGenerico reconoce el comodín con o sin guiones", () => {
+  assert.equal(esCuitGenerico("20222222223"), true);
+  assert.equal(esCuitGenerico("20-22222222-3"), true);
+  assert.equal(esCuitGenerico("30711577390"), false);
+  assert.equal(esCuitGenerico(""), false);
 });
 
 test("ignora códigos que no son de ningún producto con receta", () => {
