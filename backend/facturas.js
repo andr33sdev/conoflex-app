@@ -379,4 +379,4 @@ function registrarRutasFacturas(app, { db, requirePermiso }) {
   });
 }
 
-module.exports = { PERMISO, norm, validarComprobante, repartirTotales, esMercadoLibre, separarHojas, contarComprobantes, armarInforme, asegurarTablasFacturas, guardarLote, informe, registrarRutasFacturas };
+module.exports = { PERMISO, norm, validarComprobante, repartirTotales, esMercadoLibre, pvsMercadoLibre, separarHojas, contarComprobantes, armarInforme, asegurarTablasFacturas, guardarLote, informe, registrarRutasFacturas };

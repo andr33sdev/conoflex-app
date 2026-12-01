@@ -1,0 +1,118 @@
+"use strict";
+// Análisis de ventas de semielaborados a partir de las facturas reales (Conoplas/Serenplas, MercadoLibre incluido)
+// y las ingenierías activas de los productos terminados. Para cada semielaborado elegido y un rango de fechas,
+// calcula cuántas unidades se "vendieron" (según la receta activa de cada PT facturado), separadas por canal.
+const { esMercadoLibre, pvsMercadoLibre } = require("./facturas");
+
+const fechaOk = (f) => /^\d{4}-\d{2}-\d{2}$/.test(String(f || ""));
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+/** Canal de una línea: MercadoLibre tiene prioridad; si no, por empresa. */
+function canalDe(item, pvML) {
+  if (esMercadoLibre(item, pvML)) return "ml";
+  const e = String(item.empresa || "").toUpperCase();
+  if (e.includes("CONOPLAS")) return "conoplas";
+  if (e.includes("SERENPLAS")) return "serenplas";
+  return "otros";
+}
+
+/**
+ * Agrupa las líneas de factura por semielaborado.
+ * @param semis   [{ id, codigo, nombre }] elegidos.
+ * @param recetas Map ptCodigo(UPPER) -> [{ semiId, recetaQty, ptNombre }] (solo de los semis elegidos).
+ * @param items   [{ codigo(UPPER), cantidad, signo, empresa, punto_venta, fecha }] del rango.
+ * @param pvML    puntos de venta de MercadoLibre.
+ */
+function agruparVentasSemis({ semis, recetas, items, pvML = pvsMercadoLibre() }) {
+  const porSemi = new Map();
+  for (const s of semis) {
+    porSemi.set(s.id, { id: s.id, codigo: s.codigo, nombre: s.nombre, total: 0, conoplas: 0, serenplas: 0, ml: 0, otros: 0, meses: new Map(), productos: new Map() });
+  }
+
+  for (const it of items) {
+    const recs = recetas.get(it.codigo);
+    if (!recs || !recs.length) continue;
+    const signo = Number(it.signo) || 0;
+    const cant = Number(it.cantidad) || 0;
+    if (!signo || !cant) continue;
+    const canal = canalDe(it, pvML);
+    const mes = String(it.fecha || "").slice(0, 7);
+
+    for (const rec of recs) {
+      const acc = porSemi.get(rec.semiId);
+      if (!acc) continue;
+      const u = signo * cant * (Number(rec.recetaQty) || 0);
+      if (!u) continue;
+      acc.total += u;
+      acc[canal] += u;
+      if (mes) acc.meses.set(mes, (acc.meses.get(mes) || 0) + u);
+      const p = acc.productos.get(it.codigo) || { codigo: it.codigo, nombre: rec.ptNombre || "", unidadesPT: 0, unidadesSemi: 0 };
+      p.unidadesPT += signo * cant;
+      p.unidadesSemi += u;
+      acc.productos.set(it.codigo, p);
+    }
+  }
+
+  const semisOut = [...porSemi.values()].map((a) => ({
+    id: a.id,
+    codigo: a.codigo,
+    nombre: a.nombre,
+    total: r2(a.total),
+    conoplas: r2(a.conoplas),
+    serenplas: r2(a.serenplas),
+    ml: r2(a.ml),
+    otros: r2(a.otros),
+    porMes: [...a.meses.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([mes, unidades]) => ({ mes, unidades: r2(unidades) })),
+    topProductos: [...a.productos.values()].map((p) => ({ ...p, unidadesPT: r2(p.unidadesPT), unidadesSemi: r2(p.unidadesSemi) })).sort((x, y) => y.unidadesSemi - x.unidadesSemi).slice(0, 10),
+  }));
+
+  const totales = semisOut.reduce(
+    (t, s) => ({ total: t.total + s.total, conoplas: t.conoplas + s.conoplas, serenplas: t.serenplas + s.serenplas, ml: t.ml + s.ml, otros: t.otros + s.otros }),
+    { total: 0, conoplas: 0, serenplas: 0, ml: 0, otros: 0 },
+  );
+  for (const k of Object.keys(totales)) totales[k] = r2(totales[k]);
+
+  return { semis: semisOut, totales };
+}
+
+/** Corre las consultas y devuelve el análisis para el rango y los semielaborados pedidos. */
+async function analizarVentasSemis(db, { desde, hasta, semiIds }) {
+  if (!fechaOk(desde) || !fechaOk(hasta)) throw Object.assign(new Error("Fechas inválidas (usá AAAA-MM-DD)."), { status: 400 });
+  if (desde > hasta) throw Object.assign(new Error("La fecha inicial es posterior a la final."), { status: 400 });
+  const ids = (Array.isArray(semiIds) ? semiIds : []).map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0);
+  if (!ids.length) throw Object.assign(new Error("Elegí al menos un semielaborado."), { status: 400 });
+
+  const [semis] = await db.query(`SELECT id, codigo, nombre FROM semielaborados WHERE id IN (${ids.map(() => "?").join(",")})`, ids);
+  if (!semis.length) throw Object.assign(new Error("No se encontraron esos semielaborados."), { status: 404 });
+
+  // Recetas activas: qué productos terminados usan cada semielaborado elegido y en qué cantidad.
+  const [recetaRows] = await db.query(
+    `SELECT d.semielaborado_id AS semiId, d.cantidad AS recetaQty, UPPER(TRIM(pt.codigo)) AS ptCodigo, pt.nombre AS ptNombre
+       FROM ingenieria_detalles d
+       JOIN ingenierias ing ON ing.id = d.ingenieria_id AND ing.es_activa = 1 AND ing.producto_terminado_id IS NOT NULL
+       JOIN productos_terminados pt ON pt.id = ing.producto_terminado_id
+      WHERE d.semielaborado_id IN (${ids.map(() => "?").join(",")})`,
+    ids,
+  );
+  const recetas = new Map();
+  for (const r of recetaRows) {
+    if (!r.ptCodigo) continue;
+    if (!recetas.has(r.ptCodigo)) recetas.set(r.ptCodigo, []);
+    recetas.get(r.ptCodigo).push({ semiId: r.semiId, recetaQty: r.recetaQty, ptNombre: r.ptNombre });
+  }
+
+  // Líneas de factura (y notas de crédito, signo negativo) del rango.
+  const [items] = await db.query(
+    `SELECT UPPER(TRIM(i.codigo)) AS codigo, i.cantidad, f.signo, f.empresa, f.punto_venta, f.fecha
+       FROM factura_items i JOIN facturas f ON f.id = i.factura_id
+      WHERE f.fecha BETWEEN ? AND ? AND f.signo <> 0`,
+    [desde, hasta],
+  );
+
+  const pvML = pvsMercadoLibre();
+  const resultado = agruparVentasSemis({ semis, recetas, items, pvML });
+  const sinReceta = semis.filter((s) => !recetaRows.some((r) => r.semiId === s.id)).map((s) => ({ id: s.id, codigo: s.codigo, nombre: s.nombre }));
+  return { desde, hasta, ...resultado, sinReceta, pvMercadoLibre: pvML };
+}
+
+module.exports = { agruparVentasSemis, analizarVentasSemis, canalDe };

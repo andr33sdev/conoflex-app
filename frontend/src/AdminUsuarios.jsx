@@ -25,6 +25,7 @@ const MODULOS_SISTEMA = [
   { id: "deposito", nombre: "Depósito (armar y despachar pedidos)" },
   { id: "metricas", nombre: "Métricas & KPI" },
   { id: "costo-vendido", nombre: "Informe costo de lo vendido" },
+  { id: "ventas-semielaborados", nombre: "Ventas de semielaborados" },
   { id: "connie", nombre: "Connie IA" },
   { id: "planificacion", nombre: "Planificación OT" },
   { id: "carga-produccion", nombre: "Carga Producción" },
