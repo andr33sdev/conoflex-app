@@ -132,9 +132,12 @@ test("legajo: notas personales positivas, negativas o neutras; cada jefe ve y ed
     await L.crearNota(pool, { operario: "Juan", texto: "Pidió cambiar a turno noche", ...andres });
     await L.crearNota(pool, { operario: "Juan", texto: "Nota de otro jefe", tono: "POSITIVO", autorId: 2, autorNombre: "Gonzalo" });
     await L.crearNota(pool, { operario: "Pedro", texto: "Otro operario", ...andres });
+    // Justificación de un día: se guarda con tipo JUSTIFICACION y cuenta aparte.
+    const just = await L.crearNota(pool, { operario: "Juan", texto: "Retiro anticipado por turno médico", tipo: "JUSTIFICACION", fecha: "2026-11-05", ...andres });
 
     const r = await L.leerNotas(pool, { operario: "Juan", autorId: 1 });
-    assert.deepEqual([r.total, r.positivas, r.negativas], [3, 1, 1]);
+    assert.deepEqual([r.total, r.positivas, r.negativas, r.justificaciones], [4, 1, 1, 1]);
+    assert.equal(r.notas.find((n) => n.id === just.id).tipo, "JUSTIFICACION");
     assert.equal(r.notas[0].tono, null); // hoy, la más nueva primero
     assert.ok(!r.notas.some((n) => n.texto === "Nota de otro jefe"));
 
@@ -145,7 +148,7 @@ test("legajo: notas personales positivas, negativas o neutras; cada jefe ve y ed
     const editada = (await L.leerNotas(pool, { operario: "Juan", autorId: 1 })).notas.find((n) => n.id === a.id);
     assert.deepEqual([editada.tono, editada.texto, !!editada.editado_en], [null, "Se quedó para terminar el pedido de Vialidad", true]);
     await L.borrarNota(pool, { id: a.id, autorId: 1 });
-    assert.equal((await L.leerNotas(pool, { operario: "Juan", autorId: 1 })).total, 2);
+    assert.equal((await L.leerNotas(pool, { operario: "Juan", autorId: 1 })).total, 3);
   } finally {
     await pool.query("DROP TABLE IF EXISTS legajo_notas").catch(() => {});
     await pool.end();
