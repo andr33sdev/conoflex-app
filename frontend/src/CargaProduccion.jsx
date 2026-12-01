@@ -323,12 +323,37 @@ export default function CargaProduccion() {
   const [cargando, setCargando] = useState(null);
   const [receta, setReceta] = useState(null);
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
+  const [auto, setAuto] = useState(true);        // la tablet sigue sola el día de trabajo
+  const [retenida, setRetenida] = useState(false); // se quedó en un día anterior por producción sin cargar
   const { mostrar: toast, nodo: toastNodo } = useToast();
   const clave = `${fecha}|${version}`;
   const abierto = useRef(false);
+  const autoRef = useRef(true);
+  const fechaRef = useRef(fecha);
   useEffect(() => {
     abierto.current = !!cargando;
   }, [cargando]);
+  useEffect(() => { autoRef.current = auto; }, [auto]);
+  useEffect(() => { fechaRef.current = fecha; }, [fecha]);
+
+  // Averigua qué día debe mostrar la tablet: no salta al día nuevo si quedó producción
+  // lanzada sin cargar en un día anterior. Solo cambia el día cuando corresponde.
+  const sincronizarDia = useCallback(async () => {
+    try {
+      const d = await api(`/api/prod/tablet/dia-actual?base=${fechaInicial()}`);
+      if (!d || !d.fecha) return;
+      if (d.fecha !== fechaRef.current) {
+        setFecha(d.fecha);
+        if (d.turno) setTurno(d.turno);
+      }
+      setRetenida(!!d.retenida);
+    } catch { /* si falla, la tablet sigue como está */ }
+  }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- sincronizarDia hace setState recién tras el await
+  useEffect(() => { sincronizarDia(); }, [sincronizarDia]);
+
+  const irADia = (delta) => { setAuto(false); setRetenida(false); setFecha((f) => sumarDias(f, delta)); };
+  const volverAlDiaDeTrabajo = () => { setAuto(true); sincronizarDia(); };
 
   useEffect(() => {
     let vivo = true;
@@ -351,12 +376,15 @@ export default function CargaProduccion() {
   }, [fecha, version, clave]);
 
   // La tablet queda prendida todo el día: se actualiza sola cuando no se está cargando nada.
+  // En automático, además revisa si ya puede pasar al día siguiente (o si debe quedarse).
   useEffect(() => {
     const t = setInterval(() => {
-      if (!abierto.current && !document.hidden) setVersion((v) => v + 1);
+      if (abierto.current || document.hidden) return;
+      if (autoRef.current) sincronizarDia();
+      setVersion((v) => v + 1);
     }, 30000);
     return () => clearInterval(t);
-  }, []);
+  }, [sincronizarDia]);
 
   useEffect(() => {
     const h = () => setPantallaCompleta(!!document.fullscreenElement);
@@ -414,14 +442,14 @@ export default function CargaProduccion() {
 
           <div className="flex items-center gap-1 rounded-2xl bg-white/[0.05] border border-white/[0.08] p-1">
             <button
-              onClick={() => setFecha((f) => sumarDias(f, -1))}
+              onClick={() => irADia(-1)}
               aria-label="Día anterior"
               className="w-12 h-12 grid place-items-center rounded-xl text-zinc-300 hover:bg-white/[0.08] cursor-pointer"
             >
               <ChevronLeft size={24} />
             </button>
             <button
-              onClick={() => setFecha(fechaInicial())}
+              onClick={volverAlDiaDeTrabajo}
               className="min-w-[150px] px-3 text-center cursor-pointer rounded-xl hover:bg-white/[0.05] h-12"
             >
               <span className="block text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#FFD60A] leading-none">
@@ -432,7 +460,7 @@ export default function CargaProduccion() {
               </span>
             </button>
             <button
-              onClick={() => setFecha((f) => sumarDias(f, 1))}
+              onClick={() => irADia(1)}
               aria-label="Día siguiente"
               className="w-12 h-12 grid place-items-center rounded-xl text-zinc-300 hover:bg-white/[0.08] cursor-pointer"
             >
@@ -459,6 +487,19 @@ export default function CargaProduccion() {
             </button>
           </div>
         </header>
+
+        {retenida && auto && (
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#FFD60A]/40 bg-[#FFD60A]/[0.08] px-4 py-3 text-[#FFE27A]">
+            <AlertTriangle size={18} className="shrink-0" />
+            <span className="text-sm font-semibold">Queda producción sin cargar del {nombreDia(fecha)} {diaMes(fecha)}. La tablet se queda en este día hasta que esté toda cargada.</span>
+          </div>
+        )}
+        {!auto && (
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.1] bg-white/[0.04] px-4 py-3 text-zinc-300">
+            <span className="text-sm">Estás mirando un día a mano. </span>
+            <button onClick={volverAlDiaDeTrabajo} className="text-sm font-bold text-[#FF5A00] hover:underline cursor-pointer">Volver al día de trabajo</button>
+          </div>
+        )}
 
         <div role="tablist" className="grid grid-cols-2 gap-3">
           {[
