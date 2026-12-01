@@ -2,7 +2,7 @@
 // vendió (según las ingenierías de los productos terminados facturados), separado por Conoplas, Serenplas y
 // MercadoLibre. Los datos salen de las facturas reales (carpetas de Equal).
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Building2, Calendar, Loader2, Package, Search, Store, TrendingUp, X } from "lucide-react";
+import { BarChart3, Building2, Calendar, Loader2, Package, Search, Store, TrendingUp, Users, X } from "lucide-react";
 import { api, sinSemi } from "./produccion/util";
 
 const n0 = (v) => Number(v || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
@@ -104,7 +104,7 @@ export default function VentasSemielaborados() {
           ) : !datos ? (
             <div className="grid place-items-center py-20 text-zinc-500"><Loader2 className="animate-spin" /></div>
           ) : (
-            <Resultados datos={datos} cargando={cargando} />
+            <Resultados datos={datos} cargando={cargando} rango={rango} />
           )}
         </div>
       </div>
@@ -174,13 +174,13 @@ function Fecha({ etiqueta, valor, onCambio }) {
 }
 
 /* ----------------------------------------------------------- Resultados */
-function Resultados({ datos, cargando }) {
+function Resultados({ datos, cargando, rango }) {
   const { totales, semis, sinReceta } = datos;
   return (
     <div className={`flex flex-col gap-5 transition-opacity ${cargando ? "opacity-50" : ""}`}>
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Kpi destacado icono={BarChart3} etiqueta="Total vendido" valor={u(totales.total)} sufijo="u." />
+        <Kpi destacado icono={BarChart3} etiqueta="Total vendido" valor={u(totales.vendidas)} sufijo="u." nota={totales.devueltas > 0 ? `${u(totales.devueltas)} u. devueltas` : null} />
         {CANALES.map((c) => <Kpi key={c.k} icono={c.icon} etiqueta={c.t} valor={u(totales[c.k])} sufijo="u." color={c.color} />)}
       </div>
       {totales.otros > 0 && <p className="text-xs text-zinc-500 -mt-2">Además hay {u(totales.otros)} u. en otras empresas (fuera de Conoplas, Serenplas y MercadoLibre).</p>}
@@ -191,12 +191,12 @@ function Resultados({ datos, cargando }) {
         </p>
       )}
 
-      {semis.map((s) => <SemiCard key={s.id} s={s} />)}
+      {semis.map((s) => <SemiCard key={s.id} s={s} rango={rango} />)}
     </div>
   );
 }
 
-function Kpi({ icono: Icono, etiqueta, valor, sufijo, destacado, color }) {
+function Kpi({ icono: Icono, etiqueta, valor, sufijo, destacado, color, nota }) {
   return (
     <div className={`rounded-2xl border p-4 ${destacado ? "border-[#FF5A00]/30 bg-[#FF5A00]/[0.06]" : "border-white/[0.07] bg-white/[0.03]"}`}>
       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
@@ -206,11 +206,13 @@ function Kpi({ icono: Icono, etiqueta, valor, sufijo, destacado, color }) {
         <span className={`text-3xl font-black tabular-nums ${destacado ? "text-white" : "text-zinc-100"}`}>{valor}</span>
         <span className="text-sm font-bold text-zinc-500">{sufijo}</span>
       </div>
+      {nota && <p className="mt-1 text-[11px] font-bold text-rose-300/90">{nota}</p>}
     </div>
   );
 }
 
-function SemiCard({ s }) {
+function SemiCard({ s, rango }) {
+  const [verClientes, setVerClientes] = useState(false);
   const max = Math.max(1, ...s.porMes.map((m) => Math.abs(m.unidades)));
   return (
     <div className="rounded-3xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5">
@@ -218,12 +220,15 @@ function SemiCard({ s }) {
         <div>
           <h3 className="text-lg font-extrabold text-white">{sinSemi(s.nombre)}</h3>
           <p className="text-xs text-zinc-500">{s.codigo}</p>
+          <button onClick={() => setVerClientes(true)} className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-white/[0.09] cursor-pointer"><Users size={13} /> Ver clientes</button>
         </div>
         <div className="text-right">
-          <span className="block text-3xl font-black tabular-nums text-[#FF5A00]">{u(s.total)}</span>
-          <span className="text-xs font-bold text-zinc-500">unidades en el rango</span>
+          <span className="block text-3xl font-black tabular-nums text-[#FF5A00]">{u(s.vendidas)}</span>
+          <span className="text-xs font-bold text-zinc-500">unidades vendidas en el rango</span>
+          {s.devueltas > 0 && <span className="block text-[11px] font-bold text-rose-300/90 mt-0.5">{u(s.devueltas)} u. devueltas</span>}
         </div>
       </div>
+      {verClientes && <ClientesModal semi={s} rango={rango} onCerrar={() => setVerClientes(false)} />}
 
       {/* Split por canal */}
       <div className="mt-4 grid grid-cols-3 gap-2">
@@ -262,7 +267,7 @@ function SemiCard({ s }) {
               <div key={p.codigo} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 odd:bg-white/[0.02]">
                 <div className="min-w-0">
                   <span className="block text-sm font-semibold text-zinc-200 truncate">{sinSemi(p.nombre) || p.codigo}</span>
-                  <span className="block text-[11px] text-zinc-600">{p.codigo} · {u(p.unidadesPT)} u. facturadas</span>
+                  <span className="block text-[11px] text-zinc-600">{p.codigo} · {u(p.unidadesPT)} u. facturadas{p.devueltasSemi > 0 ? ` · ${u(p.devueltasSemi)} devueltas` : ""}</span>
                 </div>
                 <span className="text-sm font-extrabold tabular-nums text-[#FFD60A] shrink-0">{u(p.unidadesSemi)} u.</span>
               </div>
@@ -270,6 +275,54 @@ function SemiCard({ s }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function ClientesModal({ semi, rango, onCerrar }) {
+  const [clientes, setClientes] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    api(`/api/informes/ventas-semielaborados/clientes?desde=${rango.desde}&hasta=${rango.hasta}&semi=${semi.id}`)
+      .then((d) => vivo && setClientes(d.clientes || []))
+      .catch((e) => vivo && setError(e.message || "No se pudo cargar."));
+    return () => { vivo = false; };
+  }, [semi.id, rango.desde, rango.hasta]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={onCerrar}>
+      <div className="w-full sm:max-w-lg max-h-[85vh] flex flex-col bg-[#101014] border border-white/[0.1] rounded-t-3xl sm:rounded-3xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.07]">
+          <div className="min-w-0">
+            <h3 className="text-base font-extrabold text-white truncate">Clientes · {sinSemi(semi.nombre)}</h3>
+            <p className="text-xs text-zinc-500">Quién compró en el rango elegido</p>
+          </div>
+          <button onClick={onCerrar} aria-label="Cerrar" className="w-9 h-9 grid place-items-center rounded-xl text-zinc-400 hover:bg-white/[0.08] cursor-pointer"><X size={18} /></button>
+        </div>
+        <div className="overflow-y-auto px-3 py-3">
+          {error ? (
+            <p className="text-sm text-rose-300 px-2 py-6 text-center">{error}</p>
+          ) : !clientes ? (
+            <div className="grid place-items-center py-10 text-zinc-500"><Loader2 className="animate-spin" /></div>
+          ) : clientes.length === 0 ? (
+            <p className="text-sm text-zinc-500 px-2 py-6 text-center">No hay clientes con compras de este semielaborado en el rango.</p>
+          ) : (
+            clientes.map((c, i) => (
+              <div key={(c.cuit || c.nombre) + i} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 odd:bg-white/[0.02]">
+                <div className="min-w-0">
+                  <span className="block text-sm font-semibold text-zinc-100 truncate">{c.nombre || "Sin nombre"}</span>
+                  {c.cuit && <span className="block text-[11px] text-zinc-600 tabular-nums">CUIT {c.cuit}</span>}
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="block text-sm font-extrabold tabular-nums text-[#FF5A00]">{u(c.vendidas)} u.</span>
+                  {c.devueltas > 0 && <span className="block text-[11px] font-bold text-rose-300/90">{u(c.devueltas)} devueltas</span>}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
     </div>
   );
 }

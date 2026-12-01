@@ -26,7 +26,7 @@ function canalDe(item, pvML) {
 function agruparVentasSemis({ semis, recetas, items, pvML = pvsMercadoLibre() }) {
   const porSemi = new Map();
   for (const s of semis) {
-    porSemi.set(s.id, { id: s.id, codigo: s.codigo, nombre: s.nombre, total: 0, conoplas: 0, serenplas: 0, ml: 0, otros: 0, meses: new Map(), productos: new Map() });
+    porSemi.set(s.id, { id: s.id, codigo: s.codigo, nombre: s.nombre, vendidas: 0, devueltas: 0, conoplas: 0, serenplas: 0, ml: 0, otros: 0, meses: new Map(), productos: new Map() });
   }
 
   for (const it of items) {
@@ -35,20 +35,24 @@ function agruparVentasSemis({ semis, recetas, items, pvML = pvsMercadoLibre() })
     const signo = Number(it.signo) || 0;
     const cant = Number(it.cantidad) || 0;
     if (!signo || !cant) continue;
+    const esVenta = signo > 0; // signo < 0 = nota de crédito (devolución)
     const canal = canalDe(it, pvML);
     const mes = it.ym || String(it.fecha || "").slice(0, 7);
 
     for (const rec of recs) {
       const acc = porSemi.get(rec.semiId);
       if (!acc) continue;
-      const u = signo * cant * (Number(rec.recetaQty) || 0);
-      if (!u) continue;
-      acc.total += u;
-      acc[canal] += u;
-      if (mes) acc.meses.set(mes, (acc.meses.get(mes) || 0) + u);
-      const p = acc.productos.get(it.codigo) || { codigo: it.codigo, nombre: rec.ptNombre || "", unidadesPT: 0, unidadesSemi: 0 };
-      p.unidadesPT += signo * cant;
-      p.unidadesSemi += u;
+      const uSemi = cant * (Number(rec.recetaQty) || 0); // unidades de semielaborado (siempre positivas)
+      if (!uSemi) continue;
+      if (esVenta) {
+        acc.vendidas += uSemi;
+        acc[canal] += uSemi;
+        if (mes) acc.meses.set(mes, (acc.meses.get(mes) || 0) + uSemi);
+      } else {
+        acc.devueltas += uSemi;
+      }
+      const p = acc.productos.get(it.codigo) || { codigo: it.codigo, nombre: rec.ptNombre || "", unidadesPT: 0, unidadesSemi: 0, devueltasSemi: 0 };
+      if (esVenta) { p.unidadesPT += cant; p.unidadesSemi += uSemi; } else { p.devueltasSemi += uSemi; }
       acc.productos.set(it.codigo, p);
     }
   }
@@ -57,22 +61,71 @@ function agruparVentasSemis({ semis, recetas, items, pvML = pvsMercadoLibre() })
     id: a.id,
     codigo: a.codigo,
     nombre: a.nombre,
-    total: r2(a.total),
+    vendidas: r2(a.vendidas),
+    devueltas: r2(a.devueltas),
     conoplas: r2(a.conoplas),
     serenplas: r2(a.serenplas),
     ml: r2(a.ml),
     otros: r2(a.otros),
     porMes: [...a.meses.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([mes, unidades]) => ({ mes, unidades: r2(unidades) })),
-    topProductos: [...a.productos.values()].map((p) => ({ ...p, unidadesPT: r2(p.unidadesPT), unidadesSemi: r2(p.unidadesSemi) })).sort((x, y) => y.unidadesSemi - x.unidadesSemi).slice(0, 10),
+    topProductos: [...a.productos.values()]
+      .map((p) => ({ ...p, unidadesPT: r2(p.unidadesPT), unidadesSemi: r2(p.unidadesSemi), devueltasSemi: r2(p.devueltasSemi) }))
+      .sort((x, y) => y.unidadesSemi - x.unidadesSemi || y.devueltasSemi - x.devueltasSemi)
+      .slice(0, 10),
   }));
 
   const totales = semisOut.reduce(
-    (t, s) => ({ total: t.total + s.total, conoplas: t.conoplas + s.conoplas, serenplas: t.serenplas + s.serenplas, ml: t.ml + s.ml, otros: t.otros + s.otros }),
-    { total: 0, conoplas: 0, serenplas: 0, ml: 0, otros: 0 },
+    (t, s) => ({ vendidas: t.vendidas + s.vendidas, devueltas: t.devueltas + s.devueltas, conoplas: t.conoplas + s.conoplas, serenplas: t.serenplas + s.serenplas, ml: t.ml + s.ml, otros: t.otros + s.otros }),
+    { vendidas: 0, devueltas: 0, conoplas: 0, serenplas: 0, ml: 0, otros: 0 },
   );
   for (const k of Object.keys(totales)) totales[k] = r2(totales[k]);
 
   return { semis: semisOut, totales };
+}
+
+/** Clientes que compraron (o devolvieron) un semielaborado en el rango. Devuelve [{ cuit, nombre, vendidas, devueltas }]. */
+async function detalleClientesSemi(db, { desde, hasta, semiId }) {
+  if (!fechaOk(desde) || !fechaOk(hasta)) throw Object.assign(new Error("Fechas inválidas."), { status: 400 });
+  const id = Number(semiId);
+  if (!Number.isInteger(id) || id <= 0) throw Object.assign(new Error("Semielaborado inválido."), { status: 400 });
+
+  const [recetaRows] = await db.query(
+    `SELECT d.cantidad AS recetaQty, UPPER(TRIM(pt.codigo)) AS ptCodigo
+       FROM ingenieria_detalles d
+       JOIN ingenierias ing ON ing.id = d.ingenieria_id AND ing.es_activa = 1 AND ing.producto_terminado_id IS NOT NULL
+       JOIN productos_terminados pt ON pt.id = ing.producto_terminado_id
+      WHERE d.semielaborado_id = ?`,
+    [id],
+  );
+  const receta = new Map();
+  for (const r of recetaRows) if (r.ptCodigo) receta.set(r.ptCodigo, Number(r.recetaQty) || 0);
+  if (!receta.size) return { clientes: [] };
+
+  const [items] = await db.query(
+    `SELECT UPPER(TRIM(i.codigo)) AS codigo, i.cantidad, f.signo, f.cliente_cuit, f.cliente_nombre
+       FROM factura_items i JOIN facturas f ON f.id = i.factura_id
+      WHERE f.fecha BETWEEN ? AND ? AND f.signo <> 0`,
+    [desde, hasta],
+  );
+
+  const porCliente = new Map();
+  for (const it of items) {
+    const rq = receta.get(it.codigo);
+    if (!rq) continue;
+    const cant = Number(it.cantidad) || 0;
+    if (!cant) continue;
+    const uSemi = cant * rq;
+    const key = (it.cliente_cuit || "").trim() || (it.cliente_nombre || "").trim().toUpperCase() || "SIN CLIENTE";
+    const c = porCliente.get(key) || { cuit: it.cliente_cuit || "", nombre: it.cliente_nombre || "Sin nombre", vendidas: 0, devueltas: 0 };
+    if (Number(it.signo) > 0) c.vendidas += uSemi;
+    else c.devueltas += uSemi;
+    if (!c.nombre && it.cliente_nombre) c.nombre = it.cliente_nombre;
+    porCliente.set(key, c);
+  }
+  const clientes = [...porCliente.values()]
+    .map((c) => ({ ...c, vendidas: r2(c.vendidas), devueltas: r2(c.devueltas) }))
+    .sort((a, b) => b.vendidas - a.vendidas || b.devueltas - a.devueltas);
+  return { clientes };
 }
 
 /** Corre las consultas y devuelve el análisis para el rango y los semielaborados pedidos. */
@@ -115,4 +168,4 @@ async function analizarVentasSemis(db, { desde, hasta, semiIds }) {
   return { desde, hasta, ...resultado, sinReceta, pvMercadoLibre: pvML };
 }
 
-module.exports = { agruparVentasSemis, analizarVentasSemis, canalDe };
+module.exports = { agruparVentasSemis, analizarVentasSemis, detalleClientesSemi, canalDe };
