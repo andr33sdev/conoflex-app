@@ -93,7 +93,7 @@ test("agrupa los CUIT comodín de consumidor final en una sola fila", () => {
   const clientes = agruparClientes(items, receta);
   const cf = clientes.find((c) => c.consumidorFinal);
   assert.ok(cf, "debe existir la fila de consumidor final");
-  assert.equal(cf.nombre, "Consumidor final / MercadoLibre");
+  assert.equal(cf.nombre, "Consumidor final");
   assert.equal(cf.vendidas, 14); // 4 + 10, la devolución va aparte
   assert.equal(cf.devueltas, 2);
   assert.equal(cf.compradores, 3); // Carlos, Sofia, Juan

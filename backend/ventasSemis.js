@@ -15,7 +15,7 @@ const CUITS_GENERICOS = new Set(
     .map((s) => s.replace(/\D/g, ""))
     .filter(Boolean),
 );
-const LABEL_CONSUMIDOR_FINAL = "Consumidor final / MercadoLibre";
+const LABEL_CONSUMIDOR_FINAL = "Consumidor final";
 const esCuitGenerico = (cuit) => CUITS_GENERICOS.has(String(cuit || "").replace(/\D/g, ""));
 
 /** Canal de una línea: MercadoLibre tiene prioridad; si no, por empresa. */
