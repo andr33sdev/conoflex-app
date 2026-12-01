@@ -2,7 +2,7 @@
 // vendió (según las ingenierías de los productos terminados facturados), separado por Conoplas, Serenplas y
 // MercadoLibre. Los datos salen de las facturas reales (carpetas de Equal).
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Building2, Calendar, Check, Loader2, Package, Search, Store, TrendingUp, Users, X } from "lucide-react";
+import { BarChart3, Building2, Calendar, Check, Loader2, Package, Search, Store, TrendingUp, Undo2, Users, X } from "lucide-react";
 import { api, sinSemi } from "./produccion/util";
 
 const n0 = (v) => Number(v || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
@@ -30,6 +30,9 @@ const CANALES = [
   { k: "serenplas", t: "Serenplas", icon: Building2, color: "#3BA3FF" },
   { k: "ml", t: "MercadoLibre", icon: Store, color: "#FFD60A" },
 ];
+const MAX_SEMIS = 4;
+const COLORES_SEMI = ["#FF5A00", "#3BA3FF", "#FFD60A", "#34D399"];
+const fmtFecha = (ymd) => { const [a, m, d] = String(ymd || "").split("-"); return d ? `${d}/${m}/${a.slice(2)}` : ymd; };
 
 export default function VentasSemielaborados() {
   const [catalogo, setCatalogo] = useState([]);
@@ -104,7 +107,7 @@ export default function VentasSemielaborados() {
           ) : !datos ? (
             <div className="grid place-items-center py-20 text-zinc-500"><Loader2 className="animate-spin" /></div>
           ) : (
-            <Resultados datos={datos} cargando={cargando} rango={rango} />
+            <Resultados datos={datos} cargando={cargando} rango={rango} seleccion={seleccion} />
           )}
         </div>
       </div>
@@ -116,6 +119,7 @@ export default function VentasSemielaborados() {
 function Selector({ catalogo, seleccion, onCambio }) {
   const [q, setQ] = useState("");
   const [abierto, setAbierto] = useState(false);
+  const lleno = seleccion.length >= MAX_SEMIS;
   const resultados = useMemo(() => {
     const t = q.trim().toLowerCase();
     if (!t) return [];
@@ -123,22 +127,23 @@ function Selector({ catalogo, seleccion, onCambio }) {
     return catalogo.filter((s) => !elegidos.has(s.id) && `${s.codigo || ""} ${s.nombre || ""}`.toLowerCase().includes(t)).slice(0, 8);
   }, [q, catalogo, seleccion]);
 
-  const agregar = (s) => { onCambio([...seleccion, s]); setQ(""); setAbierto(false); };
+  const agregar = (s) => { if (lleno) return; onCambio([...seleccion, s]); setQ(""); setAbierto(false); };
   const quitar = (id) => onCambio(seleccion.filter((s) => s.id !== id));
 
   return (
     <div>
-      <label className="text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500">Semielaborados</label>
+      <label className="text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500">Semielaborados <span className="text-zinc-600 normal-case tracking-normal">· hasta {MAX_SEMIS}</span></label>
       <div className="relative mt-2">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
         <input
           value={q}
           onChange={(e) => { setQ(e.target.value); setAbierto(true); }}
           onFocus={() => setAbierto(true)}
-          placeholder="Buscar por código o nombre…"
-          className="w-full min-h-[48px] rounded-2xl bg-white/[0.05] border border-white/[0.08] pl-11 pr-4 text-[15px] text-white placeholder:text-zinc-600 outline-none focus:border-[#FF5A00]/60"
+          disabled={lleno}
+          placeholder={lleno ? `Máximo ${MAX_SEMIS} — quitá uno para agregar otro` : "Buscar por código o nombre…"}
+          className="w-full min-h-[48px] rounded-2xl bg-white/[0.05] border border-white/[0.08] pl-11 pr-4 text-[15px] text-white placeholder:text-zinc-600 outline-none focus:border-[#FF5A00]/60 disabled:opacity-50"
         />
-        {abierto && resultados.length > 0 && (
+        {abierto && !lleno && resultados.length > 0 && (
           <div className="absolute z-30 mt-2 w-full rounded-2xl border border-white/[0.1] bg-[#15151a] shadow-2xl overflow-hidden">
             {resultados.map((s) => (
               <button key={s.id} onClick={() => agregar(s)} className="w-full text-left px-4 py-3 hover:bg-white/[0.06] cursor-pointer border-b border-white/[0.04] last:border-0">
@@ -151,8 +156,9 @@ function Selector({ catalogo, seleccion, onCambio }) {
       </div>
       {seleccion.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {seleccion.map((s) => (
-            <span key={s.id} className="inline-flex items-center gap-2 rounded-full bg-[#FF5A00]/12 border border-[#FF5A00]/25 pl-3 pr-2 py-1.5 text-sm font-bold text-[#ffb080]">
+          {seleccion.map((s, i) => (
+            <span key={s.id} className="inline-flex items-center gap-2 rounded-full bg-white/[0.05] border border-white/[0.1] pl-2.5 pr-2 py-1.5 text-sm font-bold text-zinc-100">
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORES_SEMI[i % COLORES_SEMI.length] }} />
               {sinSemi(s.nombre)}
               <button onClick={() => quitar(s.id)} aria-label="Quitar" className="w-5 h-5 grid place-items-center rounded-full hover:bg-white/[0.12] cursor-pointer"><X size={13} /></button>
             </span>
@@ -174,8 +180,12 @@ function Fecha({ etiqueta, valor, onCambio }) {
 }
 
 /* ----------------------------------------------------------- Resultados */
-function Resultados({ datos, cargando, rango }) {
-  const { totales, semis, sinReceta } = datos;
+function Resultados({ datos, cargando, rango, seleccion }) {
+  const { totales, sinReceta } = datos;
+  // Ordenar por el orden de selección (para que los colores coincidan con los chips).
+  const ordenados = seleccion.map((sel) => datos.semis.find((x) => x.id === sel.id)).filter(Boolean);
+  const comparando = ordenados.length >= 2;
+  const series = ordenados.map((s, i) => ({ ...s, color: COLORES_SEMI[i % COLORES_SEMI.length] }));
   return (
     <div className={`flex flex-col gap-5 transition-opacity ${cargando ? "opacity-50" : ""}`}>
       {/* KPIs */}
@@ -191,7 +201,59 @@ function Resultados({ datos, cargando, rango }) {
         </p>
       )}
 
-      {semis.map((s) => <SemiCard key={s.id} s={s} rango={rango} />)}
+      {comparando && <ComparacionMensual series={series} />}
+
+      {series.map((s) => <SemiCard key={s.id} s={s} rango={rango} color={s.color} comparando={comparando} />)}
+    </div>
+  );
+}
+
+/** Gráfico de líneas comparando las ventas mensuales de 2 a 4 semielaborados. */
+function ComparacionMensual({ series }) {
+  const meses = [...new Set(series.flatMap((s) => s.porMes.map((m) => m.mes)))].sort();
+  if (meses.length === 0) return null;
+  const valores = series.map((s) => { const map = new Map(s.porMes.map((m) => [m.mes, m.unidades])); return meses.map((mes) => map.get(mes) || 0); });
+  const max = Math.max(1, ...valores.flat());
+
+  const W = 760, H = 260, padL = 44, padR = 16, padT = 16, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const x = (i) => (meses.length <= 1 ? padL + plotW / 2 : padL + (i / (meses.length - 1)) * plotW);
+  const y = (v) => padT + plotH - (v / max) * plotH;
+  const grid = [0, 0.25, 0.5, 0.75, 1];
+
+  return (
+    <div className="rounded-3xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-400">Comparación mes a mes</h3>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {series.map((s) => (
+            <span key={s.id} className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: s.color }} /> {sinSemi(s.nombre)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: 300 }} role="img" aria-label="Comparación mensual">
+        {grid.map((g) => {
+          const yy = padT + plotH - g * plotH;
+          return (
+            <g key={g}>
+              <line x1={padL} y1={yy} x2={W - padR} y2={yy} stroke="#ffffff" strokeOpacity="0.07" strokeWidth="1" />
+              <text x={padL - 8} y={yy + 4} textAnchor="end" fontSize="11" fill="#71717a">{u(g * max)}</text>
+            </g>
+          );
+        })}
+        {meses.map((mes, i) => <text key={mes} x={x(i)} y={H - 10} textAnchor="middle" fontSize="11" fill="#71717a">{mesLabel(mes)}</text>)}
+        {series.map((s, si) => {
+          const pts = valores[si].map((v, i) => `${x(i)},${y(v)}`).join(" ");
+          return (
+            <g key={s.id}>
+              <polyline points={pts} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              {valores[si].map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={s.color}><title>{`${sinSemi(s.nombre)} · ${mesLabel(meses[i])}: ${u(v)} u.`}</title></circle>)}
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }
@@ -211,24 +273,32 @@ function Kpi({ icono: Icono, etiqueta, valor, sufijo, destacado, color, nota }) 
   );
 }
 
-function SemiCard({ s, rango }) {
+function SemiCard({ s, rango, color = "#FF5A00", comparando = false }) {
   const [verClientes, setVerClientes] = useState(false);
+  const [verDevol, setVerDevol] = useState(false);
   const max = Math.max(1, ...s.porMes.map((m) => Math.abs(m.unidades)));
   return (
     <div className="rounded-3xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-extrabold text-white">{sinSemi(s.nombre)}</h3>
+          <h3 className="text-lg font-extrabold text-white flex items-center gap-2">
+            {comparando && <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color }} />}
+            {sinSemi(s.nombre)}
+          </h3>
           <p className="text-xs text-zinc-500">{s.codigo}</p>
-          <button onClick={() => setVerClientes(true)} className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-white/[0.09] cursor-pointer"><Users size={13} /> Ver clientes</button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button onClick={() => setVerClientes(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-white/[0.09] cursor-pointer"><Users size={13} /> Ver clientes</button>
+            {s.devueltas > 0 && <button onClick={() => setVerDevol(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.08] px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/[0.14] cursor-pointer"><Undo2 size={13} /> Ver devoluciones</button>}
+          </div>
         </div>
         <div className="text-right">
-          <span className="block text-3xl font-black tabular-nums text-[#FF5A00]">{u(s.vendidas)}</span>
+          <span className="block text-3xl font-black tabular-nums" style={{ color }}>{u(s.vendidas)}</span>
           <span className="text-xs font-bold text-zinc-500">unidades vendidas en el rango</span>
           {s.devueltas > 0 && <span className="block text-[11px] font-bold text-rose-300/90 mt-0.5">{u(s.devueltas)} u. devueltas</span>}
         </div>
       </div>
       {verClientes && <ClientesModal semi={s} rango={rango} onCerrar={() => setVerClientes(false)} />}
+      {verDevol && <DevolucionesModal semi={s} rango={rango} onCerrar={() => setVerDevol(false)} />}
 
       {/* Split por canal */}
       <div className="mt-4 grid grid-cols-3 gap-2">
@@ -240,8 +310,8 @@ function SemiCard({ s, rango }) {
         ))}
       </div>
 
-      {/* Serie mensual */}
-      {s.porMes.length > 0 && (
+      {/* Serie mensual (se oculta cuando hay varios semielaborados: ahí está el gráfico comparativo) */}
+      {!comparando && s.porMes.length > 0 && (
         <div className="mt-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500 mb-3">Por mes</p>
           <div className="flex items-end gap-1.5 h-36 border-b border-white/[0.07]">
@@ -363,6 +433,58 @@ function ClientesModal({ semi, rango, onCerrar }) {
               {sel.size > 0 && <button onClick={() => setSel(new Set())} className="text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">Limpiar</button>}
               <span className="text-xl font-black tabular-nums text-[#FF5A00]">{u(resumen.vendidas)}<span className="text-sm font-bold text-zinc-500"> u.</span></span>
             </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DevolucionesModal({ semi, rango, onCerrar }) {
+  const [devoluciones, setDevoluciones] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    api(`/api/informes/ventas-semielaborados/devoluciones?desde=${rango.desde}&hasta=${rango.hasta}&semi=${semi.id}`)
+      .then((d) => vivo && setDevoluciones(d.devoluciones || []))
+      .catch((e) => vivo && setError(e.message || "No se pudo cargar."));
+    return () => { vivo = false; };
+  }, [semi.id, rango.desde, rango.hasta]);
+  const total = (devoluciones || []).reduce((a, d) => a + d.unidades, 0);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={onCerrar}>
+      <div className="w-full sm:max-w-lg max-h-[85vh] flex flex-col bg-[#101014] border border-white/[0.1] rounded-t-3xl sm:rounded-3xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.07]">
+          <div className="min-w-0">
+            <h3 className="text-base font-extrabold text-white truncate flex items-center gap-2"><Undo2 size={16} className="text-rose-300" /> Devoluciones · {sinSemi(semi.nombre)}</h3>
+            <p className="text-xs text-zinc-500">Qué cliente, cuántas y cuándo — en el rango elegido</p>
+          </div>
+          <button onClick={onCerrar} aria-label="Cerrar" className="w-9 h-9 grid place-items-center rounded-xl text-zinc-400 hover:bg-white/[0.08] cursor-pointer"><X size={18} /></button>
+        </div>
+        <div className="overflow-y-auto px-3 py-3 flex-1">
+          {error ? (
+            <p className="text-sm text-rose-300 px-2 py-6 text-center">{error}</p>
+          ) : !devoluciones ? (
+            <div className="grid place-items-center py-10 text-zinc-500"><Loader2 className="animate-spin" /></div>
+          ) : devoluciones.length === 0 ? (
+            <p className="text-sm text-zinc-500 px-2 py-6 text-center">No hubo devoluciones de este semielaborado en el rango.</p>
+          ) : (
+            devoluciones.map((d, i) => (
+              <div key={i} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 odd:bg-white/[0.02]">
+                <div className="min-w-0">
+                  <span className={`block text-sm font-semibold truncate ${d.consumidorFinal ? "text-[#FFD60A]" : "text-zinc-100"}`}>{d.cliente}</span>
+                  <span className="block text-[11px] text-zinc-600">{fmtFecha(d.fecha)}{d.empresa ? ` · ${d.empresa}` : ""}{d.comprobante && d.comprobante !== "-" ? ` · ${d.comprobante}` : ""}</span>
+                </div>
+                <span className="text-sm font-extrabold tabular-nums text-rose-300 shrink-0">{u(d.unidades)} u.</span>
+              </div>
+            ))
+          )}
+        </div>
+        {devoluciones && devoluciones.length > 0 && (
+          <div className="px-5 py-3.5 border-t border-white/[0.07] bg-[#0c0c10] flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">{devoluciones.length} devolucion{devoluciones.length > 1 ? "es" : ""}</span>
+            <span className="text-xl font-black tabular-nums text-rose-300">{u(total)}<span className="text-sm font-bold text-zinc-500"> u.</span></span>
           </div>
         )}
       </div>
