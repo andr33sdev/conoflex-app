@@ -129,22 +129,66 @@ function agruparClientes(items, receta) {
     .sort((a, b) => b.vendidas - a.vendidas || b.devueltas - a.devueltas);
 }
 
+/** Receta activa de un semielaborado: Map ptCodigo(UPPER) -> cantidad por producto terminado. */
+async function recetaDeSemi(db, semiId) {
+  const [rows] = await db.query(
+    `SELECT d.cantidad AS recetaQty, UPPER(TRIM(pt.codigo)) AS ptCodigo
+       FROM ingenieria_detalles d
+       JOIN ingenierias ing ON ing.id = d.ingenieria_id AND ing.es_activa = 1 AND ing.producto_terminado_id IS NOT NULL
+       JOIN productos_terminados pt ON pt.id = ing.producto_terminado_id
+      WHERE d.semielaborado_id = ?`,
+    [semiId],
+  );
+  const receta = new Map();
+  for (const r of rows) if (r.ptCodigo) receta.set(r.ptCodigo, Number(r.recetaQty) || 0);
+  return receta;
+}
+
+/** Devoluciones (notas de crédito) de un semielaborado en el rango: qué cliente, cuántas y cuándo. */
+async function detalleDevolucionesSemi(db, { desde, hasta, semiId }) {
+  if (!fechaOk(desde) || !fechaOk(hasta)) throw Object.assign(new Error("Fechas inválidas."), { status: 400 });
+  const id = Number(semiId);
+  if (!Number.isInteger(id) || id <= 0) throw Object.assign(new Error("Semielaborado inválido."), { status: 400 });
+
+  const receta = await recetaDeSemi(db, id);
+  if (!receta.size) return { devoluciones: [] };
+
+  const [items] = await db.query(
+    `SELECT UPPER(TRIM(i.codigo)) AS codigo, i.cantidad, f.cliente_cuit, f.cliente_nombre, f.empresa,
+            f.punto_venta, f.numero, DATE_FORMAT(f.fecha, '%Y-%m-%d') AS fecha
+       FROM factura_items i JOIN facturas f ON f.id = i.factura_id
+      WHERE f.fecha BETWEEN ? AND ? AND f.signo < 0`,
+    [desde, hasta],
+  );
+
+  const devoluciones = [];
+  for (const it of items) {
+    const rq = receta.get(it.codigo);
+    if (!rq) continue;
+    const cant = Number(it.cantidad) || 0;
+    if (!cant) continue;
+    const generico = esCuitGenerico(it.cliente_cuit);
+    devoluciones.push({
+      fecha: it.fecha,
+      cliente: generico ? LABEL_CONSUMIDOR_FINAL : it.cliente_nombre || "Sin nombre",
+      cuit: generico ? "" : it.cliente_cuit || "",
+      consumidorFinal: generico,
+      unidades: r2(cant * rq),
+      empresa: it.empresa || "",
+      comprobante: `${it.punto_venta || ""}-${it.numero || ""}`,
+    });
+  }
+  devoluciones.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0)); // más recientes primero
+  return { devoluciones };
+}
+
 /** Clientes que compraron (o devolvieron) un semielaborado en el rango. Devuelve [{ cuit, nombre, vendidas, devueltas }]. */
 async function detalleClientesSemi(db, { desde, hasta, semiId }) {
   if (!fechaOk(desde) || !fechaOk(hasta)) throw Object.assign(new Error("Fechas inválidas."), { status: 400 });
   const id = Number(semiId);
   if (!Number.isInteger(id) || id <= 0) throw Object.assign(new Error("Semielaborado inválido."), { status: 400 });
 
-  const [recetaRows] = await db.query(
-    `SELECT d.cantidad AS recetaQty, UPPER(TRIM(pt.codigo)) AS ptCodigo
-       FROM ingenieria_detalles d
-       JOIN ingenierias ing ON ing.id = d.ingenieria_id AND ing.es_activa = 1 AND ing.producto_terminado_id IS NOT NULL
-       JOIN productos_terminados pt ON pt.id = ing.producto_terminado_id
-      WHERE d.semielaborado_id = ?`,
-    [id],
-  );
-  const receta = new Map();
-  for (const r of recetaRows) if (r.ptCodigo) receta.set(r.ptCodigo, Number(r.recetaQty) || 0);
+  const receta = await recetaDeSemi(db, id);
   if (!receta.size) return { clientes: [] };
 
   const [items] = await db.query(
@@ -197,4 +241,4 @@ async function analizarVentasSemis(db, { desde, hasta, semiIds }) {
   return { desde, hasta, ...resultado, sinReceta, pvMercadoLibre: pvML };
 }
 
-module.exports = { agruparVentasSemis, analizarVentasSemis, detalleClientesSemi, agruparClientes, canalDe, esCuitGenerico, LABEL_CONSUMIDOR_FINAL };
+module.exports = { agruparVentasSemis, analizarVentasSemis, detalleClientesSemi, detalleDevolucionesSemi, agruparClientes, canalDe, esCuitGenerico, LABEL_CONSUMIDOR_FINAL };

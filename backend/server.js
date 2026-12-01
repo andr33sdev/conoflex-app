@@ -45,7 +45,7 @@ const { asegurarMovimientos, registrarRutasMovimientos, sincronizarHojas, inicia
 const solInternas = require("./solicitudesInternas");
 const { asegurarConfigApp, leerBool: leerConfigBool, guardarConfig, DEFAULTS: CONFIG_DEFAULTS } = require("./configApp");
 const { iniciarAlertaStockMinimo, revisarStockMinimoSemis } = require("./alertasStock");
-const { analizarVentasSemis, detalleClientesSemi } = require("./ventasSemis");
+const { analizarVentasSemis, detalleClientesSemi, detalleDevolucionesSemi } = require("./ventasSemis");
 const { registrarRutasFotos } = require("./comercial/fotos");
 const { generarCotizacion } = require("./comercial/cotizador");
 const { crearCorreoCrudo } = require("./comercial/correo");
@@ -4360,6 +4360,16 @@ app.get("/api/informes/ventas-semielaborados", requirePermiso("ventas-semielabor
 app.get("/api/informes/ventas-semielaborados/clientes", requirePermiso("ventas-semielaborados"), async (req, res) => {
   try {
     const datos = await detalleClientesSemi(db, { desde: String(req.query.desde || ""), hasta: String(req.query.hasta || ""), semiId: req.query.semi });
+    res.json(datos);
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+// Devoluciones (notas de crédito) de un semielaborado en el rango: qué cliente, cuántas y cuándo.
+app.get("/api/informes/ventas-semielaborados/devoluciones", requirePermiso("ventas-semielaborados"), async (req, res) => {
+  try {
+    const datos = await detalleDevolucionesSemi(db, { desde: String(req.query.desde || ""), hasta: String(req.query.hasta || ""), semiId: req.query.semi });
     res.json(datos);
   } catch (error) {
     res.status(error.status || 500).json({ error: error.message });
