@@ -240,7 +240,6 @@ app.use(requireAuth);
 // Plan de producción semanal, turnos y carga desde la tablet de planta.
 registrarRutasProduccion(app, db, requirePermiso);
 registrarRutasReflectivas(app, db, requirePermiso, requireAdmin);
-registrarRutasFueraLinea(app, db, requirePermiso, { uploadFoto, baseUrl: () => process.env.BASE_URL || `http://localhost:${PORT}` });
 registrarRutasIngenieria(app, db, requirePermiso, requireAdmin);
 // Excel de materias primas y costos (solo administradores).
 registrarRutasCostos(app, { db, requireAdmin });
@@ -267,6 +266,8 @@ const storageFotos = multer.diskStorage({
   },
 });
 const uploadFoto = multer({ storage: storageFotos });
+// Rutas de "Fuera de línea": acá, porque necesitan uploadFoto (ya definido) para subir las imágenes del cambio.
+registrarRutasFueraLinea(app, db, requirePermiso, { uploadFoto, baseUrl: () => process.env.BASE_URL || `http://localhost:${PORT}` });
 
 // ==========================================
 // 🔗 CONFIGURACIÓN DE URLS DE GOOGLE SHEETS
