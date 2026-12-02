@@ -1,10 +1,10 @@
-// Módulo "Fuera de línea": lista de semielaborados discontinuos que hay que darles salida hasta agotar stock.
-// Por ejemplo, una base compatible que se ofrece solo en la Lista Mayorista en reemplazo de la base habitual,
-// con el cliente al tanto. Para cada modelo se ve su stock disponible, el canal de salida, desde cuándo se
-// ofrece, en reemplazo de qué y una recomendación simple. Pensado para ser simple de mantener.
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { api, num, sinSemi } from "./produccion/util";
+// Módulo "Fuera de línea" para VENTAS: tabla de productos (del catálogo) discontinuos que buscan un canal de
+// salida hasta agotar stock. Cada fila se abre para ver el detalle: foto, en reemplazo de qué productos (con
+// foto), desde cuándo y la nota. Habla de productos terminados, no de semielaborados (eso es de producción).
+// El stock disponible llega ya calculado del backend.
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, ImageOff, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { api, num } from "./produccion/util";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const fmtFecha = (iso) => {
@@ -16,6 +16,7 @@ const hoyISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+const POR_PAGINA = 10;
 
 const COLOR_REC = {
   ok: "text-emerald-300 bg-emerald-500/10 border-emerald-500/30",
@@ -24,9 +25,21 @@ const COLOR_REC = {
   baja: "text-rose-300 bg-rose-500/10 border-rose-500/30",
   pausado: "text-zinc-400 bg-white/[0.04] border-white/[0.1]",
 };
+const DOT_REC = { ok: "bg-emerald-400", aviso: "bg-amber-400", accion: "bg-sky-400", baja: "bg-rose-400", pausado: "bg-zinc-500" };
 
-// Selector buscable de un semielaborado.
-function PickerSemi({ semis, valor, onElegir, placeholder, marcarEnLista }) {
+function Foto({ url, nombre, size = "h-12 w-12", rounded = "rounded-lg" }) {
+  const [err, setErr] = useState(false);
+  if (!url || err) return <div className={`${size} ${rounded} bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600 shrink-0`}><ImageOff size={16} /></div>;
+  return <img src={url} alt={nombre || ""} onError={() => setErr(true)} className={`${size} ${rounded} object-cover bg-white border border-white/[0.08] shrink-0`} />;
+}
+
+function StockTxt({ u }) {
+  if (u == null) return <span className="text-zinc-500">s/d</span>;
+  return <span className={u <= 0 ? "text-rose-300" : "text-emerald-300"}>{num(u)}</span>;
+}
+
+// Buscador de un producto del catálogo (con foto). Sirve para el producto y para los reemplazos.
+function BuscadorProductos({ productos, onElegir, placeholder, bloquearIds = [], marcarEnLista }) {
   const [abierto, setAbierto] = useState(false);
   const [q, setQ] = useState("");
   const ref = useRef(null);
@@ -37,28 +50,27 @@ function PickerSemi({ semis, valor, onElegir, placeholder, marcarEnLista }) {
     return () => document.removeEventListener("mousedown", cerrar);
   }, [abierto]);
   const filtro = q.trim().toLowerCase();
-  const lista = filtro ? semis.filter((s) => sinSemi(s.nombre).toLowerCase().includes(filtro) || String(s.codigo).toLowerCase().includes(filtro)) : semis;
-  const sel = semis.find((s) => s.id === valor);
+  const lista = (filtro ? productos.filter((p) => (p.nombre || "").toLowerCase().includes(filtro) || String(p.codigo || "").toLowerCase().includes(filtro)) : productos).slice(0, 60);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setAbierto((v) => !v)} className="w-full inline-flex items-center gap-2 h-11 px-3 rounded-xl border border-white/[0.1] bg-[#111114] text-left text-sm text-white hover:border-[#FF5A00]/50 cursor-pointer">
-        <span className="truncate flex-1">{sel ? `${sel.codigo} · ${sinSemi(sel.nombre)}` : <span className="text-zinc-500">{placeholder}</span>}</span>
-        {valor && <X size={15} className="text-zinc-500 hover:text-white shrink-0" onClick={(e) => { e.stopPropagation(); onElegir(null); }} />}
+      <button type="button" onClick={() => setAbierto((v) => !v)} className="w-full inline-flex items-center gap-2 h-11 px-3 rounded-xl border border-white/[0.1] bg-[#111114] text-left text-sm text-zinc-400 hover:border-[#FF5A00]/50 cursor-pointer">
+        <Search size={15} className="text-zinc-500 shrink-0" />
+        <span className="truncate flex-1">{placeholder}</span>
         <ChevronDown size={15} className="text-zinc-500 shrink-0" />
       </button>
       {abierto && (
         <div className="absolute z-30 mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#15151a] shadow-xl shadow-black/50 p-1.5">
-          <div className="relative mb-1.5">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o código…" className="w-full h-9 pl-8 pr-3 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50" />
-          </div>
-          <div className="max-h-[260px] overflow-y-auto custom-scrollbar">
-            {lista.map((s) => {
-              const bloqueado = marcarEnLista && s.en_lista && s.id !== valor;
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o código…" className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50" />
+          <div className="max-h-[300px] overflow-y-auto custom-scrollbar flex flex-col gap-0.5">
+            {lista.map((p) => {
+              const bloqueado = bloquearIds.includes(p.id) || (marcarEnLista && p.en_lista);
               return (
-                <button key={s.id} type="button" disabled={bloqueado} onClick={() => { onElegir(s.id); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg ${bloqueado ? "opacity-40 cursor-not-allowed" : "hover:bg-white/[0.06] cursor-pointer"} ${s.id === valor ? "bg-[#FF5A00]/[0.12]" : ""}`}>
-                  <span className="block text-sm font-semibold text-white truncate">{sinSemi(s.nombre)}</span>
-                  <span className="block text-[11px] text-zinc-500">{s.codigo} · stock {num(s.stock_total)}{bloqueado ? " · ya en la lista" : ""}</span>
+                <button key={p.id} type="button" disabled={bloqueado} onClick={() => { onElegir(p); setAbierto(false); setQ(""); }} className={`flex items-center gap-2.5 w-full text-left px-2 py-1.5 rounded-lg ${bloqueado ? "opacity-40 cursor-not-allowed" : "hover:bg-white/[0.06] cursor-pointer"}`}>
+                  <Foto url={p.foto} nombre={p.nombre} size="h-9 w-9" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-white truncate">{p.nombre}</span>
+                    <span className="block text-[11px] text-zinc-500">{p.codigo}{bloqueado && marcarEnLista && p.en_lista ? " · ya en la lista" : ""}</span>
+                  </span>
                 </button>
               );
             })}
@@ -70,12 +82,14 @@ function PickerSemi({ semis, valor, onElegir, placeholder, marcarEnLista }) {
   );
 }
 
-const vacio = { id: null, semielaborado_id: null, reemplaza_a_id: null, canales: [], fecha_inicio: hoyISO(), estado: "ACTIVO", nota: "" };
+const vacio = { id: null, producto: null, reemplaza: [], canales: [], fecha_inicio: hoyISO(), estado: "ACTIVO", nota: "" };
 
-// Formulario de alta/edición.
-function Formulario({ semis, canales, inicial, onGuardar, onCerrar, guardando, error }) {
+function Formulario({ productos, canales, inicial, onGuardar, onCerrar, guardando, error }) {
   const [f, setF] = useState(inicial);
   const toggleCanal = (id) => setF((x) => ({ ...x, canales: x.canales.includes(id) ? x.canales.filter((c) => c !== id) : [...x.canales, id] }));
+  const agregarReemplazo = (p) => setF((x) => (x.reemplaza.some((r) => r.id === p.id) ? x : { ...x, reemplaza: [...x.reemplaza, p] }));
+  const sacarReemplazo = (id) => setF((x) => ({ ...x, reemplaza: x.reemplaza.filter((r) => r.id !== id) }));
+
   return (
     <div className="rounded-2xl border border-white/[0.1] bg-[#0f0f12] p-4 sm:p-5 flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -83,15 +97,33 @@ function Formulario({ semis, canales, inicial, onGuardar, onCerrar, guardando, e
         <button onClick={onCerrar} aria-label="Cerrar" className="w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={16} /></button>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Modelo fuera de línea</label>
-          <PickerSemi semis={semis} valor={f.semielaborado_id} onElegir={(id) => setF((x) => ({ ...x, semielaborado_id: id }))} placeholder="Elegí el modelo…" marcarEnLista={!inicial.id} />
-        </div>
-        <div>
-          <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">En reemplazo de <span className="text-zinc-600">(opcional)</span></label>
-          <PickerSemi semis={semis} valor={f.reemplaza_a_id} onElegir={(id) => setF((x) => ({ ...x, reemplaza_a_id: id }))} placeholder="La base habitual…" />
-        </div>
+      <div>
+        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Producto fuera de línea</label>
+        {f.producto ? (
+          <div className="flex items-center gap-3 rounded-xl border border-[#FF5A00]/40 bg-[#FF5A00]/[0.06] p-2.5">
+            <Foto url={f.producto.foto} nombre={f.producto.nombre} />
+            <div className="min-w-0 flex-1"><p className="text-sm font-bold text-white truncate">{f.producto.nombre}</p><p className="text-[11px] text-zinc-500">{f.producto.codigo}</p></div>
+            {!inicial.id && <button onClick={() => setF((x) => ({ ...x, producto: null }))} className="text-xs text-zinc-400 hover:text-white cursor-pointer px-2">Cambiar</button>}
+          </div>
+        ) : (
+          <BuscadorProductos productos={productos} onElegir={(p) => setF((x) => ({ ...x, producto: p }))} placeholder="Elegí el producto…" marcarEnLista />
+        )}
+      </div>
+
+      <div>
+        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">En reemplazo de <span className="text-zinc-600">(uno o más productos, opcional)</span></label>
+        <BuscadorProductos productos={productos} onElegir={agregarReemplazo} placeholder="Agregá los productos habituales que reemplaza…" bloquearIds={[f.producto?.id, ...f.reemplaza.map((r) => r.id)].filter(Boolean)} />
+        {f.reemplaza.length > 0 && (
+          <div className="flex flex-col gap-1.5 mt-2">
+            {f.reemplaza.map((r) => (
+              <div key={r.id} className="flex items-center gap-2.5 rounded-lg border border-white/[0.08] bg-[#121214] p-2">
+                <Foto url={r.foto} nombre={r.nombre} size="h-8 w-8" />
+                <div className="min-w-0 flex-1"><p className="text-xs font-semibold text-white truncate">{r.nombre}</p><p className="text-[10px] text-zinc-500">{r.codigo}</p></div>
+                <button onClick={() => sacarReemplazo(r.id)} aria-label="Quitar" className="w-7 h-7 grid place-items-center rounded text-zinc-500 hover:text-rose-300 cursor-pointer"><X size={14} /></button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
@@ -125,52 +157,59 @@ function Formulario({ semis, canales, inicial, onGuardar, onCerrar, guardando, e
       </div>
 
       <div>
-        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Nota <span className="text-zinc-600">(ej: avisarle al cliente que es base compatible, hasta agotar stock)</span></label>
+        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Nota <span className="text-zinc-600">(ej: avisar al cliente que es un modelo compatible, hasta agotar stock)</span></label>
         <textarea value={f.nota} onChange={(e) => setF((x) => ({ ...x, nota: e.target.value }))} rows={2} className="w-full rounded-xl bg-[#111114] border border-white/[0.1] focus:border-[#FF5A00] p-3 text-sm text-white outline-none resize-y placeholder:text-zinc-600" placeholder="Opcional" />
       </div>
 
       {error && <p className="text-sm text-rose-300 flex items-center gap-1.5"><AlertTriangle size={14} /> {error}</p>}
       <div className="flex items-center gap-2">
-        <button onClick={() => onGuardar(f)} disabled={guardando || !f.semielaborado_id} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer disabled:opacity-50">{guardando && <Loader2 size={15} className="animate-spin" />} Guardar</button>
+        <button onClick={() => onGuardar(f)} disabled={guardando || !f.producto} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer disabled:opacity-50">{guardando && <Loader2 size={15} className="animate-spin" />} Guardar</button>
         <button onClick={onCerrar} className="px-4 h-11 rounded-xl text-sm text-zinc-400 hover:text-white cursor-pointer">Cancelar</button>
       </div>
     </div>
   );
 }
 
-// Tarjeta de un modelo fuera de línea.
-function Tarjeta({ it, canalesDef, onEditar, onBaja }) {
+// Detalle que se abre al clickear la fila.
+function Detalle({ it, onEditar, onBaja }) {
   const rec = it.recomendacion || {};
-  const nombreCanal = (id) => (canalesDef.find((c) => c.id === id) || {}).nombre || id;
-  const stockCero = it.stock.total <= 0;
   return (
-    <div className={`rounded-2xl border bg-[#121214] p-4 flex flex-col gap-3 ${it.estado === "PAUSADO" ? "border-white/[0.06] opacity-80" : "border-white/[0.1]"}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[15px] font-extrabold text-white truncate">{sinSemi(it.nombre)}</p>
-          <p className="text-[11px] text-zinc-500">{it.codigo}{it.estado === "PAUSADO" ? " · pausado" : ""}</p>
+    <div className="bg-[#0d0d10] border-t border-white/[0.06] px-4 py-4">
+      <div className="grid md:grid-cols-[auto_1fr] gap-4">
+        <Foto url={it.producto.foto} nombre={it.producto.nombre} size="h-32 w-32" rounded="rounded-xl" />
+        <div className="flex flex-col gap-3 min-w-0">
+          <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-zinc-400">
+            {it.producto.medidas && <span>Medidas: <span className="text-zinc-200">{it.producto.medidas}</span></span>}
+            {it.producto.precio_lista && <span>Precio lista: <span className="text-zinc-200">{it.producto.precio_lista}</span></span>}
+            <span>Stock disponible: <span className="font-bold"><StockTxt u={it.stock} /></span></span>
+            {it.fecha_inicio && <span>Desde: <span className="text-zinc-200">{fmtFecha(it.fecha_inicio)}</span></span>}
+          </div>
+
+          {rec.texto && <div className={`self-start text-xs font-semibold rounded-lg border px-3 py-1.5 ${COLOR_REC[rec.nivel] || COLOR_REC.pausado}`}>{rec.texto}</div>}
+
+          <div>
+            <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5">Se ofrece en reemplazo de</p>
+            {it.reemplaza.length === 0 ? (
+              <p className="text-xs text-zinc-500">No se cargaron productos de reemplazo.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {it.reemplaza.map((r) => (
+                  <div key={r.id} className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#121214] p-1.5 pr-3">
+                    <Foto url={r.foto} nombre={r.nombre} size="h-9 w-9" />
+                    <div className="min-w-0"><p className="text-xs font-semibold text-white truncate max-w-[180px]">{r.nombre}</p><p className="text-[10px] text-zinc-500">{r.codigo}</p></div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {it.nota && <div><p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1">Nota</p><p className="text-sm text-zinc-300 bg-black/30 rounded-lg px-3 py-2">{it.nota}</p></div>}
+
+          <div className="flex items-center gap-2 pt-1">
+            <button onClick={() => onEditar(it)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-white/[0.1] text-xs font-bold text-zinc-300 hover:text-white hover:border-white/25 cursor-pointer"><Pencil size={13} /> Editar</button>
+            <button onClick={() => onBaja(it)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-rose-900/50 text-xs font-bold text-rose-300/80 hover:text-rose-200 hover:border-rose-800 cursor-pointer"><Trash2 size={13} /> Dar de baja</button>
+          </div>
         </div>
-        <div className="text-right shrink-0">
-          <p className={`text-xl font-extrabold tabular-nums ${stockCero ? "text-rose-300" : "text-emerald-300"}`}>{num(it.stock.total)}</p>
-          <p className="text-[10px] text-zinc-500 uppercase tracking-wide">en stock</p>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        {it.canales.length ? it.canales.map((c) => (
-          <span key={c} className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#FF5A00]/[0.1] border border-[#FF5A00]/30 text-[11px] font-bold text-[#FFB184]">{nombreCanal(c)}</span>
-        )) : <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.1] text-[11px] text-zinc-500">Sin canal asignado</span>}
-      </div>
-
-      {it.reemplaza && <p className="text-xs text-zinc-400">En reemplazo de <span className="font-semibold text-zinc-200">{it.reemplaza.codigo} · {sinSemi(it.reemplaza.nombre)}</span></p>}
-      {it.fecha_inicio && <p className="text-xs text-zinc-500">Se ofrece desde el {fmtFecha(it.fecha_inicio)}</p>}
-      {it.nota && <p className="text-xs text-zinc-400 bg-black/30 rounded-lg px-3 py-2">{it.nota}</p>}
-
-      {rec.texto && <div className={`text-xs font-semibold rounded-lg border px-3 py-2 ${COLOR_REC[rec.nivel] || COLOR_REC.pausado}`}>{rec.texto}</div>}
-
-      <div className="flex items-center gap-2 pt-1">
-        <button onClick={() => onEditar(it)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-white/[0.1] text-xs font-bold text-zinc-300 hover:text-white hover:border-white/25 cursor-pointer"><Pencil size={13} /> Editar</button>
-        <button onClick={() => onBaja(it)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-rose-900/50 text-xs font-bold text-rose-300/80 hover:text-rose-200 hover:border-rose-800 cursor-pointer"><Trash2 size={13} /> Dar de baja</button>
       </div>
     </div>
   );
@@ -178,16 +217,18 @@ function Tarjeta({ it, canalesDef, onEditar, onBaja }) {
 
 export default function FueraDeLinea() {
   const [data, setData] = useState(null);
-  const [semis, setSemis] = useState([]);
+  const [productos, setProductos] = useState([]);
   const [error, setError] = useState("");
-  const [form, setForm] = useState(null); // objeto inicial del formulario, o null = cerrado
+  const [form, setForm] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [errForm, setErrForm] = useState("");
+  const [abierta, setAbierta] = useState(null); // id de fila expandida
+  const [pagina, setPagina] = useState(1);
 
   const cargar = async () => {
     try {
-      const [d, s] = await Promise.all([api("/api/fuera-de-linea"), api("/api/fuera-de-linea/semielaborados")]);
-      setData(d); setSemis(s); setError("");
+      const [d, p] = await Promise.all([api("/api/fuera-de-linea"), api("/api/fuera-de-linea/productos")]);
+      setData(d); setProductos(p); setError("");
     } catch (e) { setError(e.message); }
   };
   // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar hace setState recién tras el await
@@ -196,52 +237,107 @@ export default function FueraDeLinea() {
   const guardar = async (f) => {
     setGuardando(true); setErrForm("");
     try {
-      const body = { semielaborado_id: f.semielaborado_id, reemplaza_a_id: f.reemplaza_a_id, canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota };
+      const body = { producto_id: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota };
       const d = f.id ? await api(`/api/fuera-de-linea/${f.id}`, { method: "PUT", body }) : await api("/api/fuera-de-linea", { method: "POST", body });
       setData((prev) => ({ ...prev, items: d.items })); setForm(null);
-      const s = await api("/api/fuera-de-linea/semielaborados"); setSemis(s);
+      setProductos(await api("/api/fuera-de-linea/productos"));
     } catch (e) { setErrForm(e.message); } finally { setGuardando(false); }
   };
 
   const baja = async (it) => {
-    if (!window.confirm(`¿Dar de baja "${sinSemi(it.nombre)}" de la lista de fuera de línea?`)) return;
+    if (!window.confirm(`¿Dar de baja "${it.producto.nombre}" de la lista de fuera de línea?`)) return;
     try {
       const d = await api(`/api/fuera-de-linea/${it.id}`, { method: "DELETE" });
       setData((prev) => ({ ...prev, items: d.items }));
-      const s = await api("/api/fuera-de-linea/semielaborados"); setSemis(s);
+      setProductos(await api("/api/fuera-de-linea/productos"));
     } catch (e) { setError(e.message); }
   };
 
   const items = data?.items || [];
   const canalesDef = data?.canales || [];
   const activos = useMemo(() => (data?.items || []).filter((i) => i.estado === "ACTIVO").length, [data]);
+  const totalPaginas = Math.max(1, Math.ceil(items.length / POR_PAGINA));
+  const pag = Math.min(pagina, totalPaginas);
+  const visibles = items.slice((pag - 1) * POR_PAGINA, pag * POR_PAGINA);
+  const nombreCanal = (id) => (canalesDef.find((c) => c.id === id) || {}).nombre || id;
+
+  const abrirForm = (inicial) => { setErrForm(""); setForm(inicial); setAbierta(null); };
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-white flex items-center gap-2"><PackageX size={24} className="text-[#FF5A00]" /> Fuera de línea</h1>
-          <p className="text-sm text-zinc-400 mt-1">Modelos discontinuos que buscan un canal de salida hasta agotar stock. {items.length > 0 && <span className="text-zinc-500">{activos} activo{activos === 1 ? "" : "s"} de {items.length}.</span>}</p>
+          <p className="text-sm text-zinc-400 mt-1">Productos discontinuos que buscan un canal de salida hasta agotar stock. {items.length > 0 && <span className="text-zinc-500">{activos} activo{activos === 1 ? "" : "s"} de {items.length}.</span>}</p>
         </div>
-        {!form && <button onClick={() => { setErrForm(""); setForm({ ...vacio }); }} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer"><Plus size={17} /> Agregar</button>}
+        {!form && <button onClick={() => abrirForm({ ...vacio })} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer"><Plus size={17} /> Agregar</button>}
       </div>
 
       {error && <p className="text-sm text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-4 py-3">{error}</p>}
-
-      {form && <Formulario semis={semis} canales={canalesDef} inicial={form} onGuardar={guardar} onCerrar={() => setForm(null)} guardando={guardando} error={errForm} />}
+      {form && <Formulario productos={productos} canales={canalesDef} inicial={form} onGuardar={guardar} onCerrar={() => setForm(null)} guardando={guardando} error={errForm} />}
 
       {!data ? (
         <div className="flex items-center justify-center py-20 text-zinc-500"><Loader2 size={22} className="animate-spin" /></div>
       ) : items.length === 0 && !form ? (
         <div className="rounded-2xl border border-white/[0.08] bg-[#0f0f12] p-10 text-center">
           <PackageX size={34} className="mx-auto text-zinc-600 mb-3" />
-          <p className="text-sm text-zinc-400">Todavía no hay modelos fuera de línea. Tocá <span className="font-bold text-white">Agregar</span> para sumar el primero.</p>
+          <p className="text-sm text-zinc-400">Todavía no hay productos fuera de línea. Tocá <span className="font-bold text-white">Agregar</span> para sumar el primero.</p>
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {items.map((it) => (
-            <Tarjeta key={it.id} it={it} canalesDef={canalesDef} onEditar={(x) => { setErrForm(""); setForm({ id: x.id, semielaborado_id: x.semielaborado_id, reemplaza_a_id: x.reemplaza?.id || null, canales: x.canales, fecha_inicio: x.fecha_inicio || "", estado: x.estado, nota: x.nota || "" }); }} onBaja={baja} />
-          ))}
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121214] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[720px]">
+              <thead>
+                <tr className="text-[11px] uppercase tracking-wide text-zinc-500 border-b border-white/[0.06]">
+                  <th className="text-left font-semibold px-4 py-2.5">Producto</th>
+                  <th className="text-right font-semibold px-3">Stock</th>
+                  <th className="text-left font-semibold px-3">Canal</th>
+                  <th className="text-left font-semibold px-3">Reemplaza</th>
+                  <th className="text-left font-semibold px-3">Desde</th>
+                  <th className="text-left font-semibold px-3">Estado</th>
+                  <th className="px-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((it) => {
+                  const open = abierta === it.id;
+                  return (
+                    <Fragment key={it.id}>
+                      <tr onClick={() => setAbierta(open ? null : it.id)} className={`border-b border-white/[0.05] cursor-pointer hover:bg-white/[0.02] ${open ? "bg-white/[0.03]" : ""} ${it.estado === "PAUSADO" ? "opacity-70" : ""}`}>
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-3">
+                            <Foto url={it.producto.foto} nombre={it.producto.nombre} size="h-11 w-11" />
+                            <div className="min-w-0"><p className="font-semibold text-white truncate max-w-[260px]">{it.producto.nombre}</p><p className="text-[11px] text-zinc-500">{it.producto.codigo}</p></div>
+                          </div>
+                        </td>
+                        <td className="px-3 text-right font-bold tabular-nums"><StockTxt u={it.stock} /></td>
+                        <td className="px-3">
+                          <div className="flex flex-wrap gap-1">
+                            {it.canales.length ? it.canales.map((c) => <span key={c} className="inline-flex items-center px-2 py-0.5 rounded bg-[#FF5A00]/[0.1] border border-[#FF5A00]/30 text-[10px] font-bold text-[#FFB184] whitespace-nowrap">{nombreCanal(c)}</span>) : <span className="text-[11px] text-zinc-600">—</span>}
+                          </div>
+                        </td>
+                        <td className="px-3 text-zinc-400 text-xs">{it.reemplaza.length ? `${it.reemplaza.length} producto${it.reemplaza.length === 1 ? "" : "s"}` : "—"}</td>
+                        <td className="px-3 text-zinc-400 text-xs whitespace-nowrap">{fmtFecha(it.fecha_inicio) || "—"}</td>
+                        <td className="px-3"><span className="inline-flex items-center gap-1.5 text-xs text-zinc-300"><span className={`w-1.5 h-1.5 rounded-full ${DOT_REC[it.recomendacion?.nivel] || "bg-zinc-500"}`} />{it.estado === "PAUSADO" ? "Pausado" : "Activo"}</span></td>
+                        <td className="px-3 text-right"><ChevronDown size={16} className={`text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} /></td>
+                      </tr>
+                      {open && <tr><td colSpan={7} className="p-0"><Detalle it={it} onEditar={(x) => abrirForm({ id: x.id, producto: x.producto, reemplaza: x.reemplaza, canales: x.canales, fecha_inicio: x.fecha_inicio || "", estado: x.estado, nota: x.nota || "" })} onBaja={baja} /></td></tr>}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {totalPaginas > 1 && (
+            <div className="flex items-center justify-between px-4 py-2.5 border-t border-white/[0.06] text-xs text-zinc-400">
+              <span>Página {pag} de {totalPaginas} · {items.length} productos</span>
+              <div className="flex items-center gap-1">
+                <button onClick={() => setPagina((p) => Math.max(1, p - 1))} disabled={pag <= 1} className="w-8 h-8 grid place-items-center rounded-lg border border-white/[0.1] hover:bg-white/[0.06] disabled:opacity-40 cursor-pointer disabled:cursor-default"><ChevronLeft size={16} /></button>
+                <button onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))} disabled={pag >= totalPaginas} className="w-8 h-8 grid place-items-center rounded-lg border border-white/[0.1] hover:bg-white/[0.06] disabled:opacity-40 cursor-pointer disabled:cursor-default"><ChevronRight size={16} /></button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
