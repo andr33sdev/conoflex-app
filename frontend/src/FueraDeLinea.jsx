@@ -3,8 +3,19 @@
 // foto), desde cuándo y la nota. Habla de productos terminados, no de semielaborados (eso es de producción).
 // El stock disponible llega ya calculado del backend.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, ImageOff, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Image as ImageIcon, ImageOff, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { api, num } from "./produccion/util";
+import { getApiUrl } from "./apiConfig";
+
+async function subirImagen(id, tipo, file) {
+  const fd = new FormData();
+  fd.append("tipo", tipo); // antes del archivo: multer usa req.body.tipo para el nombre
+  fd.append("imagen", file);
+  const res = await fetch(getApiUrl(`/api/fuera-de-linea/${id}/imagen`), { method: "POST", body: fd });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "No se pudo subir la imagen.");
+  return j;
+}
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const fmtFecha = (iso) => {
@@ -82,7 +93,27 @@ function BuscadorProductos({ productos, onElegir, placeholder, bloquearIds = [],
   );
 }
 
-const vacio = { id: null, producto: null, reemplaza: [], canales: [], fecha_inicio: hoyISO(), estado: "ACTIVO", nota: "" };
+const vacio = { id: null, producto: null, reemplaza: [], canales: [], fecha_inicio: hoyISO(), estado: "ACTIVO", nota: "", imagenes: { actual: null, reemplazo: null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false };
+
+// Carga/preview de una imagen del cambio.
+function Uploader({ titulo, url, file, onFile, onQuitar }) {
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : url || null), [file, url]);
+  return (
+    <div className="rounded-xl border border-white/[0.1] bg-[#111114] p-2.5 flex items-center gap-3">
+      {preview ? <img src={preview} alt={titulo} className="h-16 w-16 rounded-lg object-cover bg-white border border-white/[0.08]" /> : <div className="h-16 w-16 rounded-lg bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageIcon size={18} /></div>}
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-zinc-300">{titulo}</p>
+        <div className="flex items-center gap-3 mt-1.5">
+          <label className="text-[11px] font-bold text-[#FF5A00] cursor-pointer hover:underline">
+            {preview ? "Cambiar" : "Subir imagen"}
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const fl = e.target.files?.[0]; if (fl) onFile(fl); e.target.value = ""; }} />
+          </label>
+          {preview && <button type="button" onClick={onQuitar} className="text-[11px] text-zinc-500 hover:text-rose-300 cursor-pointer">Quitar</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Formulario({ productos, canales, inicial, onGuardar, onCerrar, guardando, error }) {
   const [f, setF] = useState(inicial);
@@ -161,6 +192,14 @@ function Formulario({ productos, canales, inicial, onGuardar, onCerrar, guardand
         <textarea value={f.nota} onChange={(e) => setF((x) => ({ ...x, nota: e.target.value }))} rows={2} className="w-full rounded-xl bg-[#111114] border border-white/[0.1] focus:border-[#FF5A00] p-3 text-sm text-white outline-none resize-y placeholder:text-zinc-600" placeholder="Opcional" />
       </div>
 
+      <div>
+        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Imágenes del cambio <span className="text-zinc-600">(opcional)</span></label>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Uploader titulo="Actual (lo que es hoy)" url={f.imagenes.actual} file={f.fileActual} onFile={(file) => setF((x) => ({ ...x, fileActual: file, quitarActual: false }))} onQuitar={() => setF((x) => ({ ...x, fileActual: null, imagenes: { ...x.imagenes, actual: null }, quitarActual: true }))} />
+          <Uploader titulo="Reemplazo (lo que lo reemplaza)" url={f.imagenes.reemplazo} file={f.fileReemplazo} onFile={(file) => setF((x) => ({ ...x, fileReemplazo: file, quitarReemplazo: false }))} onQuitar={() => setF((x) => ({ ...x, fileReemplazo: null, imagenes: { ...x.imagenes, reemplazo: null }, quitarReemplazo: true }))} />
+        </div>
+      </div>
+
       {error && <p className="text-sm text-rose-300 flex items-center gap-1.5"><AlertTriangle size={14} /> {error}</p>}
       <div className="flex items-center gap-2">
         <button onClick={() => onGuardar(f)} disabled={guardando || !f.producto} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer disabled:opacity-50">{guardando && <Loader2 size={15} className="animate-spin" />} Guardar</button>
@@ -206,6 +245,23 @@ function Detalle({ it, onEditar, onBaja }) {
 
           {it.nota && <div><p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1">Nota</p><p className="text-sm text-zinc-300 bg-black/30 rounded-lg px-3 py-2">{it.nota}</p></div>}
 
+          {(it.imagenes?.actual || it.imagenes?.reemplazo) && (
+            <div>
+              <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5">El cambio en imágenes</p>
+              <div className="flex items-center gap-3 flex-wrap">
+                <figure className="flex flex-col items-center gap-1">
+                  {it.imagenes.actual ? <img src={it.imagenes.actual} alt="Actual" className="h-28 w-28 rounded-xl object-cover bg-white border border-white/[0.08]" /> : <div className="h-28 w-28 rounded-xl bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageOff size={18} /></div>}
+                  <figcaption className="text-[11px] text-zinc-400">Actual</figcaption>
+                </figure>
+                <ArrowRight size={18} className="text-zinc-500 shrink-0" />
+                <figure className="flex flex-col items-center gap-1">
+                  {it.imagenes.reemplazo ? <img src={it.imagenes.reemplazo} alt="Reemplazo" className="h-28 w-28 rounded-xl object-cover bg-white border border-[#FF5A00]/40" /> : <div className="h-28 w-28 rounded-xl bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageOff size={18} /></div>}
+                  <figcaption className="text-[11px] text-[#FFB184]">Reemplazo</figcaption>
+                </figure>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center gap-2 pt-1">
             <button onClick={() => onEditar(it)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-white/[0.1] text-xs font-bold text-zinc-300 hover:text-white hover:border-white/25 cursor-pointer"><Pencil size={13} /> Editar</button>
             <button onClick={() => onBaja(it)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-rose-900/50 text-xs font-bold text-rose-300/80 hover:text-rose-200 hover:border-rose-800 cursor-pointer"><Trash2 size={13} /> Dar de baja</button>
@@ -240,7 +296,16 @@ export default function FueraDeLinea() {
     try {
       const body = { modelo: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota };
       const d = f.id ? await api(`/api/fuera-de-linea/${f.id}`, { method: "PUT", body }) : await api("/api/fuera-de-linea", { method: "POST", body });
-      setData((prev) => ({ ...prev, items: d.items })); setForm(null);
+      let items = d.items;
+      // La entrada guardada (para colgarle las imágenes): la editada, o la recién creada (por su modelo).
+      const id = f.id || items.find((it) => it.producto?.id === f.producto?.id)?.id;
+      if (id) {
+        if (f.fileActual) items = (await subirImagen(id, "actual", f.fileActual)).items;
+        else if (f.quitarActual) items = (await api(`/api/fuera-de-linea/${id}/imagen?tipo=actual`, { method: "DELETE" })).items;
+        if (f.fileReemplazo) items = (await subirImagen(id, "reemplazo", f.fileReemplazo)).items;
+        else if (f.quitarReemplazo) items = (await api(`/api/fuera-de-linea/${id}/imagen?tipo=reemplazo`, { method: "DELETE" })).items;
+      }
+      setData((prev) => ({ ...prev, items })); setForm(null);
       setProductos(await api("/api/fuera-de-linea/productos"));
     } catch (e) { setErrForm(e.message); } finally { setGuardando(false); }
   };
@@ -322,7 +387,7 @@ export default function FueraDeLinea() {
                         <td className="px-3"><span className="inline-flex items-center gap-1.5 text-xs text-zinc-300"><span className={`w-1.5 h-1.5 rounded-full ${DOT_REC[it.recomendacion?.nivel] || "bg-zinc-500"}`} />{it.estado === "PAUSADO" ? "Pausado" : "Activo"}</span></td>
                         <td className="px-3 text-right"><ChevronDown size={16} className={`text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} /></td>
                       </tr>
-                      {open && <tr><td colSpan={7} className="p-0"><Detalle it={it} onEditar={(x) => abrirForm({ id: x.id, producto: x.producto, reemplaza: x.reemplaza, canales: x.canales, fecha_inicio: x.fecha_inicio || "", estado: x.estado, nota: x.nota || "" })} onBaja={baja} /></td></tr>}
+                      {open && <tr><td colSpan={7} className="p-0"><Detalle it={it} onEditar={(x) => abrirForm({ id: x.id, producto: x.producto, reemplaza: x.reemplaza, canales: x.canales, fecha_inicio: x.fecha_inicio || "", estado: x.estado, nota: x.nota || "", imagenes: { actual: x.imagenes?.actual || null, reemplazo: x.imagenes?.reemplazo || null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false })} onBaja={baja} /></td></tr>}
                     </Fragment>
                   );
                 })}

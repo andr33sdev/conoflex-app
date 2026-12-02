@@ -98,10 +98,17 @@ async function asegurarTablaFueraLinea(db) {
     fecha_inicio DATE NULL,
     estado VARCHAR(12) NOT NULL DEFAULT 'ACTIVO',
     nota TEXT NULL,
+    foto_actual TEXT NULL,
+    foto_reemplazo TEXT NULL,
     creado_en DATETIME DEFAULT CURRENT_TIMESTAMP,
     autor_nombre VARCHAR(120) NULL,
     UNIQUE KEY uq_modelo (modelo)
   )`);
+  // Imágenes del cambio (qué es hoy / qué lo reemplaza): se agregan si la tabla ya existía sin ellas.
+  for (const c of ["foto_actual", "foto_reemplazo"]) {
+    const [ex] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'productos_fuera_linea' AND column_name = ?", [c]);
+    if (!ex[0].n) await db.query(`ALTER TABLE productos_fuera_linea ADD COLUMN ${c} TEXT NULL`);
+  }
   await db.query(`CREATE TABLE IF NOT EXISTS fuera_linea_reemplaza (
     fuera_id INT NOT NULL,
     modelo VARCHAR(100) NOT NULL,
@@ -167,15 +174,17 @@ async function cargarModelos(db) {
   return { porModelo, lista };
 }
 
-function registrarRutasFueraLinea(app, db, requirePermiso) {
+function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
   const PERM = requirePermiso("fuera-de-linea");
+  const uploadFoto = opts.uploadFoto;
+  const baseUrl = opts.baseUrl || (() => "");
   const quien = (req) => req.user?.nombre || req.user?.email || null;
   // Objeto "producto" que consume el front (identificado por su código de modelo).
   const prodDe = (m) => (m ? { id: m.modelo, modelo: m.modelo, codigo: m.modelo, nombre: m.nombre || m.modelo, foto: m.foto || null, foto_tecnica: m.foto_tecnica || null, medidas: m.medidas || null, precio_lista: m.precio_lista || null, variantes: m.variantes ? m.variantes.length : 0 } : null);
 
   async function listar() {
     const [rows] = await db.query(
-      "SELECT id, modelo, canales, DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio, estado, nota, autor_nombre FROM productos_fuera_linea",
+      "SELECT id, modelo, canales, DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio, estado, nota, foto_actual, foto_reemplazo, autor_nombre FROM productos_fuera_linea",
     );
     if (!rows.length) return [];
     const [reemp] = await db.query("SELECT fuera_id, modelo FROM fuera_linea_reemplaza WHERE fuera_id IN (?)", [rows.map((r) => r.id)]);
@@ -200,6 +209,7 @@ function registrarRutasFueraLinea(app, db, requirePermiso) {
         fecha_inicio: x.fecha_inicio,
         estado: x.estado,
         nota: x.nota,
+        imagenes: { actual: x.foto_actual || null, reemplazo: x.foto_reemplazo || null },
         autor_nombre: x.autor_nombre,
         recomendacion: recomendacion({ unidades, canales, estado: x.estado }),
       };
@@ -270,6 +280,32 @@ function registrarRutasFueraLinea(app, db, requirePermiso) {
       const id = Number(req.params.id);
       await db.query("DELETE FROM fuera_linea_reemplaza WHERE fuera_id = ?", [id]);
       await db.query("DELETE FROM productos_fuera_linea WHERE id = ?", [id]);
+      res.json({ ok: true, items: await listar() });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Imagen del cambio: tipo "actual" (lo que es hoy) o "reemplazo" (lo que lo reemplaza).
+  const campoFoto = (tipo) => (tipo === "reemplazo" ? "foto_reemplazo" : "foto_actual");
+  if (uploadFoto) {
+    app.post("/api/fuera-de-linea/:id/imagen", PERM, uploadFoto.single("imagen"), async (req, res) => {
+      try {
+        const id = Number(req.params.id);
+        if (!req.file) return res.status(400).json({ error: "No se recibió ninguna imagen." });
+        const url = `${baseUrl()}/imagenes/${req.file.filename}`;
+        const [r] = await db.query(`UPDATE productos_fuera_linea SET ${campoFoto(req.body.tipo)} = ? WHERE id = ?`, [url, id]);
+        if (!r.affectedRows) return res.status(404).json({ error: "No se encontró ese registro." });
+        res.json({ ok: true, items: await listar() });
+      } catch (e) {
+        res.status(500).json({ error: e.message });
+      }
+    });
+  }
+
+  app.delete("/api/fuera-de-linea/:id/imagen", PERM, async (req, res) => {
+    try {
+      await db.query(`UPDATE productos_fuera_linea SET ${campoFoto(req.query.tipo)} = NULL WHERE id = ?`, [Number(req.params.id)]);
       res.json({ ok: true, items: await listar() });
     } catch (e) {
       res.status(500).json({ error: e.message });
