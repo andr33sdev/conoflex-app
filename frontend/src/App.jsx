@@ -10,6 +10,7 @@ const Semielaborados = lazy(() => import("./Semielaborados"));
 const Reflectivas = lazy(() => import("./Reflectivas"));
 const Metricas = lazy(() => import("./Metricas"));
 const VentasSemielaborados = lazy(() => import("./VentasSemielaborados"));
+const FueraDeLinea = lazy(() => import("./FueraDeLinea"));
 const Connie = lazy(() => import("./Connie"));
 import Home from "./Home";
 const Ingenieria = lazy(() => import("./Ingenieria"));
@@ -49,6 +50,7 @@ const PRECARGA = {
   reflectivas: () => import("./Reflectivas"),
   metricas: () => import("./Metricas"),
   "ventas-semielaborados": () => import("./VentasSemielaborados"),
+  "fuera-de-linea": () => import("./FueraDeLinea"),
   connie: () => import("./Connie"),
   ingenieria: () => import("./Ingenieria"),
   planificacion: () => import("./PlanificacionProduccion"),
@@ -281,6 +283,10 @@ function AppInterna() {
 
       {hasAccess("ventas-semielaborados") && activeModule === "ventas-semielaborados" && (
         <VentasSemielaborados key={reloadKey} />
+      )}
+
+      {hasAccess("fuera-de-linea") && activeModule === "fuera-de-linea" && (
+        <FueraDeLinea key={reloadKey} />
       )}
 
       {activeModule === "agentes" && tieneAlgunAgente(usuarioActual) && (

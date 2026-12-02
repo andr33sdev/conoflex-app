@@ -1,5 +1,6 @@
 import {
   Boxes,
+  PackageX,
   Layers,
   Sparkles,
   Cpu,
@@ -226,6 +227,15 @@ export const ALL_MENU_ITEMS = [
     icon: MessageCircle,
     desc: "El bot que responde a los clientes por WhatsApp",
     kw: "whatsapp bot chat clientes mensajes consultas",
+  },
+  {
+    id: "fuera-de-linea",
+    corto: "Fuera de línea",
+    grupo: "comercial",
+    label: "Fuera de línea",
+    icon: PackageX,
+    desc: "Modelos discontinuos que buscan canal de salida hasta agotar stock",
+    kw: "fuera de linea discontinuos descontinuado agotar stock reemplazo base compatible mayorista",
   },
 
   {
