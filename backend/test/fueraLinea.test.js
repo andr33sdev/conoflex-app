@@ -46,7 +46,9 @@ test("recomendacion: pausado, sin stock, sin canal, sin cálculo y en salida", (
 
 test("validar: exige modelo, saca el propio de los reemplazos y normaliza a código base", () => {
   assert.ok(validar({}).error);
-  const v = validar({ modelo: "2071LE-2R NA", reemplaza: ["2071LE-2R AZ", "2071-2R VE", "2071-2R AM"], canales: ["MAYORISTA", "x"], estado: "RARO", fecha_inicio: "2026-12-01", nota: "  hasta agotar  " });
-  assert.deepEqual(v.valor, { modelo: "2071LE-2R", reemplaza: ["2071-2R"], canales: ["MAYORISTA"], estado: "ACTIVO", fecha_inicio: "2026-12-01", nota: "hasta agotar" });
+  const v = validar({ modelo: "2071LE-2R NA", reemplaza: ["2071LE-2R AZ", "2071-2R VE", "2071-2R AM"], canales: ["MAYORISTA", "x"], estado: "RARO", fecha_inicio: "2026-12-01", nota: "  hasta agotar  ", semielaborado_id: "15" });
+  assert.deepEqual(v.valor, { modelo: "2071LE-2R", reemplaza: ["2071-2R"], canales: ["MAYORISTA"], estado: "ACTIVO", fecha_inicio: "2026-12-01", nota: "hasta agotar", semielaborado_id: 15 });
   assert.equal(validar({ modelo: "2071-2R", fecha_inicio: "01/12/2026" }).valor.fecha_inicio, null);
+  assert.equal(validar({ modelo: "2071-2R" }).valor.semielaborado_id, null);
+  assert.ok(validar({ modelo: "2071-2R", semielaborado_id: "-3" }).error);
 });

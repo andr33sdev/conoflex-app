@@ -80,7 +80,14 @@ function validar(b) {
   const estado = ESTADOS.includes(b.estado) ? b.estado : "ACTIVO";
   const fecha_inicio = b.fecha_inicio && /^\d{4}-\d{2}-\d{2}$/.test(b.fecha_inicio) ? b.fecha_inicio : null;
   const nota = b.nota ? String(b.nota).trim().slice(0, 500) : null;
-  return { valor: { modelo, reemplaza, canales, estado, fecha_inicio, nota } };
+  const semielaborado_id = b.semielaborado_id ? Number(b.semielaborado_id) : null;
+  if (semielaborado_id !== null && (!Number.isInteger(semielaborado_id) || semielaborado_id <= 0)) return { error: "El semielaborado elegido no es válido." };
+  return { valor: { modelo, reemplaza, canales, estado, fecha_inicio, nota, semielaborado_id } };
+}
+
+/** Stock total disponible de un semielaborado (suma de depósitos, nunca negativo). */
+function stockSemi(s) {
+  return Math.max(0, (Number(s.stock_33) || 0) + (Number(s.stock_26) || 0) + (Number(s.stock_ayolas) || 0) + (Number(s.stock_37) || 0));
 }
 
 async function asegurarTablaFueraLinea(db) {
@@ -109,6 +116,9 @@ async function asegurarTablaFueraLinea(db) {
     const [ex] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'productos_fuera_linea' AND column_name = ?", [c]);
     if (!ex[0].n) await db.query(`ALTER TABLE productos_fuera_linea ADD COLUMN ${c} TEXT NULL`);
   }
+  // Semielaborado del que se toma el stock de referencia (ej. la base). Opcional.
+  const [sc] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'productos_fuera_linea' AND column_name = 'semielaborado_id'");
+  if (!sc[0].n) await db.query("ALTER TABLE productos_fuera_linea ADD COLUMN semielaborado_id INT NULL");
   await db.query(`CREATE TABLE IF NOT EXISTS fuera_linea_reemplaza (
     fuera_id INT NOT NULL,
     modelo VARCHAR(100) NOT NULL,
@@ -183,7 +193,7 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
 
   async function listar() {
     const [rows] = await db.query(
-      "SELECT id, modelo, canales, DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio, estado, nota, foto_actual, foto_reemplazo, autor_nombre FROM productos_fuera_linea",
+      "SELECT id, modelo, canales, DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio, estado, nota, foto_actual, foto_reemplazo, semielaborado_id, autor_nombre FROM productos_fuera_linea",
     );
     if (!rows.length) return [];
     const [reemp] = await db.query("SELECT fuera_id, modelo FROM fuera_linea_reemplaza WHERE fuera_id IN (?)", [rows.map((r) => r.id)]);
@@ -192,17 +202,27 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
     const idsVariantes = [];
     for (const r of rows) { const m = porModelo.get(r.modelo); if (m) idsVariantes.push(...m.variantes); }
     const disp = await disponiblesPorPT(db, idsVariantes);
+    // Stock de los semielaborados enlazados (si los hay): el stock mostrado es el de ese semielaborado.
+    const semiIds = [...new Set(rows.map((r) => r.semielaborado_id).filter(Boolean))];
+    const semiStock = new Map();
+    if (semiIds.length) {
+      const [ss] = await db.query("SELECT id, codigo, nombre, stock_33, stock_26, stock_ayolas, stock_37 FROM semielaborados WHERE id IN (?)", [semiIds]);
+      for (const s of ss) semiStock.set(s.id, { id: s.id, codigo: s.codigo, nombre: s.nombre, stock: stockSemi(s) });
+    }
     const porFuera = new Map();
     for (const r of reemp) (porFuera.get(r.fuera_id) || porFuera.set(r.fuera_id, []).get(r.fuera_id)).push(r.modelo);
     const items = rows.map((x) => {
       const m = porModelo.get(x.modelo);
       const canales = limpiarCanales(x.canales);
-      const unidades = m ? sumaDisponibles(m.variantes, disp) : null;
+      const semi = x.semielaborado_id && semiStock.has(x.semielaborado_id) ? semiStock.get(x.semielaborado_id) : null;
+      const unidades = semi ? semi.stock : m ? sumaDisponibles(m.variantes, disp) : null;
       const reemplaza = (porFuera.get(x.id) || []).map((mod) => prodDe(porModelo.get(mod)) || { id: mod, modelo: mod, codigo: mod, nombre: mod, foto: null, variantes: 0 });
       return {
         id: x.id,
         producto: prodDe(m) || { id: x.modelo, modelo: x.modelo, codigo: x.modelo, nombre: x.modelo, foto: null, variantes: 0 },
         stock: unidades,
+        stock_origen: semi ? "semielaborado" : "ingenieria",
+        semielaborado: semi ? { id: semi.id, codigo: semi.codigo, nombre: semi.nombre } : null,
         reemplaza,
         canales,
         fecha_inicio: x.fecha_inicio,
@@ -236,6 +256,16 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
     }
   });
 
+  // Semielaborados para enlazar el stock de referencia (ej. la base), con su stock total.
+  app.get("/api/fuera-de-linea/semielaborados", PERM, async (req, res) => {
+    try {
+      const [rows] = await db.query("SELECT id, codigo, nombre, stock_33, stock_26, stock_ayolas, stock_37 FROM semielaborados ORDER BY codigo ASC");
+      res.json(rows.map((s) => ({ id: s.id, codigo: s.codigo, nombre: s.nombre, stock: stockSemi(s) })));
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
   app.post("/api/fuera-de-linea", PERM, async (req, res) => {
     const v = validar(req.body || {});
     if (v.error) return res.status(400).json({ error: v.error });
@@ -244,8 +274,8 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
       const [[ya]] = await db.query("SELECT id FROM productos_fuera_linea WHERE modelo = ?", [d.modelo]);
       if (ya) return res.status(409).json({ error: "Ese modelo ya está en la lista de fuera de línea." });
       const [r] = await db.query(
-        "INSERT INTO productos_fuera_linea (modelo, canales, fecha_inicio, estado, nota, autor_nombre) VALUES (?,?,?,?,?,?)",
-        [d.modelo, d.canales.join(","), d.fecha_inicio, d.estado, d.nota, quien(req)],
+        "INSERT INTO productos_fuera_linea (modelo, canales, fecha_inicio, estado, nota, semielaborado_id, autor_nombre) VALUES (?,?,?,?,?,?,?)",
+        [d.modelo, d.canales.join(","), d.fecha_inicio, d.estado, d.nota, d.semielaborado_id, quien(req)],
       );
       await fijarReemplazos(r.insertId, d.reemplaza);
       res.json({ ok: true, items: await listar() });
@@ -263,8 +293,8 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
       const [[ya]] = await db.query("SELECT id FROM productos_fuera_linea WHERE modelo = ? AND id <> ?", [d.modelo, id]);
       if (ya) return res.status(409).json({ error: "Ese modelo ya está en la lista de fuera de línea." });
       const [r] = await db.query(
-        "UPDATE productos_fuera_linea SET modelo=?, canales=?, fecha_inicio=?, estado=?, nota=? WHERE id=?",
-        [d.modelo, d.canales.join(","), d.fecha_inicio, d.estado, d.nota, id],
+        "UPDATE productos_fuera_linea SET modelo=?, canales=?, fecha_inicio=?, estado=?, nota=?, semielaborado_id=? WHERE id=?",
+        [d.modelo, d.canales.join(","), d.fecha_inicio, d.estado, d.nota, d.semielaborado_id, id],
       );
       if (!r.affectedRows) return res.status(404).json({ error: "No se encontró ese registro." });
       await fijarReemplazos(id, d.reemplaza);

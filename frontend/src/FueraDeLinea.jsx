@@ -3,7 +3,7 @@
 // foto), desde cuándo y la nota. Habla de productos terminados, no de semielaborados (eso es de producción).
 // El stock disponible llega ya calculado del backend.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Image as ImageIcon, ImageOff, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { api, num } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 
@@ -48,11 +48,23 @@ const COLOR_REC = {
 };
 const DOT_REC = { ok: "bg-emerald-400", aviso: "bg-amber-400", accion: "bg-sky-400", baja: "bg-rose-400", pausado: "bg-zinc-500" };
 
-function Foto({ url, nombre, size = "h-12 w-12", rounded = "rounded-lg" }) {
+// Muestra la foto si existe; si no hay o falla, no renderiza nada (sin placeholder gris).
+function Foto({ url, nombre, size = "h-12 w-12", rounded = "rounded-lg", onZoom }) {
   const [err, setErr] = useState(false);
   const src = imgUrl(url);
-  if (!src || err) return <div className={`${size} ${rounded} bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600 shrink-0`}><ImageOff size={16} /></div>;
-  return <img src={src} alt={nombre || ""} onError={() => setErr(true)} className={`${size} ${rounded} object-cover bg-white border border-white/[0.08] shrink-0`} />;
+  if (!src || err) return null;
+  return <img src={src} alt={nombre || ""} onError={() => setErr(true)} onClick={onZoom ? () => onZoom(src) : undefined} className={`${size} ${rounded} object-cover bg-white border border-white/[0.08] shrink-0 ${onZoom ? "cursor-zoom-in" : ""}`} />;
+}
+
+// Imagen ampliada a pantalla completa.
+function Lightbox({ url, onClose }) {
+  if (!url) return null;
+  return (
+    <div onClick={onClose} className="fixed inset-0 z-50 bg-black/85 grid place-items-center p-6 cursor-zoom-out">
+      <img src={url} alt="" className="max-h-[90vh] max-w-[90vw] rounded-xl object-contain shadow-2xl" />
+      <button onClick={onClose} aria-label="Cerrar" className="absolute top-4 right-4 w-10 h-10 grid place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"><X size={20} /></button>
+    </div>
+  );
 }
 
 function StockTxt({ u }) {
@@ -90,7 +102,7 @@ function BuscadorProductos({ productos, onElegir, placeholder, bloquearIds = [],
                 <button key={p.id} type="button" disabled={bloqueado} onClick={() => { onElegir(p); setAbierto(false); setQ(""); }} className={`flex items-center gap-2.5 w-full text-left px-2 py-1.5 rounded-lg ${bloqueado ? "opacity-40 cursor-not-allowed" : "hover:bg-white/[0.06] cursor-pointer"}`}>
                   <Foto url={p.foto} nombre={p.nombre} size="h-9 w-9" />
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-white truncate">{p.nombre}</span>
+                    <span className="block text-sm font-semibold text-white">{p.nombre}</span>
                     <span className="block text-[11px] text-zinc-500">{p.codigo}{p.variantes > 1 ? ` · ${p.variantes} variantes` : ""}{bloqueado && marcarEnLista && p.en_lista ? " · ya en la lista" : ""}</span>
                   </span>
                 </button>
@@ -104,7 +116,47 @@ function BuscadorProductos({ productos, onElegir, placeholder, bloquearIds = [],
   );
 }
 
-const vacio = { id: null, producto: null, reemplaza: [], canales: [], fecha_inicio: hoyISO(), estado: "ACTIVO", nota: "", imagenes: { actual: null, reemplazo: null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false };
+const vacio = { id: null, producto: null, reemplaza: [], canales: [], fecha_inicio: hoyISO(), estado: "ACTIVO", nota: "", semielaborado: null, imagenes: { actual: null, reemplazo: null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false };
+
+// Selector de un semielaborado para enlazar el stock de referencia (ej. la base).
+function SelectorSemi({ semis, valor, onElegir }) {
+  const [abierto, setAbierto] = useState(false);
+  const [q, setQ] = useState("");
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const cerrar = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
+    document.addEventListener("mousedown", cerrar);
+    return () => document.removeEventListener("mousedown", cerrar);
+  }, [abierto]);
+  const filtro = q.trim().toLowerCase();
+  const lista = (filtro ? semis.filter((s) => (s.nombre || "").toLowerCase().includes(filtro) || String(s.codigo || "").toLowerCase().includes(filtro)) : semis).slice(0, 60);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setAbierto((v) => !v)} className="w-full inline-flex items-center gap-2 h-11 px-3 rounded-xl border border-white/[0.1] bg-[#111114] text-left text-sm hover:border-[#FF5A00]/50 cursor-pointer">
+        <Search size={15} className="text-zinc-500 shrink-0" />
+        <span className="flex-1 min-w-0">{valor ? <span className="text-white">{valor.nombre} <span className="text-zinc-500">· stock {num(valor.stock ?? 0)}</span></span> : <span className="text-zinc-400">Calcular desde la ingeniería (variantes)</span>}</span>
+        {valor && <X size={15} className="text-zinc-500 hover:text-white shrink-0" onClick={(e) => { e.stopPropagation(); onElegir(null); }} />}
+        <ChevronDown size={15} className="text-zinc-500 shrink-0" />
+      </button>
+      {abierto && (
+        <div className="absolute z-30 mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#15151a] shadow-xl shadow-black/50 p-1.5">
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar semielaborado…" className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50" />
+          <div className="max-h-[260px] overflow-y-auto custom-scrollbar flex flex-col gap-0.5">
+            <button type="button" onClick={() => { onElegir(null); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-white/[0.06] cursor-pointer ${!valor ? "text-[#FF5A00] font-semibold" : "text-zinc-300"}`}>Calcular desde la ingeniería (variantes)</button>
+            {lista.map((s) => (
+              <button key={s.id} type="button" onClick={() => { onElegir(s); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-white/[0.06] cursor-pointer ${s.id === valor?.id ? "bg-[#FF5A00]/[0.12]" : ""}`}>
+                <span className="block text-sm font-semibold text-white">{s.nombre}</span>
+                <span className="block text-[11px] text-zinc-500">{s.codigo} · stock {num(s.stock ?? 0)}</span>
+              </button>
+            ))}
+            {lista.length === 0 && <p className="px-3 py-3 text-xs text-zinc-600">Sin resultados.</p>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // Carga/preview de una imagen del cambio.
 function Uploader({ titulo, url, file, onFile, onQuitar }) {
@@ -126,7 +178,7 @@ function Uploader({ titulo, url, file, onFile, onQuitar }) {
   );
 }
 
-function Formulario({ productos, canales, inicial, onGuardar, onCerrar, guardando, error }) {
+function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, guardando, error }) {
   const [f, setF] = useState(inicial);
   const toggleCanal = (id) => setF((x) => ({ ...x, canales: x.canales.includes(id) ? x.canales.filter((c) => c !== id) : [...x.canales, id] }));
   const agregarReemplazo = (p) => setF((x) => (x.reemplaza.some((r) => r.id === p.id) ? x : { ...x, reemplaza: [...x.reemplaza, p] }));
@@ -144,7 +196,7 @@ function Formulario({ productos, canales, inicial, onGuardar, onCerrar, guardand
         {f.producto ? (
           <div className="flex items-center gap-3 rounded-xl border border-[#FF5A00]/40 bg-[#FF5A00]/[0.06] p-2.5">
             <Foto url={f.producto.foto} nombre={f.producto.nombre} />
-            <div className="min-w-0 flex-1"><p className="text-sm font-bold text-white truncate">{f.producto.nombre}</p><p className="text-[11px] text-zinc-500">{f.producto.codigo}</p></div>
+            <div className="min-w-0 flex-1"><p className="text-sm font-bold text-white">{f.producto.nombre}</p><p className="text-[11px] text-zinc-500">{f.producto.codigo}</p></div>
             {!inicial.id && <button onClick={() => setF((x) => ({ ...x, producto: null }))} className="text-xs text-zinc-400 hover:text-white cursor-pointer px-2">Cambiar</button>}
           </div>
         ) : (
@@ -160,7 +212,7 @@ function Formulario({ productos, canales, inicial, onGuardar, onCerrar, guardand
             {f.reemplaza.map((r) => (
               <div key={r.id} className="flex items-center gap-2.5 rounded-lg border border-white/[0.08] bg-[#121214] p-2">
                 <Foto url={r.foto} nombre={r.nombre} size="h-8 w-8" />
-                <div className="min-w-0 flex-1"><p className="text-xs font-semibold text-white truncate">{r.nombre}</p><p className="text-[10px] text-zinc-500">{r.codigo}</p></div>
+                <div className="min-w-0 flex-1"><p className="text-xs font-semibold text-white">{r.nombre}</p><p className="text-[10px] text-zinc-500">{r.codigo}</p></div>
                 <button onClick={() => sacarReemplazo(r.id)} aria-label="Quitar" className="w-7 h-7 grid place-items-center rounded text-zinc-500 hover:text-rose-300 cursor-pointer"><X size={14} /></button>
               </div>
             ))}
@@ -199,6 +251,11 @@ function Formulario({ productos, canales, inicial, onGuardar, onCerrar, guardand
       </div>
 
       <div>
+        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Stock de referencia <span className="text-zinc-600">(enlazalo a un semielaborado, ej. la base; si no, se calcula de la ingeniería)</span></label>
+        <SelectorSemi semis={semis} valor={f.semielaborado} onElegir={(s) => setF((x) => ({ ...x, semielaborado: s }))} />
+      </div>
+
+      <div>
         <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Nota <span className="text-zinc-600">(ej: avisar al cliente que es un modelo compatible, hasta agotar stock)</span></label>
         <textarea value={f.nota} onChange={(e) => setF((x) => ({ ...x, nota: e.target.value }))} rows={2} className="w-full rounded-xl bg-[#111114] border border-white/[0.1] focus:border-[#FF5A00] p-3 text-sm text-white outline-none resize-y placeholder:text-zinc-600" placeholder="Opcional" />
       </div>
@@ -221,20 +278,22 @@ function Formulario({ productos, canales, inicial, onGuardar, onCerrar, guardand
 }
 
 // Detalle que se abre al clickear la fila.
-function Detalle({ it, onEditar, onBaja }) {
+function Detalle({ it, onEditar, onBaja, onZoom }) {
   const rec = it.recomendacion || {};
+  const stockLabel = it.semielaborado ? `Stock de ${it.semielaborado.codigo}` : it.producto.variantes > 1 ? "Stock disponible (variantes)" : "Stock disponible";
   return (
     <div className="bg-[#0d0d10] border-t border-white/[0.06] px-4 py-4">
       <div className="grid md:grid-cols-[auto_1fr] gap-4">
-        <Foto url={it.producto.foto} nombre={it.producto.nombre} size="h-32 w-32" rounded="rounded-xl" />
+        <Foto url={it.producto.foto} nombre={it.producto.nombre} size="h-32 w-32" rounded="rounded-xl" onZoom={onZoom} />
         <div className="flex flex-col gap-3 min-w-0">
           <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-zinc-400">
             {it.producto.variantes > 1 && <span>Agrupa: <span className="text-zinc-200">{it.producto.variantes} variantes (colores/packs)</span></span>}
             {it.producto.medidas && <span>Medidas: <span className="text-zinc-200">{it.producto.medidas}</span></span>}
             {it.producto.precio_lista && <span>Precio lista: <span className="text-zinc-200">{it.producto.precio_lista}</span></span>}
-            <span>Stock disponible{it.producto.variantes > 1 ? " (todos)" : ""}: <span className="font-bold"><StockTxt u={it.stock} /></span></span>
+            <span>{stockLabel}: <span className="font-bold"><StockTxt u={it.stock} /></span></span>
             {it.fecha_inicio && <span>Desde: <span className="text-zinc-200">{fmtFecha(it.fecha_inicio)}</span></span>}
           </div>
+          {it.semielaborado && <p className="text-[11px] text-zinc-500 -mt-1.5">Stock enlazado al semielaborado <span className="text-zinc-400">{it.semielaborado.nombre}</span>.</p>}
 
           {rec.texto && <div className={`self-start text-xs font-semibold rounded-lg border px-3 py-1.5 ${COLOR_REC[rec.nivel] || COLOR_REC.pausado}`}>{rec.texto}</div>}
 
@@ -247,7 +306,7 @@ function Detalle({ it, onEditar, onBaja }) {
                 {it.reemplaza.map((r) => (
                   <div key={r.id} className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#121214] p-1.5 pr-3">
                     <Foto url={r.foto} nombre={r.nombre} size="h-9 w-9" />
-                    <div className="min-w-0"><p className="text-xs font-semibold text-white truncate max-w-[180px]">{r.nombre}</p><p className="text-[10px] text-zinc-500">{r.codigo}</p></div>
+                    <div className="min-w-0"><p className="text-xs font-semibold text-white">{r.nombre}</p><p className="text-[10px] text-zinc-500">{r.codigo}</p></div>
                   </div>
                 ))}
               </div>
@@ -258,17 +317,21 @@ function Detalle({ it, onEditar, onBaja }) {
 
           {(it.imagenes?.actual || it.imagenes?.reemplazo) && (
             <div>
-              <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5">El cambio en imágenes</p>
+              <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5">El cambio en imágenes <span className="normal-case font-normal text-zinc-600">(tocá para ampliar)</span></p>
               <div className="flex items-center gap-3 flex-wrap">
-                <figure className="flex flex-col items-center gap-1">
-                  {it.imagenes.actual ? <img src={imgUrl(it.imagenes.actual)} alt="Actual" className="h-28 w-28 rounded-xl object-cover bg-white border border-white/[0.08]" /> : <div className="h-28 w-28 rounded-xl bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageOff size={18} /></div>}
-                  <figcaption className="text-[11px] text-zinc-400">Actual</figcaption>
-                </figure>
-                <ArrowRight size={18} className="text-zinc-500 shrink-0" />
-                <figure className="flex flex-col items-center gap-1">
-                  {it.imagenes.reemplazo ? <img src={imgUrl(it.imagenes.reemplazo)} alt="Reemplazo" className="h-28 w-28 rounded-xl object-cover bg-white border border-[#FF5A00]/40" /> : <div className="h-28 w-28 rounded-xl bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageOff size={18} /></div>}
-                  <figcaption className="text-[11px] text-[#FFB184]">Reemplazo</figcaption>
-                </figure>
+                {it.imagenes.actual && (
+                  <figure className="flex flex-col items-center gap-1">
+                    <img src={imgUrl(it.imagenes.actual)} alt="Actual" onClick={() => onZoom(imgUrl(it.imagenes.actual))} className="h-28 w-28 rounded-xl object-cover bg-white border border-white/[0.08] cursor-zoom-in" />
+                    <figcaption className="text-[11px] text-zinc-400">Actual</figcaption>
+                  </figure>
+                )}
+                {it.imagenes.actual && it.imagenes.reemplazo && <ArrowRight size={18} className="text-zinc-500 shrink-0" />}
+                {it.imagenes.reemplazo && (
+                  <figure className="flex flex-col items-center gap-1">
+                    <img src={imgUrl(it.imagenes.reemplazo)} alt="Reemplazo" onClick={() => onZoom(imgUrl(it.imagenes.reemplazo))} className="h-28 w-28 rounded-xl object-cover bg-white border border-[#FF5A00]/40 cursor-zoom-in" />
+                    <figcaption className="text-[11px] text-[#FFB184]">Reemplazo</figcaption>
+                  </figure>
+                )}
               </div>
             </div>
           )}
@@ -286,17 +349,19 @@ function Detalle({ it, onEditar, onBaja }) {
 export default function FueraDeLinea() {
   const [data, setData] = useState(null);
   const [productos, setProductos] = useState([]);
+  const [semis, setSemis] = useState([]);
   const [error, setError] = useState("");
   const [form, setForm] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [errForm, setErrForm] = useState("");
   const [abierta, setAbierta] = useState(null); // id de fila expandida
   const [pagina, setPagina] = useState(1);
+  const [zoom, setZoom] = useState(null); // url de imagen ampliada
 
   const cargar = async () => {
     try {
-      const [d, p] = await Promise.all([api("/api/fuera-de-linea"), api("/api/fuera-de-linea/productos")]);
-      setData(d); setProductos(p); setError("");
+      const [d, p, s] = await Promise.all([api("/api/fuera-de-linea"), api("/api/fuera-de-linea/productos"), api("/api/fuera-de-linea/semielaborados")]);
+      setData(d); setProductos(p); setSemis(s); setError("");
     } catch (e) { setError(e.message); }
   };
   // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar hace setState recién tras el await
@@ -305,7 +370,7 @@ export default function FueraDeLinea() {
   const guardar = async (f) => {
     setGuardando(true); setErrForm("");
     try {
-      const body = { modelo: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota };
+      const body = { modelo: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota, semielaborado_id: f.semielaborado?.id || null };
       const d = f.id ? await api(`/api/fuera-de-linea/${f.id}`, { method: "PUT", body }) : await api("/api/fuera-de-linea", { method: "POST", body });
       let items = d.items;
       // La entrada guardada (para colgarle las imágenes): la editada, o la recién creada (por su modelo).
@@ -351,7 +416,7 @@ export default function FueraDeLinea() {
       </div>
 
       {error && <p className="text-sm text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-4 py-3">{error}</p>}
-      {form && <Formulario productos={productos} canales={canalesDef} inicial={form} onGuardar={guardar} onCerrar={() => setForm(null)} guardando={guardando} error={errForm} />}
+      {form && <Formulario productos={productos} semis={semis} canales={canalesDef} inicial={form} onGuardar={guardar} onCerrar={() => setForm(null)} guardando={guardando} error={errForm} />}
 
       {!data ? (
         <div className="flex items-center justify-center py-20 text-zinc-500"><Loader2 size={22} className="animate-spin" /></div>
@@ -384,7 +449,7 @@ export default function FueraDeLinea() {
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-3">
                             <Foto url={it.producto.foto} nombre={it.producto.nombre} size="h-11 w-11" />
-                            <div className="min-w-0"><p className="font-semibold text-white truncate max-w-[260px]">{it.producto.nombre}</p><p className="text-[11px] text-zinc-500">{it.producto.codigo}</p></div>
+                            <div className="min-w-[220px]"><p className="font-semibold text-white break-words">{it.producto.nombre}</p><p className="text-[11px] text-zinc-500">{it.producto.codigo}</p></div>
                           </div>
                         </td>
                         <td className="px-3 text-right font-bold tabular-nums"><StockTxt u={it.stock} /></td>
@@ -398,7 +463,7 @@ export default function FueraDeLinea() {
                         <td className="px-3"><span className="inline-flex items-center gap-1.5 text-xs text-zinc-300"><span className={`w-1.5 h-1.5 rounded-full ${DOT_REC[it.recomendacion?.nivel] || "bg-zinc-500"}`} />{it.estado === "PAUSADO" ? "Pausado" : "Activo"}</span></td>
                         <td className="px-3 text-right"><ChevronDown size={16} className={`text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} /></td>
                       </tr>
-                      {open && <tr><td colSpan={7} className="p-0"><Detalle it={it} onEditar={(x) => abrirForm({ id: x.id, producto: x.producto, reemplaza: x.reemplaza, canales: x.canales, fecha_inicio: x.fecha_inicio || "", estado: x.estado, nota: x.nota || "", imagenes: { actual: x.imagenes?.actual || null, reemplazo: x.imagenes?.reemplazo || null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false })} onBaja={baja} /></td></tr>}
+                      {open && <tr><td colSpan={7} className="p-0"><Detalle it={it} onZoom={setZoom} onEditar={(x) => abrirForm({ id: x.id, producto: x.producto, reemplaza: x.reemplaza, canales: x.canales, fecha_inicio: x.fecha_inicio || "", estado: x.estado, nota: x.nota || "", semielaborado: x.semielaborado || null, imagenes: { actual: x.imagenes?.actual || null, reemplazo: x.imagenes?.reemplazo || null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false })} onBaja={baja} /></td></tr>}
                     </Fragment>
                   );
                 })}
@@ -417,6 +482,8 @@ export default function FueraDeLinea() {
           )}
         </div>
       )}
+
+      <Lightbox url={zoom} onClose={() => setZoom(null)} />
     </div>
   );
 }
