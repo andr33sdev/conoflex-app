@@ -237,7 +237,7 @@ export default function FueraDeLinea() {
   const guardar = async (f) => {
     setGuardando(true); setErrForm("");
     try {
-      const body = { producto_id: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota };
+      const body = { producto_terminado_id: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota };
       const d = f.id ? await api(`/api/fuera-de-linea/${f.id}`, { method: "PUT", body }) : await api("/api/fuera-de-linea", { method: "POST", body });
       setData((prev) => ({ ...prev, items: d.items })); setForm(null);
       setProductos(await api("/api/fuera-de-linea/productos"));

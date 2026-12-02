@@ -35,7 +35,7 @@ test("recomendacion: pausado, sin stock, sin canal, sin cálculo y en salida", (
 
 test("validar: exige producto, saca el propio de los reemplazos y normaliza", () => {
   assert.ok(validar({}).error);
-  const v = validar({ producto_id: "7", reemplaza: [7, 3, 3, 9], canales: ["MAYORISTA", "x"], estado: "RARO", fecha_inicio: "2026-12-01", nota: "  hasta agotar  " });
-  assert.deepEqual(v.valor, { producto_id: 7, reemplaza: [3, 9], canales: ["MAYORISTA"], estado: "ACTIVO", fecha_inicio: "2026-12-01", nota: "hasta agotar" });
-  assert.equal(validar({ producto_id: 7, fecha_inicio: "01/12/2026" }).valor.fecha_inicio, null);
+  const v = validar({ producto_terminado_id: "7", reemplaza: [7, 3, 3, 9], canales: ["MAYORISTA", "x"], estado: "RARO", fecha_inicio: "2026-12-01", nota: "  hasta agotar  " });
+  assert.deepEqual(v.valor, { producto_terminado_id: 7, reemplaza: [3, 9], canales: ["MAYORISTA"], estado: "ACTIVO", fecha_inicio: "2026-12-01", nota: "hasta agotar" });
+  assert.equal(validar({ producto_terminado_id: 7, fecha_inicio: "01/12/2026" }).valor.fecha_inicio, null);
 });
