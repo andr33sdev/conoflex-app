@@ -69,7 +69,7 @@ function BuscadorProductos({ productos, onElegir, placeholder, bloquearIds = [],
                   <Foto url={p.foto} nombre={p.nombre} size="h-9 w-9" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-white truncate">{p.nombre}</span>
-                    <span className="block text-[11px] text-zinc-500">{p.codigo}{bloqueado && marcarEnLista && p.en_lista ? " · ya en la lista" : ""}</span>
+                    <span className="block text-[11px] text-zinc-500">{p.codigo}{p.variantes > 1 ? ` · ${p.variantes} variantes` : ""}{bloqueado && marcarEnLista && p.en_lista ? " · ya en la lista" : ""}</span>
                   </span>
                 </button>
               );
@@ -179,9 +179,10 @@ function Detalle({ it, onEditar, onBaja }) {
         <Foto url={it.producto.foto} nombre={it.producto.nombre} size="h-32 w-32" rounded="rounded-xl" />
         <div className="flex flex-col gap-3 min-w-0">
           <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-zinc-400">
+            {it.producto.variantes > 1 && <span>Agrupa: <span className="text-zinc-200">{it.producto.variantes} variantes (colores/packs)</span></span>}
             {it.producto.medidas && <span>Medidas: <span className="text-zinc-200">{it.producto.medidas}</span></span>}
             {it.producto.precio_lista && <span>Precio lista: <span className="text-zinc-200">{it.producto.precio_lista}</span></span>}
-            <span>Stock disponible: <span className="font-bold"><StockTxt u={it.stock} /></span></span>
+            <span>Stock disponible{it.producto.variantes > 1 ? " (todos)" : ""}: <span className="font-bold"><StockTxt u={it.stock} /></span></span>
             {it.fecha_inicio && <span>Desde: <span className="text-zinc-200">{fmtFecha(it.fecha_inicio)}</span></span>}
           </div>
 
@@ -237,7 +238,7 @@ export default function FueraDeLinea() {
   const guardar = async (f) => {
     setGuardando(true); setErrForm("");
     try {
-      const body = { producto_terminado_id: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota };
+      const body = { modelo: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota };
       const d = f.id ? await api(`/api/fuera-de-linea/${f.id}`, { method: "PUT", body }) : await api("/api/fuera-de-linea", { method: "POST", body });
       setData((prev) => ({ ...prev, items: d.items })); setForm(null);
       setProductos(await api("/api/fuera-de-linea/productos"));
