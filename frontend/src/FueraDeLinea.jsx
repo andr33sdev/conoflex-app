@@ -7,6 +7,16 @@ import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRigh
 import { api, num } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 
+// Resuelve la URL de una imagen para que pase por la base del API (Vercel proxya /imagenes al backend).
+// Normaliza también URLs absolutas mal armadas (ej. con localhost) tomando desde "/imagenes/".
+function imgUrl(u) {
+  if (!u) return null;
+  const i = u.indexOf("/imagenes/");
+  if (i >= 0) return getApiUrl(u.slice(i));
+  if (u.startsWith("/")) return getApiUrl(u);
+  return u;
+}
+
 async function subirImagen(id, tipo, file) {
   const fd = new FormData();
   fd.append("tipo", tipo); // antes del archivo: multer usa req.body.tipo para el nombre
@@ -40,8 +50,9 @@ const DOT_REC = { ok: "bg-emerald-400", aviso: "bg-amber-400", accion: "bg-sky-4
 
 function Foto({ url, nombre, size = "h-12 w-12", rounded = "rounded-lg" }) {
   const [err, setErr] = useState(false);
-  if (!url || err) return <div className={`${size} ${rounded} bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600 shrink-0`}><ImageOff size={16} /></div>;
-  return <img src={url} alt={nombre || ""} onError={() => setErr(true)} className={`${size} ${rounded} object-cover bg-white border border-white/[0.08] shrink-0`} />;
+  const src = imgUrl(url);
+  if (!src || err) return <div className={`${size} ${rounded} bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600 shrink-0`}><ImageOff size={16} /></div>;
+  return <img src={src} alt={nombre || ""} onError={() => setErr(true)} className={`${size} ${rounded} object-cover bg-white border border-white/[0.08] shrink-0`} />;
 }
 
 function StockTxt({ u }) {
@@ -97,7 +108,7 @@ const vacio = { id: null, producto: null, reemplaza: [], canales: [], fecha_inic
 
 // Carga/preview de una imagen del cambio.
 function Uploader({ titulo, url, file, onFile, onQuitar }) {
-  const preview = useMemo(() => (file ? URL.createObjectURL(file) : url || null), [file, url]);
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : imgUrl(url)), [file, url]);
   return (
     <div className="rounded-xl border border-white/[0.1] bg-[#111114] p-2.5 flex items-center gap-3">
       {preview ? <img src={preview} alt={titulo} className="h-16 w-16 rounded-lg object-cover bg-white border border-white/[0.08]" /> : <div className="h-16 w-16 rounded-lg bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageIcon size={18} /></div>}
@@ -250,12 +261,12 @@ function Detalle({ it, onEditar, onBaja }) {
               <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5">El cambio en imágenes</p>
               <div className="flex items-center gap-3 flex-wrap">
                 <figure className="flex flex-col items-center gap-1">
-                  {it.imagenes.actual ? <img src={it.imagenes.actual} alt="Actual" className="h-28 w-28 rounded-xl object-cover bg-white border border-white/[0.08]" /> : <div className="h-28 w-28 rounded-xl bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageOff size={18} /></div>}
+                  {it.imagenes.actual ? <img src={imgUrl(it.imagenes.actual)} alt="Actual" className="h-28 w-28 rounded-xl object-cover bg-white border border-white/[0.08]" /> : <div className="h-28 w-28 rounded-xl bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageOff size={18} /></div>}
                   <figcaption className="text-[11px] text-zinc-400">Actual</figcaption>
                 </figure>
                 <ArrowRight size={18} className="text-zinc-500 shrink-0" />
                 <figure className="flex flex-col items-center gap-1">
-                  {it.imagenes.reemplazo ? <img src={it.imagenes.reemplazo} alt="Reemplazo" className="h-28 w-28 rounded-xl object-cover bg-white border border-[#FF5A00]/40" /> : <div className="h-28 w-28 rounded-xl bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageOff size={18} /></div>}
+                  {it.imagenes.reemplazo ? <img src={imgUrl(it.imagenes.reemplazo)} alt="Reemplazo" className="h-28 w-28 rounded-xl object-cover bg-white border border-[#FF5A00]/40" /> : <div className="h-28 w-28 rounded-xl bg-white/[0.04] border border-white/[0.08] grid place-items-center text-zinc-600"><ImageOff size={18} /></div>}
                   <figcaption className="text-[11px] text-[#FFB184]">Reemplazo</figcaption>
                 </figure>
               </div>

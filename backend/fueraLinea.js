@@ -177,7 +177,6 @@ async function cargarModelos(db) {
 function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
   const PERM = requirePermiso("fuera-de-linea");
   const uploadFoto = opts.uploadFoto;
-  const baseUrl = opts.baseUrl || (() => "");
   const quien = (req) => req.user?.nombre || req.user?.email || null;
   // Objeto "producto" que consume el front (identificado por su código de modelo).
   const prodDe = (m) => (m ? { id: m.modelo, modelo: m.modelo, codigo: m.modelo, nombre: m.nombre || m.modelo, foto: m.foto || null, foto_tecnica: m.foto_tecnica || null, medidas: m.medidas || null, precio_lista: m.precio_lista || null, variantes: m.variantes ? m.variantes.length : 0 } : null);
@@ -293,7 +292,8 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
       try {
         const id = Number(req.params.id);
         if (!req.file) return res.status(400).json({ error: "No se recibió ninguna imagen." });
-        const url = `${baseUrl()}/imagenes/${req.file.filename}`;
+        // Ruta relativa: el frontend la resuelve contra la base del API (Vercel proxya /imagenes al backend).
+        const url = `/imagenes/${req.file.filename}`;
         const [r] = await db.query(`UPDATE productos_fuera_linea SET ${campoFoto(req.body.tipo)} = ? WHERE id = ?`, [url, id]);
         if (!r.affectedRows) return res.status(404).json({ error: "No se encontró ese registro." });
         res.json({ ok: true, items: await listar() });
