@@ -5,6 +5,8 @@
 // ventas: habla de modelos de producto, no de semielaborados. El stock disponible se deriva por detrás de las
 // ingenierías de las variantes; la foto/medidas/precio se toman del catálogo por código cuando hay.
 
+const { Pdf, ancho, logoConoflex } = require("./agentes/pdf");
+
 const CANALES = [
   { id: "MAYORISTA", nombre: "Lista Mayorista" },
   { id: "ML", nombre: "MercadoLibre" },
@@ -244,6 +246,29 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
     }
   });
 
+  // Export a PDF (con logo). ?ids=1,2,3 para elegir; sin ids o ids=all, todos los ACTIVOS.
+  app.get("/api/fuera-de-linea/export.pdf", PERM, async (req, res) => {
+    try {
+      const all = await listar();
+      const idsParam = String(req.query.ids || "").trim();
+      let sel;
+      if (idsParam && idsParam !== "all") {
+        const set = new Set(idsParam.split(",").map(Number).filter(Boolean));
+        sel = all.filter((it) => set.has(it.id));
+      } else {
+        sel = all.filter((it) => it.estado === "ACTIVO");
+      }
+      const buf = fueraLineaPdf(sel, { usuario: quien(req), generado: new Date() });
+      const stamp = new Date().toLocaleDateString("es-AR").replace(/\//g, "-");
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(`Fuera de linea ${stamp}.pdf`)}`);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.send(buf);
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
   // Modelos de producto para elegir (el fuera de línea y los que reemplaza).
   app.get("/api/fuera-de-linea/productos", PERM, async (req, res) => {
     try {
@@ -350,4 +375,140 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
   }
 }
 
-module.exports = { asegurarTablaFueraLinea, registrarRutasFueraLinea, limpiarCanales, limpiarModelos, modeloDeCodigo, nombreModelo, recomendacion, validar, unidadesDisponibles, sumaDisponibles, CANALES };
+// ---------------------------------------------------------------- PDF (con logo oficial de Conoflex)
+const A4 = { w: 595.28, h: 841.89 };
+const M = 36;
+const PDF_NARANJA = "#E85C0D";
+const PDF_AMARILLO = "#FFD60A";
+const PDF_TINTA = "#1f2430";
+const PDF_GRIS = "#6b7280";
+const MESES_PDF = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const n0 = (n) => Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+const fechaPdf = (iso) => {
+  if (!iso) return null;
+  const [a, m, d] = String(iso).split("-").map(Number);
+  return `${d} ${MESES_PDF[m - 1]} ${a}`;
+};
+const cortarPdf = (txt, size, neg, max) => {
+  let t = String(txt ?? "");
+  if (ancho(t, size, neg) <= max) return t;
+  while (t.length > 1 && ancho(t + "…", size, neg) > max) t = t.slice(0, -1);
+  return t.trimEnd() + "…";
+};
+// Envuelve el texto en hasta `maxLineas` líneas (la última se recorta si no entra). Así el nombre sale entero.
+const envolverPdf = (txt, size, neg, max, maxLineas = 2) => {
+  const palabras = String(txt ?? "").split(/\s+/).filter(Boolean);
+  const lineas = [];
+  let actual = "";
+  for (let i = 0; i < palabras.length; i++) {
+    const prueba = actual ? actual + " " + palabras[i] : palabras[i];
+    if (ancho(prueba, size, neg) <= max || !actual) {
+      actual = prueba;
+    } else {
+      lineas.push(actual);
+      if (lineas.length === maxLineas - 1) { actual = palabras.slice(i).join(" "); break; }
+      actual = palabras[i];
+    }
+  }
+  lineas.push(actual);
+  const u = lineas.length - 1;
+  if (ancho(lineas[u], size, neg) > max) lineas[u] = cortarPdf(lineas[u], size, neg, max);
+  return lineas.filter(Boolean);
+};
+const canalNombre = (id) => (CANALES.find((c) => c.id === id) || {}).nombre || id;
+
+/** PDF estético de la lista de productos fuera de línea (para ventas). items: salida de listar(). */
+function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
+  const pdf = new Pdf();
+  const W = A4.w - 2 * M;
+  const emitido = generado.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "short" });
+  let y = 0;
+  let pagina = 0;
+
+  const cabecera = () => {
+    pdf.rect(0, 0, A4.w, 74, "#14141a");
+    pdf.rect(0, 74, A4.w, 4, PDF_NARANJA);
+    logoConoflex(pdf);
+    pdf.texto(78, 38, "CONOFLEX", { size: 18, negrita: true, color: "#ffffff" });
+    pdf.texto(78, 52, "Ventas", { size: 9, color: PDF_AMARILLO });
+    pdf.texto(A4.w - M, 38, "FUERA DE LÍNEA", { size: 13, negrita: true, color: "#ffffff", alinear: "der" });
+    pdf.texto(A4.w - M, 52, "Productos discontinuos · hasta agotar stock", { size: 9, color: "#c9ccd6", alinear: "der" });
+  };
+  const pie = () => {
+    pdf.linea(M, 806, A4.w - M, 806);
+    pdf.texto(M, 820, `Ventas · emitido ${emitido}${usuario ? " por " + usuario : ""} · ${items.length} producto${items.length === 1 ? "" : "s"}`, { size: 8, color: PDF_GRIS });
+    pdf.texto(A4.w - M, 820, `Página ${pagina}`, { size: 8, color: PDF_GRIS, alinear: "der" });
+  };
+  const nuevaPagina = () => {
+    if (pagina > 0) { pie(); pdf.nueva(); }
+    pagina++;
+    cabecera();
+    y = 94;
+  };
+  nuevaPagina();
+
+  if (!items.length) {
+    pdf.texto(M, y + 10, "No hay productos fuera de línea para mostrar.", { size: 11, color: PDF_GRIS });
+  }
+
+  for (const it of items) {
+    const reempl = (it.reemplaza || []).map((r) => r.nombre).filter(Boolean);
+    const canales = (it.canales || []).map(canalNombre);
+    const hayReempl = reempl.length > 0;
+    const hayNota = !!it.nota;
+    const nombreLineas = envolverPdf(it.producto?.nombre || "—", 11.5, true, W - 100, 2);
+    // Alturas: nombre (1-2 líneas) + código + meta + opcionales.
+    const offCodigo = 34 + (nombreLineas.length - 1) * 15;
+    const offMeta = offCodigo + 16;
+    let off = offMeta;
+    const offReempl = hayReempl ? (off += 16) : null;
+    const offNota = hayNota ? (off += 15) : null;
+    const h = off + 12;
+    if (y + h > 800) nuevaPagina();
+
+    // Tarjeta con barra de acento.
+    pdf.rect(M, y, W, h, "#f7f7fa");
+    pdf.rect(M, y, 3, h, it.estado === "PAUSADO" ? "#9aa0ac" : PDF_NARANJA);
+
+    // Nombre entero (hasta 2 líneas) + código.
+    nombreLineas.forEach((ln, i) => pdf.texto(M + 14, y + 20 + i * 15, ln, { size: 11.5, negrita: true, color: PDF_TINTA }));
+    pdf.texto(M + 14, y + offCodigo, cortarPdf(it.producto?.codigo || "", 8.5, false, W - 100), { size: 8.5, color: PDF_GRIS });
+
+    // Stock a la derecha, con color.
+    const st = it.stock;
+    const stColor = st == null ? PDF_GRIS : st <= 0 ? "#a32121" : "#1c6b3a";
+    pdf.texto(A4.w - M - 14, y + 24, st == null ? "s/d" : n0(st), { size: 17, negrita: true, color: stColor, alinear: "der" });
+    pdf.texto(A4.w - M - 14, y + 38, "en stock", { size: 7.5, color: PDF_GRIS, alinear: "der" });
+
+    // Línea meta: canal(es) + desde.
+    let mx = M + 14;
+    const my = y + offMeta;
+    if (canales.length) {
+      const c = canales.join(" / ");
+      pdf.texto(mx, my, c, { size: 9, negrita: true, color: PDF_NARANJA });
+      mx += ancho(c, 9, true) + 10;
+      pdf.texto(mx, my, "·", { size: 9, color: PDF_GRIS }); mx += 10;
+    }
+    if (it.fecha_inicio) {
+      pdf.texto(mx, my, `Se ofrece desde el ${fechaPdf(it.fecha_inicio)}`, { size: 9, color: PDF_GRIS });
+    } else if (!canales.length) {
+      pdf.texto(mx, my, "Sin canal de salida asignado", { size: 9, color: PDF_GRIS });
+    }
+
+    if (hayReempl) {
+      const etq = "En reemplazo de:  ";
+      pdf.texto(M + 14, y + offReempl, etq, { size: 9, negrita: true, color: PDF_TINTA });
+      pdf.texto(M + 14 + ancho(etq, 9, true), y + offReempl, cortarPdf(reempl.join(",  "), 9, false, W - 28 - ancho(etq, 9, true)), { size: 9, color: PDF_TINTA });
+    }
+    if (hayNota) {
+      pdf.texto(M + 14, y + offNota, cortarPdf(`Nota:  ${it.nota}`, 8.5, false, W - 28), { size: 8.5, color: PDF_GRIS });
+    }
+
+    y += h + 8;
+  }
+
+  pie();
+  return pdf.build();
+}
+
+module.exports = { asegurarTablaFueraLinea, registrarRutasFueraLinea, limpiarCanales, limpiarModelos, modeloDeCodigo, nombreModelo, recomendacion, validar, unidadesDisponibles, sumaDisponibles, fueraLineaPdf, CANALES };

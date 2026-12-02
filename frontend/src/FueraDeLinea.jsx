@@ -3,7 +3,7 @@
 // foto), desde cuándo y la nota. Habla de productos terminados, no de semielaborados (eso es de producción).
 // El stock disponible llega ya calculado del backend.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, Image as ImageIcon, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { api, num } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 
@@ -65,6 +65,11 @@ function Lightbox({ url, onClose }) {
       <button onClick={onClose} aria-label="Cerrar" className="absolute top-4 right-4 w-10 h-10 grid place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"><X size={20} /></button>
     </div>
   );
+}
+
+function StockPill({ u }) {
+  const cls = u == null ? "bg-white/[0.05] text-zinc-400" : u <= 0 ? "bg-rose-500/15 text-rose-300" : "bg-emerald-500/15 text-emerald-300";
+  return <span className={`inline-flex items-center justify-center min-w-[46px] px-2 py-1 rounded-md text-xs font-bold tabular-nums ${cls}`}>{u == null ? "s/d" : num(u)}</span>;
 }
 
 function StockTxt({ u }) {
@@ -346,6 +351,69 @@ function Detalle({ it, onEditar, onBaja, onZoom }) {
   );
 }
 
+// Modal para elegir qué productos activos exportar al PDF.
+function ExportModal({ activos, onCerrar }) {
+  const [sel, setSel] = useState(() => new Set(activos.map((i) => i.id)));
+  const [q, setQ] = useState("");
+  const [bajando, setBajando] = useState(false);
+  const [err, setErr] = useState("");
+  const toggle = (id) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const filtro = q.trim().toLowerCase();
+  const lista = filtro ? activos.filter((i) => (i.producto.nombre || "").toLowerCase().includes(filtro) || String(i.producto.codigo || "").toLowerCase().includes(filtro)) : activos;
+  const exportar = async () => {
+    if (!sel.size) return;
+    setBajando(true); setErr("");
+    try {
+      const res = await fetch(getApiUrl(`/api/fuera-de-linea/export.pdf?ids=${[...sel].join(",")}`));
+      if (!res.ok) throw new Error("No se pudo generar el PDF.");
+      const url = URL.createObjectURL(await res.blob());
+      window.open(url, "_blank");
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
+      onCerrar();
+    } catch (e) { setErr(e.message); setBajando(false); }
+  };
+  return (
+    <div className="fixed inset-0 z-40 bg-black/60 grid place-items-center p-4" onClick={onCerrar}>
+      <div className="w-full max-w-lg rounded-2xl border border-white/[0.1] bg-[#15151a] flex flex-col max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-4 border-b border-white/[0.06]">
+          <div>
+            <h3 className="text-sm font-bold text-white">Exportar PDF</h3>
+            <p className="text-[11px] text-zinc-500">Elegí los productos activos a incluir.</p>
+          </div>
+          <button onClick={onCerrar} aria-label="Cerrar" className="w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={16} /></button>
+        </div>
+        <div className="flex items-center gap-2 px-4 pt-3">
+          <button onClick={() => setSel(new Set(activos.map((i) => i.id)))} className="text-[11px] font-bold text-[#FF5A00] hover:underline cursor-pointer">Todos</button>
+          <span className="text-zinc-600">·</span>
+          <button onClick={() => setSel(new Set())} className="text-[11px] font-bold text-zinc-400 hover:text-white cursor-pointer">Ninguno</button>
+          <div className="relative ml-auto">
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="h-8 w-40 pl-7 pr-2 rounded-lg bg-black/40 border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50" />
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-0.5">
+          {lista.map((i) => {
+            const marcado = sel.has(i.id);
+            return (
+              <button key={i.id} onClick={() => toggle(i.id)} className="flex items-center gap-3 w-full text-left px-2 py-2 rounded-lg hover:bg-white/[0.05] cursor-pointer">
+                <span className={`w-4 h-4 rounded grid place-items-center shrink-0 border ${marcado ? "bg-[#FF5A00] border-[#FF5A00]" : "border-white/20"}`}>{marcado && <Check size={12} className="text-black" />}</span>
+                <span className="min-w-0 flex-1"><span className="block text-sm text-white">{i.producto.nombre}</span><span className="block text-[11px] text-zinc-500">{i.producto.codigo}</span></span>
+                <StockPill u={i.stock} />
+              </button>
+            );
+          })}
+          {lista.length === 0 && <p className="px-3 py-6 text-center text-xs text-zinc-600">No hay productos activos.</p>}
+        </div>
+        {err && <p className="px-4 text-xs text-rose-300">{err}</p>}
+        <div className="flex items-center justify-between gap-2 p-4 border-t border-white/[0.06]">
+          <span className="text-xs text-zinc-500">{sel.size} seleccionado{sel.size === 1 ? "" : "s"}</span>
+          <button onClick={exportar} disabled={bajando || sel.size === 0} className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer disabled:opacity-50">{bajando ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={16} />} Exportar PDF</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function FueraDeLinea() {
   const [data, setData] = useState(null);
   const [productos, setProductos] = useState([]);
@@ -357,6 +425,7 @@ export default function FueraDeLinea() {
   const [abierta, setAbierta] = useState(null); // id de fila expandida
   const [pagina, setPagina] = useState(1);
   const [zoom, setZoom] = useState(null); // url de imagen ampliada
+  const [exportando, setExportando] = useState(false); // modal de export abierto
 
   const cargar = async () => {
     try {
@@ -412,7 +481,12 @@ export default function FueraDeLinea() {
           <h1 className="text-2xl font-extrabold text-white flex items-center gap-2"><PackageX size={24} className="text-[#FF5A00]" /> Fuera de línea</h1>
           <p className="text-sm text-zinc-400 mt-1">Productos discontinuos que buscan un canal de salida hasta agotar stock. {items.length > 0 && <span className="text-zinc-500">{activos} activo{activos === 1 ? "" : "s"} de {items.length}.</span>}</p>
         </div>
-        {!form && <button onClick={() => abrirForm({ ...vacio })} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer"><Plus size={17} /> Agregar</button>}
+        {!form && (
+          <div className="flex items-center gap-2">
+            {activos > 0 && <button onClick={() => setExportando(true)} className="inline-flex items-center gap-1.5 px-3.5 h-11 rounded-xl border border-white/[0.12] text-zinc-200 hover:text-white hover:border-white/25 text-sm font-bold cursor-pointer"><FileDown size={16} /> Exportar PDF</button>}
+            <button onClick={() => abrirForm({ ...vacio })} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer"><Plus size={17} /> Agregar</button>
+          </div>
+        )}
       </div>
 
       {error && <p className="text-sm text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-4 py-3">{error}</p>}
@@ -452,7 +526,7 @@ export default function FueraDeLinea() {
                             <div className="min-w-[220px]"><p className="font-semibold text-white break-words">{it.producto.nombre}</p><p className="text-[11px] text-zinc-500">{it.producto.codigo}</p></div>
                           </div>
                         </td>
-                        <td className="px-3 text-right font-bold tabular-nums"><StockTxt u={it.stock} /></td>
+                        <td className="px-3 text-right"><StockPill u={it.stock} /></td>
                         <td className="px-3">
                           <div className="flex flex-wrap gap-1">
                             {it.canales.length ? it.canales.map((c) => <span key={c} className="inline-flex items-center px-2 py-0.5 rounded bg-[#FF5A00]/[0.1] border border-[#FF5A00]/30 text-[10px] font-bold text-[#FFB184] whitespace-nowrap">{nombreCanal(c)}</span>) : <span className="text-[11px] text-zinc-600">—</span>}
@@ -484,6 +558,7 @@ export default function FueraDeLinea() {
       )}
 
       <Lightbox url={zoom} onClose={() => setZoom(null)} />
+      {exportando && <ExportModal activos={items.filter((i) => i.estado === "ACTIVO")} onCerrar={() => setExportando(false)} />}
     </div>
   );
 }
