@@ -28,6 +28,7 @@ const { crearFichadaManual, cambiarTipoFichada, quitarFichada, listarAuditoria }
 const legajo = require("./legajo");
 const { asegurarTablasProduccion, registrarRutasProduccion } = require("./produccionRutas");
 const { asegurarTablaReflectivas, registrarRutasReflectivas } = require("./reflectivasRutas");
+const { asegurarTablaFueraLinea, registrarRutasFueraLinea } = require("./fueraLinea");
 const { asegurarTablasIngenieria, registrarRutasIngenieria } = require("./ingenieriasRutas");
 const { asegurarTablaHojaRuta, registrarRutasHojaRuta } = require("./hojaRuta");
 const { asegurarTablasMapa, registrarRutasMapa } = require("./hojaRutaMapa");
@@ -239,6 +240,7 @@ app.use(requireAuth);
 // Plan de producción semanal, turnos y carga desde la tablet de planta.
 registrarRutasProduccion(app, db, requirePermiso);
 registrarRutasReflectivas(app, db, requirePermiso, requireAdmin);
+registrarRutasFueraLinea(app, db, requirePermiso);
 registrarRutasIngenieria(app, db, requirePermiso, requireAdmin);
 // Excel de materias primas y costos (solo administradores).
 registrarRutasCostos(app, { db, requireAdmin });
@@ -890,7 +892,7 @@ async function initDB() {
     }
 
     // Cada módulo crea sus tablas por separado: si uno falla, los demás igual quedan listos (antes un error cortaba todo lo que venía después).
-    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito };
+    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito };
     const fallaron = [];
     for (const [nombre, paso] of Object.entries(pasos)) {
       try {
