@@ -156,6 +156,14 @@ async function asegurarTablaFueraLinea(db) {
     PRIMARY KEY (fuera_id, modelo),
     KEY idx_fuera (fuera_id)
   )`);
+  // Vendedoras a las que se les manda la lista por WhatsApp (nombre + número).
+  await db.query(`CREATE TABLE IF NOT EXISTS fuera_linea_vendedoras (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(120) NOT NULL,
+    telefono VARCHAR(40) NOT NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    creado_en DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
 }
 
 /** Unidades disponibles por id de producto terminado (según su receta activa más nueva). */
@@ -276,31 +284,122 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
     }
   });
 
+  // Arma el PDF de la lista. idsParam: "1,2,3" o array; vacío o "all" => todos los ACTIVOS.
+  async function construirPdf(idsParam, req) {
+    const all = await listar();
+    const s = String(idsParam ?? "").trim();
+    let sel;
+    if (s && s !== "all") {
+      const set = new Set(s.split(",").map(Number).filter(Boolean));
+      sel = all.filter((it) => set.has(it.id));
+    } else {
+      sel = all.filter((it) => it.estado === "ACTIVO");
+    }
+    // Fotos visibles por producto: "actual" (o la del catálogo) y la de "reemplazo", para mostrar el cambio.
+    const imagenes = {};
+    for (const it of sel) {
+      const a = await imagenJpeg(it.imagenes?.actual || it.producto?.foto);
+      const b = await imagenJpeg(it.imagenes?.reemplazo);
+      if (a || b) imagenes[it.id] = { a, b };
+    }
+    const buf = fueraLineaPdf(sel, { usuario: quien(req), generado: new Date(), imagenes });
+    const stamp = new Date().toLocaleDateString("es-AR").replace(/\//g, "-");
+    return { buf, nombre: `Fuera de linea ${stamp}.pdf`, cantidad: sel.length };
+  }
+
   // Export a PDF (con logo). ?ids=1,2,3 para elegir; sin ids o ids=all, todos los ACTIVOS.
   app.get("/api/fuera-de-linea/export.pdf", PERM, async (req, res) => {
     try {
-      const all = await listar();
-      const idsParam = String(req.query.ids || "").trim();
-      let sel;
-      if (idsParam && idsParam !== "all") {
-        const set = new Set(idsParam.split(",").map(Number).filter(Boolean));
-        sel = all.filter((it) => set.has(it.id));
-      } else {
-        sel = all.filter((it) => it.estado === "ACTIVO");
-      }
-      // Fotos visibles por producto: "actual" (o la del catálogo) y la de "reemplazo", para mostrar el cambio.
-      const imagenes = {};
-      for (const it of sel) {
-        const a = await imagenJpeg(it.imagenes?.actual || it.producto?.foto);
-        const b = await imagenJpeg(it.imagenes?.reemplazo);
-        if (a || b) imagenes[it.id] = { a, b };
-      }
-      const buf = fueraLineaPdf(sel, { usuario: quien(req), generado: new Date(), imagenes });
-      const stamp = new Date().toLocaleDateString("es-AR").replace(/\//g, "-");
+      const { buf, nombre } = await construirPdf(req.query.ids, req);
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(`Fuera de linea ${stamp}.pdf`)}`);
+      res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(nombre)}`);
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.send(buf);
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // --- Vendedoras (lista de contactos para mandar la lista por WhatsApp) ---
+  app.get("/api/fuera-de-linea/vendedoras", PERM, async (req, res) => {
+    try {
+      const [rows] = await db.query("SELECT id, nombre, telefono, activo FROM fuera_linea_vendedoras ORDER BY nombre");
+      res.json({ vendedoras: rows.map((r) => ({ id: r.id, nombre: r.nombre, telefono: r.telefono, activo: !!r.activo })) });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.post("/api/fuera-de-linea/vendedoras", PERM, async (req, res) => {
+    try {
+      const nombre = String(req.body?.nombre || "").trim();
+      const telefono = String(req.body?.telefono || "").trim();
+      if (!nombre || !telefono) return res.status(400).json({ error: "Poné nombre y número." });
+      const [r] = await db.query("INSERT INTO fuera_linea_vendedoras (nombre, telefono) VALUES (?, ?)", [nombre.slice(0, 120), telefono.slice(0, 40)]);
+      res.json({ id: r.insertId });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.put("/api/fuera-de-linea/vendedoras/:id", PERM, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const campos = [];
+      const vals = [];
+      if (req.body?.nombre != null) { campos.push("nombre = ?"); vals.push(String(req.body.nombre).trim().slice(0, 120)); }
+      if (req.body?.telefono != null) { campos.push("telefono = ?"); vals.push(String(req.body.telefono).trim().slice(0, 40)); }
+      if (req.body?.activo != null) { campos.push("activo = ?"); vals.push(req.body.activo ? 1 : 0); }
+      if (!campos.length) return res.json({ ok: true });
+      vals.push(id);
+      await db.query(`UPDATE fuera_linea_vendedoras SET ${campos.join(", ")} WHERE id = ?`, vals);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.delete("/api/fuera-de-linea/vendedoras/:id", PERM, async (req, res) => {
+    try {
+      await db.query("DELETE FROM fuera_linea_vendedoras WHERE id = ?", [Number(req.params.id)]);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // --- Enviar la lista por WhatsApp a las vendedoras elegidas (plantilla de Meta con el PDF adjunto) ---
+  app.post("/api/fuera-de-linea/enviar-whatsapp", PERM, async (req, res) => {
+    try {
+      const wa = require("./whatsapp");
+      if (typeof wa.whatsappConfigurado === "function" && !wa.whatsappConfigurado()) {
+        return res.status(400).json({ error: "WhatsApp no está configurado en el servidor." });
+      }
+      const novedad = String(req.body?.novedad || "").trim();
+      const vendedoraIds = Array.isArray(req.body?.vendedoras) ? req.body.vendedoras.map(Number).filter(Boolean) : [];
+      if (!novedad) return res.status(400).json({ error: "Escribí la novedad (qué cambió)." });
+      if (!vendedoraIds.length) return res.status(400).json({ error: "Elegí al menos una vendedora." });
+      const [vs] = await db.query("SELECT id, nombre, telefono FROM fuera_linea_vendedoras WHERE id IN (?) AND activo = 1", [vendedoraIds]);
+      if (!vs.length) return res.status(400).json({ error: "No hay vendedoras válidas seleccionadas." });
+      const { buf, nombre, cantidad } = await construirPdf(req.body?.ids, req);
+      if (!cantidad) return res.status(400).json({ error: "No hay productos para enviar." });
+      const idioma = process.env.WHATSAPP_PLANTILLA_IDIOMA || "es";
+      const resultados = [];
+      for (const v of vs) {
+        const to = wa.normalizarTelefono(v.telefono);
+        try {
+          await wa.enviarPlantillaDocumento(to, {
+            plantilla: "conoflex_fuera_de_linea",
+            idioma,
+            variables: [v.nombre, novedad],
+            documento: { nombre, datos: buf },
+          });
+          resultados.push({ id: v.id, nombre: v.nombre, ok: true });
+        } catch (e) {
+          resultados.push({ id: v.id, nombre: v.nombre, ok: false, error: e.message });
+        }
+      }
+      res.json({ enviados: resultados.filter((r) => r.ok).length, total: resultados.length, resultados });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }

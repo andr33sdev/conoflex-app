@@ -534,6 +534,36 @@ async function enviarDocumento(to, { nombre, datos }) {
   return graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "document", document: { id: subida.id, filename: nombre } } });
 }
 
+/** Normaliza un teléfono argentino al formato que pide Meta (sin +, con 549 adelante).
+ *  Esperado: código de área sin 0 y sin 15, ej. "11 2345 6789" -> "5491123456789". */
+function normalizarTelefono(tel) {
+  let d = String(tel || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("54")) return d.startsWith("549") ? d : "549" + d.slice(2);
+  d = d.replace(/^0/, "");
+  return "549" + d;
+}
+
+/** Envía una plantilla aprobada por Meta, con un PDF en el encabezado (header documento) y
+ *  variables de texto en el cuerpo. Sirve para avisar fuera de la ventana de 24 hs. */
+async function enviarPlantillaDocumento(to, { plantilla, idioma = "es", variables = [], documento } = {}) {
+  const components = [];
+  if (documento) {
+    const form = new FormData();
+    form.append("messaging_product", "whatsapp");
+    form.append("type", "application/pdf");
+    form.append("file", new Blob([documento.datos], { type: "application/pdf" }), documento.nombre);
+    const subida = await graph(`${cfg().phoneId}/media`, { method: "POST", form });
+    components.push({ type: "header", parameters: [{ type: "document", document: { id: subida.id, filename: documento.nombre } }] });
+  }
+  if (variables.length) components.push({ type: "body", parameters: variables.map((v) => ({ type: "text", text: String(v) })) });
+  return graph(`${cfg().phoneId}/messages`, {
+    method: "POST",
+    body: { messaging_product: "whatsapp", to, type: "template", template: { name: plantilla, language: { code: idioma }, components } },
+  });
+}
+
 /** Envía una nota de voz: sube el mp3 (base64) y lo manda como audio. */
 async function enviarAudio(to, base64mp3) {
   const form = new FormData();
@@ -1154,6 +1184,9 @@ module.exports = {
   tieneLlamadas,
   corto,
   enviarTexto,
+  enviarPlantillaDocumento,
+  normalizarTelefono,
+  whatsappConfigurado: () => configurado(),
   asegurarTablasWhatsapp,
   crearBotWhatsapp,
   registrarRutasWhatsapp,

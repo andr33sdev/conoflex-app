@@ -305,3 +305,13 @@ test("índice de voz: nombres por categoría, sin repetir", () => {
   ]);
   assert.equal(t, "Conos: VENCEDOR 120cm\nGeneral: TOPE DE ESTACIONAMIENTO");
 });
+
+test("normalizarTelefono: formato argentino para Meta (549 + área sin 0/15)", () => {
+  assert.equal(w.normalizarTelefono("11 2345 6789"), "5491123456789");
+  assert.equal(w.normalizarTelefono("011 2345-6789"), "5491123456789");
+  assert.equal(w.normalizarTelefono("5491123456789"), "5491123456789");
+  assert.equal(w.normalizarTelefono("541123456789"), "5491123456789");
+  assert.equal(w.normalizarTelefono("+54 9 11 2345 6789"), "5491123456789");
+  assert.equal(w.normalizarTelefono(""), "");
+  assert.equal(w.normalizarTelefono(null), "");
+});
