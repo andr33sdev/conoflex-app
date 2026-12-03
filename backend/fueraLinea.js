@@ -286,11 +286,12 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
       } else {
         sel = all.filter((it) => it.estado === "ACTIVO");
       }
-      // Foto visible por producto: la "actual" cargada, o la del catálogo.
+      // Fotos visibles por producto: "actual" (o la del catálogo) y la de "reemplazo", para mostrar el cambio.
       const imagenes = {};
       for (const it of sel) {
-        const src = it.imagenes?.actual || it.producto?.foto;
-        if (src) { const buf = await imagenJpeg(src); if (buf) imagenes[it.id] = buf; }
+        const a = await imagenJpeg(it.imagenes?.actual || it.producto?.foto);
+        const b = await imagenJpeg(it.imagenes?.reemplazo);
+        if (a || b) imagenes[it.id] = { a, b };
       }
       const buf = fueraLineaPdf(sel, { usuario: quien(req), generado: new Date(), imagenes });
       const stamp = new Date().toLocaleDateString("es-AR").replace(/\//g, "-");
@@ -503,43 +504,50 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date(), imagenes = 
     const reempl = (it.reemplaza || []).map((r) => (r.codigo ? `${r.codigo} · ${r.nombre}` : r.nombre)).filter(Boolean);
     const canales = (it.canales || []).map(canalNombre);
     const hayReempl = reempl.length > 0;
-    const img = imagenes[it.id] || null;
-    const imgLado = 66;
-    const tx = img ? M + 14 + imgLado + 14 : M + 14; // x del texto (deja lugar a la foto)
+    const img = imagenes[it.id] || {};
+    const imgA = img.a || null;
+    const imgB = img.b || null;
+    const dosFotos = imgA && imgB;
+    const unaFoto = imgA || imgB;
+
+    const tx = M + 14;
     const derStock = A4.w - M - 14; // ancla derecha del stock
     const anchoNom = derStock - tx - 70; // nombre/código (reserva el stock)
-    const anchoFila = derStock - tx; // líneas de abajo (meta, alternativa, nota)
+    const anchoFila = derStock - tx; // líneas (meta, alternativa, nota)
     const nombreLineas = envolverPdf(it.producto?.nombre || "—", 11.5, true, anchoNom, 2);
     // Nota del usuario: se respetan los saltos de línea que escribió, y cada párrafo se envuelve.
     const etqNota = "Nota:  ";
     const sangriaNota = ancho(etqNota, 9, true);
     const notaLineas = it.nota ? lineasNotaPdf(it.nota, 9, anchoFila - sangriaNota, 8) : [];
-    // Alturas: nombre (1-2 líneas) + código + meta + opcionales.
+
+    // Alto del bloque de texto.
     const offCodigo = 34 + (nombreLineas.length - 1) * 15;
     const offMeta = offCodigo + 16;
     let off = offMeta;
     const offReempl = hayReempl ? (off += 16) : null;
     let offNota = null;
     if (notaLineas.length) { offNota = (off += 16); off += (notaLineas.length - 1) * 12; }
-    const h = Math.max(off + 12, img ? imgLado + 20 : 0);
+    const textoH = off + 12;
+
+    // Banda de fotos DEBAJO del texto, ocupando el ancho ("actual → reemplazo"), o una sola foto.
+    const foto = 120;
+    const bandaH = unaFoto ? foto + 32 : 0;
+    const h = textoH + bandaH;
     if (y + h > 800) nuevaPagina();
 
     // Tarjeta con barra de acento.
     pdf.rect(M, y, W, h, "#f7f7fa");
     pdf.rect(M, y, 3, h, it.estado === "PAUSADO" ? "#9aa0ac" : PDF_NARANJA);
-    if (img) pdf.imagen(M + 14, y + (h - imgLado) / 2, imgLado, imgLado, img);
 
-    // Nombre entero (hasta 2 líneas) + código.
+    // --- Texto (ancho completo) ---
     nombreLineas.forEach((ln, i) => pdf.texto(tx, y + 20 + i * 15, ln, { size: 11.5, negrita: true, color: PDF_TINTA }));
     pdf.texto(tx, y + offCodigo, cortarPdf(it.producto?.codigo || "", 8.5, false, anchoNom), { size: 8.5, color: PDF_GRIS });
 
-    // Stock a la derecha, con color.
     const st = it.stock;
     const stColor = st == null ? PDF_GRIS : st <= 0 ? "#a32121" : "#1c6b3a";
     pdf.texto(derStock, y + 24, st == null ? "s/d" : n0(st), { size: 17, negrita: true, color: stColor, alinear: "der" });
     pdf.texto(derStock, y + 38, "en stock", { size: 7.5, color: PDF_GRIS, alinear: "der" });
 
-    // Línea meta: canal(es) + desde + descuento adicional.
     let mx = tx;
     const my = y + offMeta;
     const seg = (txt, opts) => { pdf.texto(mx, my, txt, opts); mx += ancho(txt, opts.size || 9, !!opts.negrita) + 8; };
@@ -556,6 +564,31 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date(), imagenes = 
     if (notaLineas.length) {
       pdf.texto(tx, y + offNota, etqNota, { size: 9, negrita: true, color: PDF_TINTA });
       notaLineas.forEach((ln, i) => pdf.texto(tx + sangriaNota, y + offNota + i * 12, ln, { size: 9, color: "#374151" }));
+    }
+
+    // --- Banda de fotos (debajo, ocupando el ancho) ---
+    if (unaFoto) {
+      const by = y + textoH;
+      pdf.linea(M + 14, by, A4.w - M - 14, by, "#e7e7ec", 0.6); // separador fino
+      const iy = by + 12;
+      if (dosFotos) {
+        const leftX = M + 28;
+        const rightX = A4.w - M - 28 - foto;
+        pdf.imagen(leftX, iy, foto, foto, imgA);
+        pdf.imagen(rightX, iy, foto, foto, imgB);
+        const ay = iy + foto / 2;
+        const ix0 = leftX + foto + 16;
+        const ix1 = rightX - 16;
+        pdf.linea(ix0, ay, ix1, ay, "#9aa0ac", 2);
+        pdf.linea(ix1 - 10, ay - 6, ix1, ay, "#9aa0ac", 2);
+        pdf.linea(ix1 - 10, ay + 6, ix1, ay, "#9aa0ac", 2);
+        pdf.texto(leftX + foto / 2, iy + foto + 13, "Actual", { size: 8.5, color: PDF_GRIS, alinear: "centro" });
+        pdf.texto(rightX + foto / 2, iy + foto + 13, "Reemplazo", { size: 8.5, negrita: true, color: "#b45309", alinear: "centro" });
+      } else {
+        const lx = M + 28;
+        pdf.imagen(lx, iy, foto, foto, imgA || imgB);
+        pdf.texto(lx + foto / 2, iy + foto + 13, "Foto del producto", { size: 8.5, color: PDF_GRIS, alinear: "centro" });
+      }
     }
 
     y += h + 8;
