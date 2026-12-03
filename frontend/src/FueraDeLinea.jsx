@@ -3,7 +3,7 @@
 // foto), desde cuándo y la nota. Habla de productos terminados, no de semielaborados (eso es de producción).
 // El stock disponible llega ya calculado del backend.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, Image as ImageIcon, Info, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, Image as ImageIcon, Info, Loader2, MessageCircle, PackageX, Pencil, Plus, Search, Send, Trash2, X } from "lucide-react";
 import { api, num } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 
@@ -438,6 +438,144 @@ function ExportModal({ activos, onCerrar }) {
   );
 }
 
+// Envía la lista de productos activos por WhatsApp a las vendedoras elegidas (plantilla de Meta con el PDF).
+function EnviarWhatsappModal({ activosCount, onCerrar }) {
+  const [vendedoras, setVendedoras] = useState(null);
+  const [sel, setSel] = useState(new Set());
+  const [novedad, setNovedad] = useState("");
+  const [nuevo, setNuevo] = useState({ nombre: "", telefono: "" });
+  const [editId, setEditId] = useState(null);
+  const [editVal, setEditVal] = useState({ nombre: "", telefono: "" });
+  const [enviando, setEnviando] = useState(false);
+  const [err, setErr] = useState("");
+  const [result, setResult] = useState(null);
+
+  const cargar = async () => {
+    try {
+      const d = await api("/api/fuera-de-linea/vendedoras");
+      setVendedoras(d.vendedoras);
+      setSel((prev) => (prev.size ? prev : new Set(d.vendedoras.filter((v) => v.activo).map((v) => v.id))));
+    } catch (e) { setErr(e.message); setVendedoras([]); }
+  };
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- cargar hace setState recién tras el await
+  useEffect(() => { cargar(); }, []);
+
+  const toggle = (id) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  const agregar = async () => {
+    const nombre = nuevo.nombre.trim(), telefono = nuevo.telefono.trim();
+    if (!nombre || !telefono) return;
+    try { await api("/api/fuera-de-linea/vendedoras", { method: "POST", body: { nombre, telefono } }); setNuevo({ nombre: "", telefono: "" }); await cargar(); }
+    catch (e) { setErr(e.message); }
+  };
+  const guardarEdit = async (id) => {
+    try { await api(`/api/fuera-de-linea/vendedoras/${id}`, { method: "PUT", body: { nombre: editVal.nombre.trim(), telefono: editVal.telefono.trim() } }); setEditId(null); await cargar(); }
+    catch (e) { setErr(e.message); }
+  };
+  const borrar = async (id) => {
+    if (!window.confirm("¿Borrar esta vendedora de la lista?")) return;
+    try { await api(`/api/fuera-de-linea/vendedoras/${id}`, { method: "DELETE" }); await cargar(); }
+    catch (e) { setErr(e.message); }
+  };
+  const enviar = async () => {
+    if (!novedad.trim() || !sel.size) return;
+    setEnviando(true); setErr(""); setResult(null);
+    try { setResult(await api("/api/fuera-de-linea/enviar-whatsapp", { method: "POST", body: { novedad: novedad.trim(), vendedoras: [...sel] } })); }
+    catch (e) { setErr(e.message); }
+    finally { setEnviando(false); }
+  };
+
+  const inputCls = "h-9 px-3 rounded-lg bg-black/40 border border-white/[0.1] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#25D366]/60";
+
+  return (
+    <div className="fixed inset-0 z-40 bg-black/60 grid place-items-center p-4" onClick={onCerrar}>
+      <div className="w-full max-w-lg rounded-2xl border border-white/[0.1] bg-[#15151a] flex flex-col max-h-[88vh]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-4 border-b border-white/[0.06]">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 grid place-items-center rounded-lg bg-[#25D366]/15"><MessageCircle size={16} className="text-[#25D366]" /></span>
+            <div>
+              <h3 className="text-sm font-bold text-white">Enviar lista por WhatsApp</h3>
+              <p className="text-[11px] text-zinc-500">Se manda la lista de {activosCount} producto{activosCount === 1 ? "" : "s"} activo{activosCount === 1 ? "" : "s"} con el PDF adjunto.</p>
+            </div>
+          </div>
+          <button onClick={onCerrar} aria-label="Cerrar" className="w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={16} /></button>
+        </div>
+
+        {result ? (
+          <div className="p-5 flex flex-col gap-4 overflow-y-auto custom-scrollbar">
+            <div className="text-center">
+              <span className="w-12 h-12 mx-auto grid place-items-center rounded-full bg-[#25D366]/15 mb-2"><Check size={24} className="text-[#25D366]" /></span>
+              <p className="text-sm font-bold text-white">Se enviaron {result.enviados} de {result.total}</p>
+            </div>
+            <div className="flex flex-col gap-1">
+              {result.resultados.map((r) => (
+                <div key={r.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/[0.03] text-sm">
+                  {r.ok ? <Check size={15} className="text-[#25D366] shrink-0" /> : <X size={15} className="text-rose-400 shrink-0" />}
+                  <span className="text-zinc-200 flex-1">{r.nombre}</span>
+                  {!r.ok && <span className="text-[11px] text-rose-300 truncate max-w-[55%]" title={r.error}>{r.error}</span>}
+                </div>
+              ))}
+            </div>
+            <button onClick={onCerrar} className="h-10 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-sm font-bold text-white cursor-pointer">Listo</button>
+          </div>
+        ) : (
+          <div className="p-4 flex flex-col gap-4 overflow-y-auto custom-scrollbar">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-bold text-zinc-300">Novedad <span className="font-normal text-zinc-500">(qué cambió)</span></label>
+              <input value={novedad} onChange={(e) => setNovedad(e.target.value)} placeholder="Ej: se agregó el cono 2071-2R" className={inputCls} />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-zinc-300">Vendedoras</label>
+                <span className="text-[11px] text-zinc-500">{sel.size} elegida{sel.size === 1 ? "" : "s"}</span>
+              </div>
+              {vendedoras == null ? (
+                <div className="py-6 grid place-items-center text-zinc-500"><Loader2 size={18} className="animate-spin" /></div>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {vendedoras.map((v) => (
+                    editId === v.id ? (
+                      <div key={v.id} className="flex items-center gap-1.5 px-1 py-1">
+                        <input value={editVal.nombre} onChange={(e) => setEditVal((x) => ({ ...x, nombre: e.target.value }))} className={`${inputCls} flex-1 min-w-0`} placeholder="Nombre" />
+                        <input value={editVal.telefono} onChange={(e) => setEditVal((x) => ({ ...x, telefono: e.target.value }))} className={`${inputCls} w-36`} placeholder="Número" />
+                        <button onClick={() => guardarEdit(v.id)} className="w-8 h-8 grid place-items-center rounded-lg bg-[#25D366]/20 text-[#25D366] cursor-pointer"><Check size={15} /></button>
+                        <button onClick={() => setEditId(null)} className="w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white cursor-pointer"><X size={15} /></button>
+                      </div>
+                    ) : (
+                      <div key={v.id} className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-white/[0.04] group">
+                        <button onClick={() => toggle(v.id)} className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer">
+                          <span className={`w-4 h-4 rounded grid place-items-center shrink-0 border ${sel.has(v.id) ? "bg-[#25D366] border-[#25D366]" : "border-white/20"}`}>{sel.has(v.id) && <Check size={12} className="text-black" />}</span>
+                          <span className="min-w-0"><span className="block text-sm text-white truncate">{v.nombre}</span><span className="block text-[11px] text-zinc-500">{v.telefono}</span></span>
+                        </button>
+                        <button onClick={() => { setEditId(v.id); setEditVal({ nombre: v.nombre, telefono: v.telefono }); }} className="w-7 h-7 grid place-items-center rounded-lg text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100 cursor-pointer"><Pencil size={13} /></button>
+                        <button onClick={() => borrar(v.id)} className="w-7 h-7 grid place-items-center rounded-lg text-zinc-500 hover:text-rose-400 opacity-0 group-hover:opacity-100 cursor-pointer"><Trash2 size={13} /></button>
+                      </div>
+                    )
+                  ))}
+                  {vendedoras.length === 0 && <p className="px-2 py-3 text-xs text-zinc-600">Todavía no cargaste vendedoras. Agregá la primera abajo.</p>}
+                </div>
+              )}
+              <div className="flex items-center gap-1.5 pt-1 border-t border-white/[0.06] mt-1">
+                <input value={nuevo.nombre} onChange={(e) => setNuevo((x) => ({ ...x, nombre: e.target.value }))} placeholder="Nombre" className={`${inputCls} flex-1 min-w-0`} />
+                <input value={nuevo.telefono} onChange={(e) => setNuevo((x) => ({ ...x, telefono: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && agregar()} placeholder="11 2345 6789" className={`${inputCls} w-36`} />
+                <button onClick={agregar} disabled={!nuevo.nombre.trim() || !nuevo.telefono.trim()} className="w-9 h-9 grid place-items-center rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-white disabled:opacity-40 cursor-pointer disabled:cursor-default"><Plus size={16} /></button>
+              </div>
+              <p className="text-[11px] text-zinc-600">Número con código de área, sin 0 y sin 15 (ej: 11 2345 6789).</p>
+            </div>
+
+            {err && <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">{err}</p>}
+
+            <button onClick={enviar} disabled={enviando || !novedad.trim() || !sel.size} className="h-11 rounded-xl bg-[#25D366] hover:bg-[#2ee077] text-black text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-default">
+              {enviando ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Enviar a {sel.size || "…"} vendedora{sel.size === 1 ? "" : "s"}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function FueraDeLinea() {
   const [data, setData] = useState(null);
   const [productos, setProductos] = useState([]);
@@ -450,6 +588,7 @@ export default function FueraDeLinea() {
   const [pagina, setPagina] = useState(1);
   const [zoom, setZoom] = useState(null); // url de imagen ampliada
   const [exportando, setExportando] = useState(false); // modal de export abierto
+  const [waOpen, setWaOpen] = useState(false); // modal de envío por WhatsApp
 
   const cargar = async () => {
     try {
@@ -509,6 +648,7 @@ export default function FueraDeLinea() {
           </div>
           {!form && (
             <div className="flex items-center gap-2.5">
+              {activos > 0 && <button onClick={() => setWaOpen(true)} className="min-h-[46px] px-4 rounded-xl bg-[#25D366]/[0.12] hover:bg-[#25D366]/[0.2] border border-[#25D366]/30 text-sm font-bold text-[#4fe28a] inline-flex items-center gap-2 cursor-pointer transition-colors"><MessageCircle size={16} /> Enviar por WhatsApp</button>}
               {activos > 0 && <button onClick={() => setExportando(true)} className="min-h-[46px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.09] text-sm font-bold text-zinc-100 inline-flex items-center gap-2 cursor-pointer transition-colors"><FileDown size={16} /> Exportar PDF</button>}
               <button onClick={() => abrirForm({ ...vacio })} className="min-h-[46px] px-4 rounded-xl bg-[#FF5A00] text-black text-sm font-extrabold inline-flex items-center gap-2 hover:bg-[#ff7a2e] active:scale-[0.98] transition-all cursor-pointer"><Plus size={18} /> Agregar</button>
             </div>
@@ -592,6 +732,7 @@ export default function FueraDeLinea() {
       </div>
       <Lightbox url={zoom} onClose={() => setZoom(null)} />
       {exportando && <ExportModal activos={items.filter((i) => i.estado === "ACTIVO")} onCerrar={() => setExportando(false)} />}
+      {waOpen && <EnviarWhatsappModal activosCount={activos} onCerrar={() => setWaOpen(false)} />}
     </div>
   );
 }
