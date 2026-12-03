@@ -501,7 +501,7 @@ export default function FueraDeLinea() {
   return (
     <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-[#FF5A00]/30">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[300px] bg-[radial-gradient(60%_100%_at_15%_0%,rgba(255,90,0,0.16),transparent_70%),radial-gradient(40%_80%_at_95%_0%,rgba(255,214,10,0.07),transparent_70%)]" />
-      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-24 flex flex-col gap-5">
+      <div className="relative max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-24 flex flex-col gap-5">
         <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <div className="mr-auto min-w-0">
             <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Fuera <span className="text-[#FF5A00]">de línea</span></h1>
