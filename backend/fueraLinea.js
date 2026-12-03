@@ -13,14 +13,15 @@ const { Pdf, ancho, logoConoflex } = require("./agentes/pdf");
 
 const IMAGENES_DIR = path.join(__dirname, "public/imagenes");
 /** Lee una imagen de /imagenes y la devuelve como JPEG cuadrado (buffer) para el PDF. null si no se puede. */
-async function imagenJpeg(url, lado = 440) {
+async function imagenJpeg(url, w = 660, h = 450) {
   if (!url || !sharp) return null;
   const i = String(url).indexOf("/imagenes/");
   if (i < 0) return null;
   const nombre = path.basename(String(url).slice(i + "/imagenes/".length).split(/[?#]/)[0]);
   try {
-    // "contain" sobre fondo blanco: se ve el producto entero, sin recortar (nunca "zoomeado").
-    return await sharp(path.join(IMAGENES_DIR, nombre)).resize(lado, lado, { fit: "contain", background: "#ffffff" }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
+    // Marco apaisado con "contain" sobre fondo blanco: se ve el producto entero,
+    // sin recortar ni "zoomear", y sin deformar al dibujarlo en el PDF (mismo aspecto).
+    return await sharp(path.join(IMAGENES_DIR, nombre)).resize(w, h, { fit: "contain", background: "#ffffff" }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
   } catch {
     return null;
   }
@@ -532,9 +533,10 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date(), imagenes = 
 
     // Banda de fotos DEBAJO del texto. Cada foto ocupa ~la mitad del ancho del bloque
     // (con "contain" el producto se ve entero, nunca recortado ni "zoomeado").
-    const gapFoto = 52;
-    const foto = Math.floor((W - 28 - gapFoto) / 2);
-    const bandaH = unaFoto ? foto + 30 : 0;
+    const gapFoto = 40;
+    const fotoW = Math.floor((W - 28 - gapFoto) / 2); // ~mitad del ancho del bloque
+    const fotoH = Math.round((fotoW * 450) / 660);    // apaisado, mismo aspecto que el buffer (no deforma)
+    const bandaH = unaFoto ? fotoH + 30 : 0;
     const h = textoH + bandaH;
     if (y + h > 800) nuevaPagina();
 
@@ -575,21 +577,21 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date(), imagenes = 
       const iy = by + 6;
       if (dosFotos) {
         const leftX = M + 14;
-        const rightX = A4.w - M - 14 - foto;
-        pdf.imagen(leftX, iy, foto, foto, imgA);
-        pdf.imagen(rightX, iy, foto, foto, imgB);
-        const ay = iy + foto / 2;
-        const ix0 = leftX + foto + 14;
-        const ix1 = rightX - 14;
+        const rightX = A4.w - M - 14 - fotoW;
+        pdf.imagen(leftX, iy, fotoW, fotoH, imgA);
+        pdf.imagen(rightX, iy, fotoW, fotoH, imgB);
+        const ay = iy + fotoH / 2;
+        const ix0 = leftX + fotoW + 12;
+        const ix1 = rightX - 12;
         pdf.linea(ix0, ay, ix1, ay, "#9aa0ac", 2);
         pdf.linea(ix1 - 10, ay - 6, ix1, ay, "#9aa0ac", 2);
         pdf.linea(ix1 - 10, ay + 6, ix1, ay, "#9aa0ac", 2);
-        pdf.texto(leftX + foto / 2, iy + foto + 14, "Actual", { size: 9, color: PDF_GRIS, alinear: "centro" });
-        pdf.texto(rightX + foto / 2, iy + foto + 14, "Reemplazo", { size: 9, negrita: true, color: "#b45309", alinear: "centro" });
+        pdf.texto(leftX + fotoW / 2, iy + fotoH + 14, "Actual", { size: 9, color: PDF_GRIS, alinear: "centro" });
+        pdf.texto(rightX + fotoW / 2, iy + fotoH + 14, "Reemplazo", { size: 9, negrita: true, color: "#b45309", alinear: "centro" });
       } else {
-        const cx = M + (W - foto) / 2;
-        pdf.imagen(cx, iy, foto, foto, imgA || imgB);
-        pdf.texto(cx + foto / 2, iy + foto + 14, "Foto del producto", { size: 9, color: PDF_GRIS, alinear: "centro" });
+        const cx = M + (W - fotoW) / 2;
+        pdf.imagen(cx, iy, fotoW, fotoH, imgA || imgB);
+        pdf.texto(cx + fotoW / 2, iy + fotoH + 14, "Foto del producto", { size: 9, color: PDF_GRIS, alinear: "centro" });
       }
     }
 
