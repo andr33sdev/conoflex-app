@@ -121,7 +121,7 @@ function BuscadorProductos({ productos, onElegir, placeholder, bloquearIds = [],
   );
 }
 
-const vacio = { id: null, producto: null, reemplaza: [], canales: [], fecha_inicio: hoyISO(), estado: "ACTIVO", nota: "", semielaborado: null, imagenes: { actual: null, reemplazo: null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false };
+const vacio = { id: null, producto: null, reemplaza: [], canales: [], fecha_inicio: hoyISO(), estado: "ACTIVO", nota: "", semielaborado: null, descuento: "", imagenes: { actual: null, reemplazo: null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false };
 
 // Selector de un semielaborado para enlazar el stock de referencia (ej. la base).
 function SelectorSemi({ semis, valor, onElegir }) {
@@ -210,8 +210,8 @@ function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, g
       </div>
 
       <div>
-        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">En reemplazo de <span className="text-zinc-600">(uno o más productos, opcional)</span></label>
-        <BuscadorProductos productos={productos} onElegir={agregarReemplazo} placeholder="Agregá los productos habituales que reemplaza…" bloquearIds={[f.producto?.id, ...f.reemplaza.map((r) => r.id)].filter(Boolean)} />
+        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Se ofrece como alternativa a <span className="text-zinc-600">(opcional — dejalo vacío si se ofrece solo, sin reemplazar nada)</span></label>
+        <BuscadorProductos productos={productos} onElegir={agregarReemplazo} placeholder="Agregá los productos a los que se ofrece como alternativa…" bloquearIds={[f.producto?.id, ...f.reemplaza.map((r) => r.id)].filter(Boolean)} />
         {f.reemplaza.length > 0 && (
           <div className="flex flex-col gap-1.5 mt-2">
             {f.reemplaza.map((r) => (
@@ -255,10 +255,26 @@ function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, g
         </div>
       </div>
 
-      <div>
-        <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Stock de referencia <span className="text-zinc-600">(enlazalo a un semielaborado, ej. la base; si no, se calcula de la ingeniería)</span></label>
-        <SelectorSemi semis={semis} valor={f.semielaborado} onElegir={(s) => setF((x) => ({ ...x, semielaborado: s }))} />
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Stock de referencia <span className="text-zinc-600">(semielaborado, ej. la base; si no, se calcula de la ingeniería)</span></label>
+          <SelectorSemi semis={semis} valor={f.semielaborado} onElegir={(s) => setF((x) => ({ ...x, semielaborado: s }))} />
+        </div>
+        <div>
+          <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Descuento adicional <span className="text-zinc-600">(%, opcional — se suma al del presupuesto)</span></label>
+          <div className="relative">
+            <input type="number" min="0" max="100" step="0.5" value={f.descuento} onChange={(e) => setF((x) => ({ ...x, descuento: e.target.value }))} placeholder="Sin descuento" className="w-full h-11 px-3 pr-8 rounded-xl bg-[#111114] border border-white/[0.1] text-sm text-white outline-none focus:border-[#FF5A00] placeholder:text-zinc-600" />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">%</span>
+          </div>
+        </div>
       </div>
+
+      {f.canales.includes("MAYORISTA") && (
+        <div className="flex items-start gap-2 rounded-xl border border-[#FFD60A]/30 bg-[#FFD60A]/[0.06] px-3.5 py-2.5 text-[#FFE27A] text-xs">
+          <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+          <span>En <b>Lista Mayorista</b> este producto <b>se ofrece</b> al cliente (no es un cambio por regla){f.descuento ? <> con <b>{f.descuento}% de descuento adicional</b></> : ""}, hasta agotar stock.</span>
+        </div>
+      )}
 
       <div>
         <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Nota <span className="text-zinc-600">(ej: avisar al cliente que es un modelo compatible, hasta agotar stock)</span></label>
@@ -296,16 +312,24 @@ function Detalle({ it, onEditar, onBaja, onZoom }) {
             {it.producto.medidas && <span>Medidas: <span className="text-zinc-200">{it.producto.medidas}</span></span>}
             {it.producto.precio_lista && <span>Precio lista: <span className="text-zinc-200">{it.producto.precio_lista}</span></span>}
             <span>{stockLabel}: <span className="font-bold"><StockTxt u={it.stock} /></span></span>
+            {it.descuento != null && <span>Descuento adicional: <span className="font-bold text-amber-300">{num(it.descuento, 2)}%</span></span>}
             {it.fecha_inicio && <span>Desde: <span className="text-zinc-200">{fmtFecha(it.fecha_inicio)}</span></span>}
           </div>
           {it.semielaborado && <p className="text-[11px] text-zinc-500 -mt-1.5">Stock enlazado al semielaborado <span className="text-zinc-400">{it.semielaborado.nombre}</span>.</p>}
 
+          {it.canales.includes("MAYORISTA") && (
+            <div className="self-start flex items-start gap-2 rounded-lg border border-[#FFD60A]/30 bg-[#FFD60A]/[0.06] px-3 py-2 text-[#FFE27A] text-xs">
+              <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+              <span>En <b>Lista Mayorista</b> se <b>ofrece</b> al cliente (no es un cambio por regla){it.descuento != null ? <>, con <b>{num(it.descuento, 2)}% de descuento adicional</b> sobre el del presupuesto</> : ""}, hasta agotar stock.</span>
+            </div>
+          )}
+
           {rec.texto && <div className={`self-start text-xs font-semibold rounded-lg border px-3 py-1.5 ${COLOR_REC[rec.nivel] || COLOR_REC.pausado}`}>{rec.texto}</div>}
 
           <div>
-            <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5">Se ofrece en reemplazo de</p>
+            <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1.5">Se ofrece como alternativa a</p>
             {it.reemplaza.length === 0 ? (
-              <p className="text-xs text-zinc-500">No se cargaron productos de reemplazo.</p>
+              <p className="text-xs text-zinc-500">Se ofrece solo, sin reemplazar ningún producto.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {it.reemplaza.map((r) => (
@@ -439,7 +463,7 @@ export default function FueraDeLinea() {
   const guardar = async (f) => {
     setGuardando(true); setErrForm("");
     try {
-      const body = { modelo: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota, semielaborado_id: f.semielaborado?.id || null };
+      const body = { modelo: f.producto?.id, reemplaza: f.reemplaza.map((r) => r.id), canales: f.canales, fecha_inicio: f.fecha_inicio, estado: f.estado, nota: f.nota, semielaborado_id: f.semielaborado?.id || null, descuento: f.descuento };
       const d = f.id ? await api(`/api/fuera-de-linea/${f.id}`, { method: "PUT", body }) : await api("/api/fuera-de-linea", { method: "POST", body });
       let items = d.items;
       // La entrada guardada (para colgarle las imágenes): la editada, o la recién creada (por su modelo).
@@ -508,7 +532,7 @@ export default function FueraDeLinea() {
                   <th className="text-left font-semibold px-4 py-2.5">Producto</th>
                   <th className="text-right font-semibold px-3">Stock</th>
                   <th className="text-left font-semibold px-3">Canal</th>
-                  <th className="text-left font-semibold px-3">Reemplaza</th>
+                  <th className="text-left font-semibold px-3">Alternativa a</th>
                   <th className="text-left font-semibold px-3">Desde</th>
                   <th className="text-left font-semibold px-3">Estado</th>
                   <th className="px-3" />
@@ -530,14 +554,15 @@ export default function FueraDeLinea() {
                         <td className="px-3">
                           <div className="flex flex-wrap gap-1">
                             {it.canales.length ? it.canales.map((c) => <span key={c} className="inline-flex items-center px-2 py-0.5 rounded bg-[#FF5A00]/[0.1] border border-[#FF5A00]/30 text-[10px] font-bold text-[#FFB184] whitespace-nowrap">{nombreCanal(c)}</span>) : <span className="text-[11px] text-zinc-600">—</span>}
+                            {it.descuento != null && <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/30 text-[10px] font-bold text-amber-300 whitespace-nowrap">−{num(it.descuento, 2)}% adic.</span>}
                           </div>
                         </td>
-                        <td className="px-3 text-zinc-400 text-xs">{it.reemplaza.length ? `${it.reemplaza.length} producto${it.reemplaza.length === 1 ? "" : "s"}` : "—"}</td>
+                        <td className="px-3 text-zinc-400 text-xs">{it.reemplaza.length ? `${it.reemplaza.length} producto${it.reemplaza.length === 1 ? "" : "s"}` : "Solo oferta"}</td>
                         <td className="px-3 text-zinc-400 text-xs whitespace-nowrap">{fmtFecha(it.fecha_inicio) || "—"}</td>
                         <td className="px-3"><span className="inline-flex items-center gap-1.5 text-xs text-zinc-300"><span className={`w-1.5 h-1.5 rounded-full ${DOT_REC[it.recomendacion?.nivel] || "bg-zinc-500"}`} />{it.estado === "PAUSADO" ? "Pausado" : "Activo"}</span></td>
                         <td className="px-3 text-right"><ChevronDown size={16} className={`text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} /></td>
                       </tr>
-                      {open && <tr><td colSpan={7} className="p-0"><Detalle it={it} onZoom={setZoom} onEditar={(x) => abrirForm({ id: x.id, producto: x.producto, reemplaza: x.reemplaza, canales: x.canales, fecha_inicio: x.fecha_inicio || "", estado: x.estado, nota: x.nota || "", semielaborado: x.semielaborado || null, imagenes: { actual: x.imagenes?.actual || null, reemplazo: x.imagenes?.reemplazo || null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false })} onBaja={baja} /></td></tr>}
+                      {open && <tr><td colSpan={7} className="p-0"><Detalle it={it} onZoom={setZoom} onEditar={(x) => abrirForm({ id: x.id, producto: x.producto, reemplaza: x.reemplaza, canales: x.canales, fecha_inicio: x.fecha_inicio || "", estado: x.estado, nota: x.nota || "", semielaborado: x.semielaborado || null, descuento: x.descuento != null ? String(x.descuento) : "", imagenes: { actual: x.imagenes?.actual || null, reemplazo: x.imagenes?.reemplazo || null }, fileActual: null, fileReemplazo: null, quitarActual: false, quitarReemplazo: false })} onBaja={baja} /></td></tr>}
                     </Fragment>
                   );
                 })}

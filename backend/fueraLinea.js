@@ -84,7 +84,13 @@ function validar(b) {
   const nota = b.nota ? String(b.nota).trim().slice(0, 500) : null;
   const semielaborado_id = b.semielaborado_id ? Number(b.semielaborado_id) : null;
   if (semielaborado_id !== null && (!Number.isInteger(semielaborado_id) || semielaborado_id <= 0)) return { error: "El semielaborado elegido no es válido." };
-  return { valor: { modelo, reemplaza, canales, estado, fecha_inicio, nota, semielaborado_id } };
+  let descuento = null;
+  if (b.descuento !== undefined && b.descuento !== null && String(b.descuento).trim() !== "") {
+    descuento = Number(b.descuento);
+    if (!Number.isFinite(descuento) || descuento < 0 || descuento > 100) return { error: "El descuento adicional debe ser un porcentaje entre 0 y 100." };
+    descuento = Math.round(descuento * 100) / 100;
+  }
+  return { valor: { modelo, reemplaza, canales, estado, fecha_inicio, nota, semielaborado_id, descuento } };
 }
 
 /** Stock total disponible de un semielaborado (suma de depósitos, nunca negativo). */
@@ -121,6 +127,9 @@ async function asegurarTablaFueraLinea(db) {
   // Semielaborado del que se toma el stock de referencia (ej. la base). Opcional.
   const [sc] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'productos_fuera_linea' AND column_name = 'semielaborado_id'");
   if (!sc[0].n) await db.query("ALTER TABLE productos_fuera_linea ADD COLUMN semielaborado_id INT NULL");
+  // Descuento adicional (%) opcional: se suma al descuento que ya tenga el presupuesto.
+  const [dc] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'productos_fuera_linea' AND column_name = 'descuento'");
+  if (!dc[0].n) await db.query("ALTER TABLE productos_fuera_linea ADD COLUMN descuento DECIMAL(5,2) NULL");
   await db.query(`CREATE TABLE IF NOT EXISTS fuera_linea_reemplaza (
     fuera_id INT NOT NULL,
     modelo VARCHAR(100) NOT NULL,
@@ -195,7 +204,7 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
 
   async function listar() {
     const [rows] = await db.query(
-      "SELECT id, modelo, canales, DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio, estado, nota, foto_actual, foto_reemplazo, semielaborado_id, autor_nombre FROM productos_fuera_linea",
+      "SELECT id, modelo, canales, DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio, estado, nota, foto_actual, foto_reemplazo, semielaborado_id, descuento, autor_nombre FROM productos_fuera_linea",
     );
     if (!rows.length) return [];
     const [reemp] = await db.query("SELECT fuera_id, modelo FROM fuera_linea_reemplaza WHERE fuera_id IN (?)", [rows.map((r) => r.id)]);
@@ -230,6 +239,7 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
         fecha_inicio: x.fecha_inicio,
         estado: x.estado,
         nota: x.nota,
+        descuento: x.descuento != null ? Number(x.descuento) : null,
         imagenes: { actual: x.foto_actual || null, reemplazo: x.foto_reemplazo || null },
         autor_nombre: x.autor_nombre,
         recomendacion: recomendacion({ unidades, canales, estado: x.estado }),
@@ -299,8 +309,8 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
       const [[ya]] = await db.query("SELECT id FROM productos_fuera_linea WHERE modelo = ?", [d.modelo]);
       if (ya) return res.status(409).json({ error: "Ese modelo ya está en la lista de fuera de línea." });
       const [r] = await db.query(
-        "INSERT INTO productos_fuera_linea (modelo, canales, fecha_inicio, estado, nota, semielaborado_id, autor_nombre) VALUES (?,?,?,?,?,?,?)",
-        [d.modelo, d.canales.join(","), d.fecha_inicio, d.estado, d.nota, d.semielaborado_id, quien(req)],
+        "INSERT INTO productos_fuera_linea (modelo, canales, fecha_inicio, estado, nota, semielaborado_id, descuento, autor_nombre) VALUES (?,?,?,?,?,?,?,?)",
+        [d.modelo, d.canales.join(","), d.fecha_inicio, d.estado, d.nota, d.semielaborado_id, d.descuento, quien(req)],
       );
       await fijarReemplazos(r.insertId, d.reemplaza);
       res.json({ ok: true, items: await listar() });
@@ -318,8 +328,8 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
       const [[ya]] = await db.query("SELECT id FROM productos_fuera_linea WHERE modelo = ? AND id <> ?", [d.modelo, id]);
       if (ya) return res.status(409).json({ error: "Ese modelo ya está en la lista de fuera de línea." });
       const [r] = await db.query(
-        "UPDATE productos_fuera_linea SET modelo=?, canales=?, fecha_inicio=?, estado=?, nota=?, semielaborado_id=? WHERE id=?",
-        [d.modelo, d.canales.join(","), d.fecha_inicio, d.estado, d.nota, d.semielaborado_id, id],
+        "UPDATE productos_fuera_linea SET modelo=?, canales=?, fecha_inicio=?, estado=?, nota=?, semielaborado_id=?, descuento=? WHERE id=?",
+        [d.modelo, d.canales.join(","), d.fecha_inicio, d.estado, d.nota, d.semielaborado_id, d.descuento, id],
       );
       if (!r.affectedRows) return res.status(404).json({ error: "No se encontró ese registro." });
       await fijarReemplazos(id, d.reemplaza);
@@ -384,6 +394,7 @@ const PDF_TINTA = "#1f2430";
 const PDF_GRIS = "#6b7280";
 const MESES_PDF = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const n0 = (n) => Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+const pct = (n) => Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: 2 });
 const fechaPdf = (iso) => {
   if (!iso) return null;
   const [a, m, d] = String(iso).split("-").map(Number);
@@ -432,7 +443,7 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
     pdf.texto(78, 38, "CONOFLEX", { size: 18, negrita: true, color: "#ffffff" });
     pdf.texto(78, 52, "Ventas", { size: 9, color: PDF_AMARILLO });
     pdf.texto(A4.w - M, 38, "FUERA DE LÍNEA", { size: 13, negrita: true, color: "#ffffff", alinear: "der" });
-    pdf.texto(A4.w - M, 52, "Productos discontinuos · hasta agotar stock", { size: 9, color: "#c9ccd6", alinear: "der" });
+    pdf.texto(A4.w - M, 52, "Se ofrecen al cliente hasta agotar stock · no son cambios automáticos", { size: 8.5, color: "#c9ccd6", alinear: "der" });
   };
   const pie = () => {
     pdf.linea(M, 806, A4.w - M, 806);
@@ -480,23 +491,17 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
     pdf.texto(A4.w - M - 14, y + 24, st == null ? "s/d" : n0(st), { size: 17, negrita: true, color: stColor, alinear: "der" });
     pdf.texto(A4.w - M - 14, y + 38, "en stock", { size: 7.5, color: PDF_GRIS, alinear: "der" });
 
-    // Línea meta: canal(es) + desde.
+    // Línea meta: canal(es) + desde + descuento adicional.
     let mx = M + 14;
     const my = y + offMeta;
-    if (canales.length) {
-      const c = canales.join(" / ");
-      pdf.texto(mx, my, c, { size: 9, negrita: true, color: PDF_NARANJA });
-      mx += ancho(c, 9, true) + 10;
-      pdf.texto(mx, my, "·", { size: 9, color: PDF_GRIS }); mx += 10;
-    }
-    if (it.fecha_inicio) {
-      pdf.texto(mx, my, `Se ofrece desde el ${fechaPdf(it.fecha_inicio)}`, { size: 9, color: PDF_GRIS });
-    } else if (!canales.length) {
-      pdf.texto(mx, my, "Sin canal de salida asignado", { size: 9, color: PDF_GRIS });
-    }
+    const seg = (txt, opts) => { pdf.texto(mx, my, txt, opts); mx += ancho(txt, opts.size || 9, !!opts.negrita) + 8; };
+    if (canales.length) { seg(canales.join(" / "), { size: 9, negrita: true, color: PDF_NARANJA }); seg("·", { size: 9, color: PDF_GRIS }); }
+    if (it.fecha_inicio) seg(`desde ${fechaPdf(it.fecha_inicio)}`, { size: 9, color: PDF_GRIS });
+    else if (!canales.length) seg("sin canal asignado", { size: 9, color: PDF_GRIS });
+    if (it.descuento != null) { seg("·", { size: 9, color: PDF_GRIS }); seg(`${pct(it.descuento)}% de descuento adicional`, { size: 9, negrita: true, color: "#b45309" }); }
 
     if (hayReempl) {
-      const etq = "En reemplazo de:  ";
+      const etq = "Alternativa a:  ";
       pdf.texto(M + 14, y + offReempl, etq, { size: 9, negrita: true, color: PDF_TINTA });
       pdf.texto(M + 14 + ancho(etq, 9, true), y + offReempl, cortarPdf(reempl.join(",  "), 9, false, W - 28 - ancho(etq, 9, true)), { size: 9, color: PDF_TINTA });
     }
