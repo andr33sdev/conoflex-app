@@ -13,13 +13,14 @@ const { Pdf, ancho, logoConoflex } = require("./agentes/pdf");
 
 const IMAGENES_DIR = path.join(__dirname, "public/imagenes");
 /** Lee una imagen de /imagenes y la devuelve como JPEG cuadrado (buffer) para el PDF. null si no se puede. */
-async function imagenJpeg(url, lado = 170) {
+async function imagenJpeg(url, lado = 440) {
   if (!url || !sharp) return null;
   const i = String(url).indexOf("/imagenes/");
   if (i < 0) return null;
   const nombre = path.basename(String(url).slice(i + "/imagenes/".length).split(/[?#]/)[0]);
   try {
-    return await sharp(path.join(IMAGENES_DIR, nombre)).flatten({ background: "#ffffff" }).resize(lado, lado, { fit: "cover" }).jpeg({ quality: 80 }).toBuffer();
+    // "contain" sobre fondo blanco: se ve el producto entero, sin recortar (nunca "zoomeado").
+    return await sharp(path.join(IMAGENES_DIR, nombre)).resize(lado, lado, { fit: "contain", background: "#ffffff" }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
   } catch {
     return null;
   }
@@ -529,9 +530,11 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date(), imagenes = 
     if (notaLineas.length) { offNota = (off += 16); off += (notaLineas.length - 1) * 12; }
     const textoH = off + 12;
 
-    // Banda de fotos DEBAJO del texto, ocupando el ancho ("actual → reemplazo"), o una sola foto.
-    const foto = 120;
-    const bandaH = unaFoto ? foto + 32 : 0;
+    // Banda de fotos DEBAJO del texto. Cada foto ocupa ~la mitad del ancho del bloque
+    // (con "contain" el producto se ve entero, nunca recortado ni "zoomeado").
+    const gapFoto = 52;
+    const foto = Math.floor((W - 28 - gapFoto) / 2);
+    const bandaH = unaFoto ? foto + 30 : 0;
     const h = textoH + bandaH;
     if (y + h > 800) nuevaPagina();
 
@@ -566,28 +569,27 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date(), imagenes = 
       notaLineas.forEach((ln, i) => pdf.texto(tx + sangriaNota, y + offNota + i * 12, ln, { size: 9, color: "#374151" }));
     }
 
-    // --- Banda de fotos (debajo, ocupando el ancho) ---
+    // --- Banda de fotos (debajo, sin línea separadora, fotos grandes) ---
     if (unaFoto) {
       const by = y + textoH;
-      pdf.linea(M + 14, by, A4.w - M - 14, by, "#e7e7ec", 0.6); // separador fino
-      const iy = by + 12;
+      const iy = by + 6;
       if (dosFotos) {
-        const leftX = M + 28;
-        const rightX = A4.w - M - 28 - foto;
+        const leftX = M + 14;
+        const rightX = A4.w - M - 14 - foto;
         pdf.imagen(leftX, iy, foto, foto, imgA);
         pdf.imagen(rightX, iy, foto, foto, imgB);
         const ay = iy + foto / 2;
-        const ix0 = leftX + foto + 16;
-        const ix1 = rightX - 16;
+        const ix0 = leftX + foto + 14;
+        const ix1 = rightX - 14;
         pdf.linea(ix0, ay, ix1, ay, "#9aa0ac", 2);
         pdf.linea(ix1 - 10, ay - 6, ix1, ay, "#9aa0ac", 2);
         pdf.linea(ix1 - 10, ay + 6, ix1, ay, "#9aa0ac", 2);
-        pdf.texto(leftX + foto / 2, iy + foto + 13, "Actual", { size: 8.5, color: PDF_GRIS, alinear: "centro" });
-        pdf.texto(rightX + foto / 2, iy + foto + 13, "Reemplazo", { size: 8.5, negrita: true, color: "#b45309", alinear: "centro" });
+        pdf.texto(leftX + foto / 2, iy + foto + 14, "Actual", { size: 9, color: PDF_GRIS, alinear: "centro" });
+        pdf.texto(rightX + foto / 2, iy + foto + 14, "Reemplazo", { size: 9, negrita: true, color: "#b45309", alinear: "centro" });
       } else {
-        const lx = M + 28;
-        pdf.imagen(lx, iy, foto, foto, imgA || imgB);
-        pdf.texto(lx + foto / 2, iy + foto + 13, "Foto del producto", { size: 8.5, color: PDF_GRIS, alinear: "centro" });
+        const cx = M + (W - foto) / 2;
+        pdf.imagen(cx, iy, foto, foto, imgA || imgB);
+        pdf.texto(cx + foto / 2, iy + foto + 14, "Foto del producto", { size: 9, color: PDF_GRIS, alinear: "centro" });
       }
     }
 
