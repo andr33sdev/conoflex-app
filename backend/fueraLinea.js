@@ -427,6 +427,18 @@ const envolverPdf = (txt, size, neg, max, maxLineas = 2) => {
   return lineas.filter(Boolean);
 };
 const canalNombre = (id) => (CANALES.find((c) => c.id === id) || {}).nombre || id;
+// Convierte una nota en líneas para el PDF: respeta los saltos de línea del usuario y envuelve cada párrafo.
+const lineasNotaPdf = (nota, size, max, maxTotal = 8) => {
+  const salida = [];
+  for (const parrafo of String(nota ?? "").split(/\r?\n/)) {
+    if (!parrafo.trim()) continue; // evita líneas en blanco de más
+    for (const l of envolverPdf(parrafo, size, false, max, 6)) {
+      salida.push(l);
+      if (salida.length >= maxTotal) return salida;
+    }
+  }
+  return salida;
+};
 
 /** PDF estético de la lista de productos fuera de línea (para ventas). items: salida de listar(). */
 function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
@@ -440,8 +452,8 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
     pdf.rect(0, 0, A4.w, 74, "#14141a");
     pdf.rect(0, 74, A4.w, 4, PDF_NARANJA);
     logoConoflex(pdf);
-    pdf.texto(78, 38, "CONOFLEX", { size: 18, negrita: true, color: "#ffffff" });
-    pdf.texto(78, 52, "Ventas", { size: 9, color: PDF_AMARILLO });
+    pdf.texto(96, 38, "CONOFLEX", { size: 18, negrita: true, color: "#ffffff" });
+    pdf.texto(96, 52, "Ventas", { size: 9, color: PDF_AMARILLO });
     pdf.texto(A4.w - M, 38, "FUERA DE LÍNEA", { size: 13, negrita: true, color: "#ffffff", alinear: "der" });
     pdf.texto(A4.w - M, 52, "Se ofrecen al cliente hasta agotar stock · no son cambios automáticos", { size: 8.5, color: "#c9ccd6", alinear: "der" });
   };
@@ -463,17 +475,21 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
   }
 
   for (const it of items) {
-    const reempl = (it.reemplaza || []).map((r) => r.nombre).filter(Boolean);
+    const reempl = (it.reemplaza || []).map((r) => (r.codigo ? `${r.codigo} · ${r.nombre}` : r.nombre)).filter(Boolean);
     const canales = (it.canales || []).map(canalNombre);
     const hayReempl = reempl.length > 0;
-    const hayNota = !!it.nota;
     const nombreLineas = envolverPdf(it.producto?.nombre || "—", 11.5, true, W - 100, 2);
+    // Nota del usuario: se respetan los saltos de línea que escribió, y cada párrafo se envuelve.
+    const etqNota = "Nota:  ";
+    const sangriaNota = ancho(etqNota, 9, true);
+    const notaLineas = it.nota ? lineasNotaPdf(it.nota, 9, W - 28 - sangriaNota, 8) : [];
     // Alturas: nombre (1-2 líneas) + código + meta + opcionales.
     const offCodigo = 34 + (nombreLineas.length - 1) * 15;
     const offMeta = offCodigo + 16;
     let off = offMeta;
     const offReempl = hayReempl ? (off += 16) : null;
-    const offNota = hayNota ? (off += 15) : null;
+    let offNota = null;
+    if (notaLineas.length) { offNota = (off += 16); off += (notaLineas.length - 1) * 12; }
     const h = off + 12;
     if (y + h > 800) nuevaPagina();
 
@@ -505,8 +521,9 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
       pdf.texto(M + 14, y + offReempl, etq, { size: 9, negrita: true, color: PDF_TINTA });
       pdf.texto(M + 14 + ancho(etq, 9, true), y + offReempl, cortarPdf(reempl.join(",  "), 9, false, W - 28 - ancho(etq, 9, true)), { size: 9, color: PDF_TINTA });
     }
-    if (hayNota) {
-      pdf.texto(M + 14, y + offNota, cortarPdf(`Nota:  ${it.nota}`, 8.5, false, W - 28), { size: 8.5, color: PDF_GRIS });
+    if (notaLineas.length) {
+      pdf.texto(M + 14, y + offNota, etqNota, { size: 9, negrita: true, color: PDF_TINTA });
+      notaLineas.forEach((ln, i) => pdf.texto(M + 14 + sangriaNota, y + offNota + i * 12, ln, { size: 9, color: "#374151" }));
     }
 
     y += h + 8;

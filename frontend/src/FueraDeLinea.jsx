@@ -342,7 +342,7 @@ function Detalle({ it, onEditar, onBaja, onZoom }) {
             )}
           </div>
 
-          {it.nota && <div><p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1">Nota</p><p className="text-sm text-zinc-300 bg-black/30 rounded-lg px-3 py-2">{it.nota}</p></div>}
+          {it.nota && <div><p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wide mb-1">Nota</p><p className="text-sm text-zinc-300 bg-black/30 rounded-lg px-3 py-2 whitespace-pre-line">{it.nota}</p></div>}
 
           {(it.imagenes?.actual || it.imagenes?.reemplazo) && (
             <div>
