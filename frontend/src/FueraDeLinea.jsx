@@ -3,7 +3,7 @@
 // foto), desde cuándo y la nota. Habla de productos terminados, no de semielaborados (eso es de producción).
 // El stock disponible llega ya calculado del backend.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, Image as ImageIcon, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, FileDown, Image as ImageIcon, Info, Loader2, PackageX, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { api, num } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 
@@ -305,7 +305,7 @@ function Detalle({ it, onEditar, onBaja, onZoom }) {
   return (
     <div className="bg-[#0d0d10] border-t border-white/[0.06] px-4 py-4">
       <div className="grid md:grid-cols-[auto_1fr] gap-4">
-        <Foto url={it.producto.foto} nombre={it.producto.nombre} size="h-32 w-32" rounded="rounded-xl" onZoom={onZoom} />
+        <Foto url={it.imagenes?.actual || it.producto.foto} nombre={it.producto.nombre} size="h-32 w-32" rounded="rounded-xl" onZoom={onZoom} />
         <div className="flex flex-col gap-3 min-w-0">
           <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-zinc-400">
             {it.producto.variantes > 1 && <span>Agrupa: <span className="text-zinc-200">{it.producto.variantes} variantes (colores/packs)</span></span>}
@@ -499,19 +499,26 @@ export default function FueraDeLinea() {
   const abrirForm = (inicial) => { setErrForm(""); setForm(inicial); setAbierta(null); };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-white flex items-center gap-2"><PackageX size={24} className="text-[#FF5A00]" /> Fuera de línea</h1>
-          <p className="text-sm text-zinc-400 mt-1">Productos discontinuos que buscan un canal de salida hasta agotar stock. {items.length > 0 && <span className="text-zinc-500">{activos} activo{activos === 1 ? "" : "s"} de {items.length}.</span>}</p>
-        </div>
-        {!form && (
-          <div className="flex items-center gap-2">
-            {activos > 0 && <button onClick={() => setExportando(true)} className="inline-flex items-center gap-1.5 px-3.5 h-11 rounded-xl border border-white/[0.12] text-zinc-200 hover:text-white hover:border-white/25 text-sm font-bold cursor-pointer"><FileDown size={16} /> Exportar PDF</button>}
-            <button onClick={() => abrirForm({ ...vacio })} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer"><Plus size={17} /> Agregar</button>
+    <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-[#FF5A00]/30">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[300px] bg-[radial-gradient(60%_100%_at_15%_0%,rgba(255,90,0,0.16),transparent_70%),radial-gradient(40%_80%_at_95%_0%,rgba(255,214,10,0.07),transparent_70%)]" />
+      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-24 flex flex-col gap-5">
+        <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
+          <div className="mr-auto min-w-0">
+            <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Fuera <span className="text-[#FF5A00]">de línea</span></h1>
+            <p className="mt-2.5 text-[15px] text-zinc-500">{items.length > 0 ? (<><b className="text-zinc-200 font-bold">{items.length}</b> producto{items.length === 1 ? "" : "s"} · <b className="text-zinc-200 font-bold">{activos}</b> activo{activos === 1 ? "" : "s"}</>) : "Sin productos cargados todavía"}</p>
           </div>
-        )}
-      </div>
+          {!form && (
+            <div className="flex items-center gap-2.5">
+              {activos > 0 && <button onClick={() => setExportando(true)} className="min-h-[46px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.09] text-sm font-bold text-zinc-100 inline-flex items-center gap-2 cursor-pointer transition-colors"><FileDown size={16} /> Exportar PDF</button>}
+              <button onClick={() => abrirForm({ ...vacio })} className="min-h-[46px] px-4 rounded-xl bg-[#FF5A00] text-black text-sm font-extrabold inline-flex items-center gap-2 hover:bg-[#ff7a2e] active:scale-[0.98] transition-all cursor-pointer"><Plus size={18} /> Agregar</button>
+            </div>
+          )}
+        </header>
+
+        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-sm text-zinc-400 flex items-start gap-2.5">
+          <Info size={16} className="text-[#FF5A00] mt-0.5 shrink-0" />
+          <span>Estos productos se <b className="text-zinc-100 font-semibold">ofrecen</b> al cliente hasta agotar stock — no son cambios automáticos. El vendedor los ofrece como alternativa y, si corresponde, con un descuento adicional.</span>
+        </div>
 
       {error && <p className="text-sm text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-4 py-3">{error}</p>}
       {form && <Formulario productos={productos} semis={semis} canales={canalesDef} inicial={form} onGuardar={guardar} onCerrar={() => setForm(null)} guardando={guardando} error={errForm} />}
@@ -546,7 +553,7 @@ export default function FueraDeLinea() {
                       <tr onClick={() => setAbierta(open ? null : it.id)} className={`border-b border-white/[0.05] cursor-pointer hover:bg-white/[0.02] ${open ? "bg-white/[0.03]" : ""} ${it.estado === "PAUSADO" ? "opacity-70" : ""}`}>
                         <td className="px-4 py-2.5">
                           <div className="flex items-center gap-3">
-                            <Foto url={it.producto.foto} nombre={it.producto.nombre} size="h-11 w-11" />
+                            <Foto url={it.imagenes?.actual || it.producto.foto} nombre={it.producto.nombre} size="h-11 w-11" />
                             <div className="min-w-[220px]"><p className="font-semibold text-white break-words">{it.producto.nombre}</p><p className="text-[11px] text-zinc-500">{it.producto.codigo}</p></div>
                           </div>
                         </td>
@@ -582,6 +589,7 @@ export default function FueraDeLinea() {
         </div>
       )}
 
+      </div>
       <Lightbox url={zoom} onClose={() => setZoom(null)} />
       {exportando && <ExportModal activos={items.filter((i) => i.estado === "ACTIVO")} onCerrar={() => setExportando(false)} />}
     </div>
