@@ -5,7 +5,25 @@
 // ventas: habla de modelos de producto, no de semielaborados. El stock disponible se deriva por detrás de las
 // ingenierías de las variantes; la foto/medidas/precio se toman del catálogo por código cuando hay.
 
+const fs = require("fs");
+const path = require("path");
+let sharp = null;
+try { sharp = require("sharp"); } catch { sharp = null; }
 const { Pdf, ancho, logoConoflex } = require("./agentes/pdf");
+
+const IMAGENES_DIR = path.join(__dirname, "public/imagenes");
+/** Lee una imagen de /imagenes y la devuelve como JPEG cuadrado (buffer) para el PDF. null si no se puede. */
+async function imagenJpeg(url, lado = 170) {
+  if (!url || !sharp) return null;
+  const i = String(url).indexOf("/imagenes/");
+  if (i < 0) return null;
+  const nombre = path.basename(String(url).slice(i + "/imagenes/".length).split(/[?#]/)[0]);
+  try {
+    return await sharp(path.join(IMAGENES_DIR, nombre)).flatten({ background: "#ffffff" }).resize(lado, lado, { fit: "cover" }).jpeg({ quality: 80 }).toBuffer();
+  } catch {
+    return null;
+  }
+}
 
 const CANALES = [
   { id: "MAYORISTA", nombre: "Lista Mayorista" },
@@ -268,7 +286,13 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
       } else {
         sel = all.filter((it) => it.estado === "ACTIVO");
       }
-      const buf = fueraLineaPdf(sel, { usuario: quien(req), generado: new Date() });
+      // Foto visible por producto: la "actual" cargada, o la del catálogo.
+      const imagenes = {};
+      for (const it of sel) {
+        const src = it.imagenes?.actual || it.producto?.foto;
+        if (src) { const buf = await imagenJpeg(src); if (buf) imagenes[it.id] = buf; }
+      }
+      const buf = fueraLineaPdf(sel, { usuario: quien(req), generado: new Date(), imagenes });
       const stamp = new Date().toLocaleDateString("es-AR").replace(/\//g, "-");
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(`Fuera de linea ${stamp}.pdf`)}`);
@@ -440,8 +464,9 @@ const lineasNotaPdf = (nota, size, max, maxTotal = 8) => {
   return salida;
 };
 
-/** PDF estético de la lista de productos fuera de línea (para ventas). items: salida de listar(). */
-function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
+/** PDF estético de la lista de productos fuera de línea (para ventas). items: salida de listar().
+ *  imagenes: mapa id→buffer JPEG (foto del producto) para mostrar visible en cada tarjeta. */
+function fueraLineaPdf(items, { usuario = "", generado = new Date(), imagenes = {} } = {}) {
   const pdf = new Pdf();
   const W = A4.w - 2 * M;
   const emitido = generado.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "short", timeStyle: "short" });
@@ -478,11 +503,17 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
     const reempl = (it.reemplaza || []).map((r) => (r.codigo ? `${r.codigo} · ${r.nombre}` : r.nombre)).filter(Boolean);
     const canales = (it.canales || []).map(canalNombre);
     const hayReempl = reempl.length > 0;
-    const nombreLineas = envolverPdf(it.producto?.nombre || "—", 11.5, true, W - 100, 2);
+    const img = imagenes[it.id] || null;
+    const imgLado = 66;
+    const tx = img ? M + 14 + imgLado + 14 : M + 14; // x del texto (deja lugar a la foto)
+    const derStock = A4.w - M - 14; // ancla derecha del stock
+    const anchoNom = derStock - tx - 70; // nombre/código (reserva el stock)
+    const anchoFila = derStock - tx; // líneas de abajo (meta, alternativa, nota)
+    const nombreLineas = envolverPdf(it.producto?.nombre || "—", 11.5, true, anchoNom, 2);
     // Nota del usuario: se respetan los saltos de línea que escribió, y cada párrafo se envuelve.
     const etqNota = "Nota:  ";
     const sangriaNota = ancho(etqNota, 9, true);
-    const notaLineas = it.nota ? lineasNotaPdf(it.nota, 9, W - 28 - sangriaNota, 8) : [];
+    const notaLineas = it.nota ? lineasNotaPdf(it.nota, 9, anchoFila - sangriaNota, 8) : [];
     // Alturas: nombre (1-2 líneas) + código + meta + opcionales.
     const offCodigo = 34 + (nombreLineas.length - 1) * 15;
     const offMeta = offCodigo + 16;
@@ -490,25 +521,26 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
     const offReempl = hayReempl ? (off += 16) : null;
     let offNota = null;
     if (notaLineas.length) { offNota = (off += 16); off += (notaLineas.length - 1) * 12; }
-    const h = off + 12;
+    const h = Math.max(off + 12, img ? imgLado + 20 : 0);
     if (y + h > 800) nuevaPagina();
 
     // Tarjeta con barra de acento.
     pdf.rect(M, y, W, h, "#f7f7fa");
     pdf.rect(M, y, 3, h, it.estado === "PAUSADO" ? "#9aa0ac" : PDF_NARANJA);
+    if (img) pdf.imagen(M + 14, y + (h - imgLado) / 2, imgLado, imgLado, img);
 
     // Nombre entero (hasta 2 líneas) + código.
-    nombreLineas.forEach((ln, i) => pdf.texto(M + 14, y + 20 + i * 15, ln, { size: 11.5, negrita: true, color: PDF_TINTA }));
-    pdf.texto(M + 14, y + offCodigo, cortarPdf(it.producto?.codigo || "", 8.5, false, W - 100), { size: 8.5, color: PDF_GRIS });
+    nombreLineas.forEach((ln, i) => pdf.texto(tx, y + 20 + i * 15, ln, { size: 11.5, negrita: true, color: PDF_TINTA }));
+    pdf.texto(tx, y + offCodigo, cortarPdf(it.producto?.codigo || "", 8.5, false, anchoNom), { size: 8.5, color: PDF_GRIS });
 
     // Stock a la derecha, con color.
     const st = it.stock;
     const stColor = st == null ? PDF_GRIS : st <= 0 ? "#a32121" : "#1c6b3a";
-    pdf.texto(A4.w - M - 14, y + 24, st == null ? "s/d" : n0(st), { size: 17, negrita: true, color: stColor, alinear: "der" });
-    pdf.texto(A4.w - M - 14, y + 38, "en stock", { size: 7.5, color: PDF_GRIS, alinear: "der" });
+    pdf.texto(derStock, y + 24, st == null ? "s/d" : n0(st), { size: 17, negrita: true, color: stColor, alinear: "der" });
+    pdf.texto(derStock, y + 38, "en stock", { size: 7.5, color: PDF_GRIS, alinear: "der" });
 
     // Línea meta: canal(es) + desde + descuento adicional.
-    let mx = M + 14;
+    let mx = tx;
     const my = y + offMeta;
     const seg = (txt, opts) => { pdf.texto(mx, my, txt, opts); mx += ancho(txt, opts.size || 9, !!opts.negrita) + 8; };
     if (canales.length) { seg(canales.join(" / "), { size: 9, negrita: true, color: PDF_NARANJA }); seg("·", { size: 9, color: PDF_GRIS }); }
@@ -518,12 +550,12 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
 
     if (hayReempl) {
       const etq = "Alternativa a:  ";
-      pdf.texto(M + 14, y + offReempl, etq, { size: 9, negrita: true, color: PDF_TINTA });
-      pdf.texto(M + 14 + ancho(etq, 9, true), y + offReempl, cortarPdf(reempl.join(",  "), 9, false, W - 28 - ancho(etq, 9, true)), { size: 9, color: PDF_TINTA });
+      pdf.texto(tx, y + offReempl, etq, { size: 9, negrita: true, color: PDF_TINTA });
+      pdf.texto(tx + ancho(etq, 9, true), y + offReempl, cortarPdf(reempl.join(",  "), 9, false, anchoFila - ancho(etq, 9, true)), { size: 9, color: PDF_TINTA });
     }
     if (notaLineas.length) {
-      pdf.texto(M + 14, y + offNota, etqNota, { size: 9, negrita: true, color: PDF_TINTA });
-      notaLineas.forEach((ln, i) => pdf.texto(M + 14 + sangriaNota, y + offNota + i * 12, ln, { size: 9, color: "#374151" }));
+      pdf.texto(tx, y + offNota, etqNota, { size: 9, negrita: true, color: PDF_TINTA });
+      notaLineas.forEach((ln, i) => pdf.texto(tx + sangriaNota, y + offNota + i * 12, ln, { size: 9, color: "#374151" }));
     }
 
     y += h + 8;
@@ -533,4 +565,4 @@ function fueraLineaPdf(items, { usuario = "", generado = new Date() } = {}) {
   return pdf.build();
 }
 
-module.exports = { asegurarTablaFueraLinea, registrarRutasFueraLinea, limpiarCanales, limpiarModelos, modeloDeCodigo, nombreModelo, recomendacion, validar, unidadesDisponibles, sumaDisponibles, fueraLineaPdf, CANALES };
+module.exports = { asegurarTablaFueraLinea, registrarRutasFueraLinea, limpiarCanales, limpiarModelos, modeloDeCodigo, nombreModelo, recomendacion, validar, unidadesDisponibles, sumaDisponibles, fueraLineaPdf, imagenJpeg, CANALES };
