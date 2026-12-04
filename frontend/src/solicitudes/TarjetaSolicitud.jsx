@@ -4,8 +4,9 @@ import { accionPrincipal } from "./acciones";
 import { BOTON, ESPERA } from "./acciones";
 import { archivada, codigoMayus, hace, horasDesde, motivoDe, nombreDeposito, solId, URGENCIA } from "./util";
 import { BarraRetiro, ChipEstado, ChipUrgencia, Recorrido } from "./Piezas";
+import Comentarios from "./Comentarios";
 
-export default function TarjetaSolicitud({ s, permisos, onAccion, onMenu, ahora, indice = 0 }) {
+export default function TarjetaSolicitud({ s, permisos, onAccion, onMenu, ahora, indice = 0, usuarioActual }) {
   const arch = archivada(s);
   const accion = !arch ? accionPrincipal(s, permisos) : null;
   const total = Number(s.cantidadSolicitada) || 0;
@@ -68,6 +69,8 @@ export default function TarjetaSolicitud({ s, permisos, onAccion, onMenu, ahora,
             <MoreHorizontal size={22} />
           </button>
         </div>
+
+        <Comentarios solicitudId={s.id} usuarioActual={usuarioActual} count={s.comentarios} />
       </div>
     </motion.li>
   );

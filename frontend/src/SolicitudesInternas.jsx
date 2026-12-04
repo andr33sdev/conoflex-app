@@ -323,13 +323,13 @@ export default function SolicitudesInternas({ usuarioActual }) {
             <>
               {vista === "TABLA" && (
                 <div className="hidden lg:block">
-                  <TablaSolicitudes items={mostradas} permisos={permisos} onAccion={accion} onMenu={setMenu} ahora={ahora} />
+                  <TablaSolicitudes items={mostradas} permisos={permisos} onAccion={accion} onMenu={setMenu} ahora={ahora} usuarioActual={usuarioActual} />
                 </div>
               )}
               <ul className={`grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 ${vista === "TABLA" ? "lg:hidden" : ""}`}>
                 <AnimatePresence initial={false}>
                   {mostradas.map((s, i) => (
-                    <TarjetaSolicitud key={s.id} s={s} indice={i} permisos={permisos} onAccion={accion} onMenu={setMenu} ahora={ahora} />
+                    <TarjetaSolicitud key={s.id} s={s} indice={i} permisos={permisos} onAccion={accion} onMenu={setMenu} ahora={ahora} usuarioActual={usuarioActual} />
                   ))}
                 </AnimatePresence>
               </ul>
