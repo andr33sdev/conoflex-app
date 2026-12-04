@@ -862,6 +862,18 @@ async function initDB() {
       for (const [col, def] of siAlter) if (!siTiene.has(col)) await db.query(`ALTER TABLE solicitudes_internas ADD COLUMN ${col} ${def}`);
     }
 
+    // Comentarios de cada solicitud interna (hilo plegable, tipo red social).
+    await db.query(`
+  CREATE TABLE IF NOT EXISTS solicitud_comentarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    solicitud_id VARCHAR(20) NOT NULL,
+    autor VARCHAR(120) NOT NULL,
+    texto VARCHAR(1000) NOT NULL,
+    creado_en DATETIME NOT NULL,
+    KEY idx_sol_comentario (solicitud_id)
+  );
+`);
+
     // USUARIO ADMIN POR DEFECTO
     const [adminRows] = await db.query(
       "SELECT COUNT(*) as count FROM usuarios",
@@ -4031,7 +4043,8 @@ app.get("/api/solicitudes-internas", async (req, res) => {
         autorizado_at AS autorizadoAt,
         firma_autorizacion AS firmaAutorizacion,
         aclaracion_autorizacion AS aclaracionAutorizacion,
-        token_autorizacion AS tokenAutorizacion
+        token_autorizacion AS tokenAutorizacion,
+        (SELECT COUNT(*) FROM solicitud_comentarios c WHERE c.solicitud_id = solicitudes_internas.id) AS comentarios
       FROM solicitudes_internas
       ORDER BY id DESC
     `);
@@ -4039,6 +4052,49 @@ app.get("/api/solicitudes-internas", async (req, res) => {
   } catch (error) {
     console.error("Error al obtener solicitudes:", error);
     res.status(500).json({ error: "Error al consultar solicitudes." });
+  }
+});
+
+// COMENTARIOS de una solicitud (hilo plegable)
+app.get("/api/solicitudes-internas/:id/comentarios", async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      "SELECT id, autor, texto, creado_en AS creadoEn FROM solicitud_comentarios WHERE solicitud_id = ? ORDER BY creado_en ASC, id ASC",
+      [req.params.id]
+    );
+    res.json(rows);
+  } catch (error) {
+    console.error("Error al leer comentarios:", error);
+    res.status(500).json({ error: "No se pudieron cargar los comentarios." });
+  }
+});
+
+app.post("/api/solicitudes-internas/:id/comentarios", async (req, res) => {
+  try {
+    const autor = String(req.body?.autor || "").trim().slice(0, 120) || "Anónimo";
+    const texto = String(req.body?.texto || "").trim().slice(0, 1000);
+    if (!texto) return res.status(400).json({ error: "Escribí un comentario." });
+    const creado = String(req.body?.creadoEn || "").trim() || null;
+    const [[sol]] = await db.query("SELECT id FROM solicitudes_internas WHERE id = ? LIMIT 1", [req.params.id]);
+    if (!sol) return res.status(404).json({ error: "La solicitud no existe." });
+    const [r] = await db.query(
+      "INSERT INTO solicitud_comentarios (solicitud_id, autor, texto, creado_en) VALUES (?, ?, ?, COALESCE(?, NOW()))",
+      [req.params.id, autor, texto, creado]
+    );
+    res.json({ id: r.insertId, autor, texto, creadoEn: creado });
+  } catch (error) {
+    console.error("Error al guardar comentario:", error);
+    res.status(500).json({ error: "No se pudo guardar el comentario." });
+  }
+});
+
+app.delete("/api/solicitudes-internas/:id/comentarios/:cid", async (req, res) => {
+  try {
+    await db.query("DELETE FROM solicitud_comentarios WHERE id = ? AND solicitud_id = ?", [req.params.cid, req.params.id]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Error al borrar comentario:", error);
+    res.status(500).json({ error: "No se pudo borrar el comentario." });
   }
 });
 
