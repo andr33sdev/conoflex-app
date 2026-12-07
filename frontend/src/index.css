@@ -215,7 +215,9 @@ button, a, select, summary, [role="button"] { touch-action: manipulation; }
    (conservando los tonos: el naranja Conoflex sigue siendo naranja) y devuelve a su aspecto original lo que no debe invertirse:
    fotos, videos, lienzos 3D, el mapa de calor y lo marcado con data-sin-tema. */
 html[data-tema="claro"] {
-  filter: invert(1) hue-rotate(180deg);
+  /* invert para pasar a claro + contraste/brillo suaves: los negros puros quedan en gris
+     oscuro (~#1c1c1c, estilo Apple) y los blancos puros en off-white, para no cansar la vista. */
+  filter: invert(1) hue-rotate(180deg) contrast(0.80) brightness(1.08);
   background: #f4f4f5;
 }
 html[data-tema="claro"] body { background-color: #f4f4f5; }
@@ -227,8 +229,10 @@ html[data-tema="claro"] iframe,
 html[data-tema="claro"] [data-sin-tema],
 html[data-tema="claro"] svg[shape-rendering="crispEdges"],
 html[data-tema="claro"] [style*="background-image: url"] {
-  filter: invert(1) hue-rotate(180deg);
+  /* re-invierte y neutraliza el contraste/brillo del root (1/0.80 y 1/1.08),
+     para que fotos, video, lienzos 3D y el mapa de calor no queden lavados. */
+  filter: invert(1) hue-rotate(180deg) contrast(1.25) brightness(0.926);
 }
 /* Los íconos de imagen que ya son blancos/negros planos (logo) se ven bien invertidos; las sombras fuertes se suavizan. */
-html[data-tema="claro"] [class*="shadow-"] { --tw-shadow-color: rgba(0, 0, 0, 0.12); }
+html[data-tema="claro"] [class*="shadow-"] { --tw-shadow-color: rgba(0, 0, 0, 0.08); }
 html[data-tema="claro"] ::selection { background: rgba(255, 90, 0, 0.3); color: #000; }
