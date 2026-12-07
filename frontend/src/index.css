@@ -210,29 +210,64 @@ button, a, select, summary, [role="button"] { touch-action: manipulation; }
 .cf-estado { display: inline-block; animation: cf-estado 320ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { .cf-estado { animation: none; } }
 
-/* ============ Modo claro ============
-   La interfaz se diseñó en oscuro con colores fijos en cada componente. El modo claro invierte la luminosidad de toda la página
-   (conservando los tonos: el naranja Conoflex sigue siendo naranja) y devuelve a su aspecto original lo que no debe invertirse:
-   fotos, videos, lienzos 3D, el mapa de calor y lo marcado con data-sin-tema. */
-html[data-tema="claro"] {
-  /* invert para pasar a claro + contraste/brillo suaves: los negros puros quedan en gris
-     oscuro (~#1c1c1c, estilo Apple) y los blancos puros en off-white, para no cansar la vista. */
-  filter: invert(1) hue-rotate(180deg) contrast(0.80) brightness(1.08);
-  background: #f4f4f5;
-}
-html[data-tema="claro"] body { background-color: #f4f4f5; }
-html[data-tema="claro"] img,
-html[data-tema="claro"] video,
-html[data-tema="claro"] canvas,
-html[data-tema="claro"] picture,
-html[data-tema="claro"] iframe,
-html[data-tema="claro"] [data-sin-tema],
-html[data-tema="claro"] svg[shape-rendering="crispEdges"],
-html[data-tema="claro"] [style*="background-image: url"] {
-  /* re-invierte y neutraliza el contraste/brillo del root (1/0.80 y 1/1.08),
-     para que fotos, video, lienzos 3D y el mapa de calor no queden lavados. */
-  filter: invert(1) hue-rotate(180deg) contrast(1.25) brightness(0.926);
-}
-/* Los íconos de imagen que ya son blancos/negros planos (logo) se ven bien invertidos; las sombras fuertes se suavizan. */
+/* ============ Modo claro (tema real, sin inversión) ============
+   La interfaz se diseñó en oscuro con colores fijos en cada componente. En lugar de invertir toda
+   la página (que dejaba la elevación al revés y ensuciaba los colores), el modo claro mapea esos
+   colores oscuros a una paleta clara de verdad: página gris muy suave, tarjetas blancas que
+   resaltan, texto gris oscuro que descansa la vista y bordes sutiles — al estilo YouTube/Gmail.
+   El naranja de marca y los demás acentos se conservan; los que pierden contraste sobre blanco
+   (amarillos, naranjas claros) se oscurecen lo justo. Como no hay filtro, fotos y lienzos 3D se
+   ven nativos. Solo afecta al tema claro; el oscuro queda igual. */
+html[data-tema="claro"] { color-scheme: light; background: #f3f4f6; }
+html[data-tema="claro"] body { background-color: #f3f4f6; color: #1a1a1a; }
+
+/* Negros de PÁGINA -> gris muy suave */
+html[data-tema="claro"] .bg-black,
+html[data-tema="claro"] [class*="bg-[#0a0a0c]"], html[data-tema="claro"] [class*="bg-[#050505]"],
+html[data-tema="claro"] [class*="bg-[#080808]"], html[data-tema="claro"] [class*="bg-[#0a0a0a]"],
+html[data-tema="claro"] [class*="bg-[#0A0A0A]"], html[data-tema="claro"] [class*="bg-[#0b0b0c]"],
+html[data-tema="claro"] [class*="bg-[#0c0c0d]"], html[data-tema="claro"] [class*="bg-[#0d0d0e]"],
+html[data-tema="claro"] [class*="bg-[#0d0d10]"], html[data-tema="claro"] [class*="bg-[#0D0D0D]"],
+html[data-tema="claro"] [class*="bg-[#0e0e11]"], html[data-tema="claro"] [class*="bg-[#0f0f12]"],
+html[data-tema="claro"] .bg-zinc-950, html[data-tema="claro"] .bg-zinc-900 { background-color: #f3f4f6 !important; }
+
+/* Superficies / TARJETAS -> blanco */
+html[data-tema="claro"] [class*="bg-[#111114]"], html[data-tema="claro"] [class*="bg-[#121212]"],
+html[data-tema="claro"] [class*="bg-[#131317]"], html[data-tema="claro"] [class*="bg-[#141418]"],
+html[data-tema="claro"] [class*="bg-[#15151a]"], html[data-tema="claro"] [class*="bg-[#17171c]"],
+html[data-tema="claro"] [class*="bg-[#18181b]"], html[data-tema="claro"] [class*="bg-[#131316]"],
+html[data-tema="claro"] [class*="bg-[#1a1a1f]"], html[data-tema="claro"] .bg-zinc-800 { background-color: #ffffff !important; }
+
+/* Overlays blancos (hover / relleno sutil) -> gris muy suave; botón blanco pleno -> gris claro */
+html[data-tema="claro"] [class*="bg-white/"] { background-color: rgba(0, 0, 0, 0.05) !important; }
+html[data-tema="claro"] [class~="bg-white"] { background-color: #e9eaee !important; }
+
+/* Texto: blancos/claros -> gris oscuro */
+html[data-tema="claro"] .text-white, html[data-tema="claro"] .text-zinc-100,
+html[data-tema="claro"] .text-black { color: #1a1a1a !important; }
+html[data-tema="claro"] .text-zinc-200 { color: #27272a !important; }
+html[data-tema="claro"] .text-zinc-300 { color: #3f3f46 !important; }
+html[data-tema="claro"] .text-zinc-400 { color: #52525b !important; }
+html[data-tema="claro"] .text-zinc-500 { color: #6b6b73 !important; }
+html[data-tema="claro"] .text-zinc-600 { color: #8a8a92 !important; }
+html[data-tema="claro"] .text-zinc-700 { color: #a1a1aa !important; }
+
+/* Bordes sutiles */
+html[data-tema="claro"] [class*="border-white/"] { border-color: rgba(0, 0, 0, 0.10) !important; }
+html[data-tema="claro"] .border-zinc-900, html[data-tema="claro"] .border-zinc-800,
+html[data-tema="claro"] .border-zinc-700 { border-color: rgba(0, 0, 0, 0.10) !important; }
+html[data-tema="claro"] .border-zinc-600, html[data-tema="claro"] .border-zinc-500 { border-color: rgba(0, 0, 0, 0.16) !important; }
+
+/* Acentos que sobre blanco pierden contraste */
+html[data-tema="claro"] [class*="text-[#FFD60A]"], html[data-tema="claro"] [class*="text-[#FFD700]"],
+html[data-tema="claro"] [class*="text-[#ffd60a]"], html[data-tema="claro"] [class*="text-[#FFE27A]"],
+html[data-tema="claro"] [class*="text-[#ffe98a]"], html[data-tema="claro"] [class*="text-[#ffe27a]"] { color: #a16207 !important; }
+html[data-tema="claro"] [class*="text-[#ff8a4d]"], html[data-tema="claro"] [class*="text-[#ff9a63]"],
+html[data-tema="claro"] [class*="text-[#ffb386]"], html[data-tema="claro"] [class*="text-[#FFB184]"],
+html[data-tema="claro"] [class*="text-[#ffb27a]"], html[data-tema="claro"] [class*="text-[#ffd9bd]"] { color: #c2410c !important; }
+html[data-tema="claro"] [class*="text-[#4fe28a]"] { color: #16a34a !important; }
+
+/* Sombras suaves · date pickers nativos claros · selección */
 html[data-tema="claro"] [class*="shadow-"] { --tw-shadow-color: rgba(0, 0, 0, 0.08); }
-html[data-tema="claro"] ::selection { background: rgba(255, 90, 0, 0.3); color: #000; }
+html[data-tema="claro"] [class*="color-scheme:dark"] { color-scheme: light; }
+html[data-tema="claro"] ::selection { background: rgba(255, 90, 0, 0.25); color: #1a1a1a; }
