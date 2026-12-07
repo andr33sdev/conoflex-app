@@ -577,6 +577,25 @@ async function enviarPlantillaDocumento(to, { plantilla, idioma = "es", variable
   throw ultimoError;
 }
 
+/** Diagnóstico: con qué número/cuenta (WABA) trabaja el backend y si ve la plantilla. */
+async function diagnosticoPlantilla(nombre) {
+  const out = { phoneId: cfg().phoneId, configurado: configurado() };
+  try {
+    const num = await graph(`${cfg().phoneId}?fields=display_phone_number,verified_name,whatsapp_business_account{id,name}`);
+    out.numero = num.display_phone_number;
+    out.nombreNumero = num.verified_name;
+    out.waba = num.whatsapp_business_account?.id || null;
+    out.wabaNombre = num.whatsapp_business_account?.name || null;
+    if (out.waba) {
+      const tpl = await graph(`${out.waba}/message_templates?name=${encodeURIComponent(nombre)}&limit=25`);
+      out.plantillas = (tpl.data || []).map((t) => ({ name: t.name, language: t.language, status: t.status, category: t.category }));
+    }
+  } catch (e) {
+    out.error = e.message;
+  }
+  return out;
+}
+
 /** Envía una nota de voz: sube el mp3 (base64) y lo manda como audio. */
 async function enviarAudio(to, base64mp3) {
   const form = new FormData();
@@ -1198,6 +1217,7 @@ module.exports = {
   corto,
   enviarTexto,
   enviarPlantillaDocumento,
+  diagnosticoPlantilla,
   normalizarTelefono,
   whatsappConfigurado: () => configurado(),
   asegurarTablasWhatsapp,

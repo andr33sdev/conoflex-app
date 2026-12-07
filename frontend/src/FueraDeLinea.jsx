@@ -449,6 +449,8 @@ function EnviarWhatsappModal({ activosCount, onCerrar }) {
   const [enviando, setEnviando] = useState(false);
   const [err, setErr] = useState("");
   const [result, setResult] = useState(null);
+  const [diag, setDiag] = useState(null);
+  const [diagCargando, setDiagCargando] = useState(false);
 
   const cargar = async () => {
     try {
@@ -483,6 +485,12 @@ function EnviarWhatsappModal({ activosCount, onCerrar }) {
     try { setResult(await api("/api/fuera-de-linea/enviar-whatsapp", { method: "POST", body: { novedad: novedad.trim(), vendedoras: [...sel] } })); }
     catch (e) { setErr(e.message); }
     finally { setEnviando(false); }
+  };
+  const verDiag = async () => {
+    setDiagCargando(true);
+    try { setDiag(await api("/api/fuera-de-linea/whatsapp-diagnostico")); }
+    catch (e) { setDiag({ error: e.message }); }
+    finally { setDiagCargando(false); }
   };
 
   const inputCls = "h-9 px-3 rounded-lg bg-black/40 border border-white/[0.1] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#25D366]/60";
@@ -569,6 +577,24 @@ function EnviarWhatsappModal({ activosCount, onCerrar }) {
             <button onClick={enviar} disabled={enviando || !novedad.trim() || !sel.size} className="h-11 rounded-xl bg-[#25D366] hover:bg-[#2ee077] text-black text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-default">
               {enviando ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Enviar a {sel.size || "…"} vendedora{sel.size === 1 ? "" : "s"}
             </button>
+
+            <div className="pt-1 border-t border-white/[0.06]">
+              <button onClick={verDiag} disabled={diagCargando} className="text-[11px] text-zinc-500 hover:text-zinc-300 underline underline-offset-2 cursor-pointer">
+                {diagCargando ? "Consultando…" : "Ver diagnóstico de WhatsApp"}
+              </button>
+              {diag && (
+                <div className="mt-2 rounded-lg bg-black/40 border border-white/[0.08] p-2.5 text-[11px] text-zinc-400 font-mono leading-relaxed break-all">
+                  {diag.error ? <div className="text-rose-300">Error: {diag.error}</div> : <>
+                    <div>Número: <span className="text-zinc-200">{diag.numero || "—"}</span> (ID {diag.phoneId})</div>
+                    <div>Cuenta (WABA): <span className="text-zinc-200">{diag.wabaNombre || "—"}</span> — {diag.waba || "—"}</div>
+                    <div className="mt-1">Plantilla <span className="text-zinc-200">conoflex_fuera_de_linea</span>:</div>
+                    {Array.isArray(diag.plantillas) && diag.plantillas.length
+                      ? diag.plantillas.map((t, i) => <div key={i} className="text-[#4fe28a]">· {t.language} · {t.status} · {t.category}</div>)
+                      : <div className="text-rose-300">· NO figura en esta cuenta ❌</div>}
+                  </>}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

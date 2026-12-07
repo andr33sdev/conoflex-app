@@ -369,6 +369,17 @@ function registrarRutasFueraLinea(app, db, requirePermiso, opts = {}) {
   });
 
   // --- Enviar la lista por WhatsApp a las vendedoras elegidas (plantilla de Meta con el PDF adjunto) ---
+  // Diagnóstico: qué número/cuenta usa el backend y si Meta ve la plantilla.
+  app.get("/api/fuera-de-linea/whatsapp-diagnostico", PERM, async (req, res) => {
+    try {
+      const wa = require("./whatsapp");
+      if (typeof wa.diagnosticoPlantilla !== "function") return res.status(400).json({ error: "Diagnóstico no disponible." });
+      res.json(await wa.diagnosticoPlantilla("conoflex_fuera_de_linea"));
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
   app.post("/api/fuera-de-linea/enviar-whatsapp", PERM, async (req, res) => {
     try {
       const wa = require("./whatsapp");
