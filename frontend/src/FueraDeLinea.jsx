@@ -584,14 +584,17 @@ function EnviarWhatsappModal({ activosCount, onCerrar }) {
               </button>
               {diag && (
                 <div className="mt-2 rounded-lg bg-black/40 border border-white/[0.08] p-2.5 text-[11px] text-zinc-400 font-mono leading-relaxed break-all">
-                  {diag.error ? <div className="text-rose-300">Error: {diag.error}</div> : <>
-                    <div>Número: <span className="text-zinc-200">{diag.numero || "—"}</span> (ID {diag.phoneId})</div>
-                    <div>Cuenta (WABA): <span className="text-zinc-200">{diag.wabaNombre || "—"}</span> — {diag.waba || "—"}</div>
-                    <div className="mt-1">Plantilla <span className="text-zinc-200">conoflex_fuera_de_linea</span>:</div>
-                    {Array.isArray(diag.plantillas) && diag.plantillas.length
-                      ? diag.plantillas.map((t, i) => <div key={i} className="text-[#4fe28a]">· {t.language} · {t.status} · {t.category}</div>)
-                      : <div className="text-rose-300">· NO figura en esta cuenta ❌</div>}
-                  </>}
+                  <div>Número del backend: <span className="text-zinc-200">{diag.numero || "—"}</span> (ID {diag.phoneId})</div>
+                  {diag.errorDebug && <div className="text-rose-300 mt-1">No se pudieron listar las cuentas: {diag.errorDebug}</div>}
+                  {Array.isArray(diag.wabas) && diag.wabas.length ? diag.wabas.map((w, i) => (
+                    <div key={i} className="mt-2 pt-1.5 border-t border-white/[0.06]">
+                      <div>Cuenta: <span className="text-zinc-200">{w.nombre || w.id}</span></div>
+                      <div>{w.tieneNumero ? <span className="text-[#4fe28a]">✓ contiene el número del backend</span> : <span className="text-zinc-600">no contiene ese número</span>}</div>
+                      <div>Plantilla conoflex_fuera_de_linea: {Array.isArray(w.plantilla) && w.plantilla.length
+                        ? w.plantilla.map((t, j) => <span key={j} className="text-[#4fe28a]">[{t.language} · {t.status}]</span>)
+                        : <span className="text-rose-300">no está acá ❌</span>}</div>
+                    </div>
+                  )) : !diag.errorDebug && <div className="text-rose-300 mt-1">No se encontraron cuentas de WhatsApp.</div>}
                 </div>
               )}
             </div>
