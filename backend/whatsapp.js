@@ -558,10 +558,23 @@ async function enviarPlantillaDocumento(to, { plantilla, idioma = "es", variable
     components.push({ type: "header", parameters: [{ type: "document", document: { id: subida.id, filename: documento.nombre } }] });
   }
   if (variables.length) components.push({ type: "body", parameters: variables.map((v) => ({ type: "text", text: String(v) })) });
-  return graph(`${cfg().phoneId}/messages`, {
-    method: "POST",
-    body: { messaging_product: "whatsapp", to, type: "template", template: { name: plantilla, language: { code: idioma }, components } },
-  });
+  // Meta guarda la plantilla bajo un código de idioma exacto (es, es_AR, es_LA...). Probamos las
+  // variantes de español y nos quedamos con la que exista, para no depender de adivinar el código.
+  const candidatos = [...new Set([idioma, "es", "es_AR", "es_LA", "es_ES", "es_MX"].filter(Boolean))];
+  let ultimoError;
+  for (const code of candidatos) {
+    try {
+      return await graph(`${cfg().phoneId}/messages`, {
+        method: "POST",
+        body: { messaging_product: "whatsapp", to, type: "template", template: { name: plantilla, language: { code }, components } },
+      });
+    } catch (e) {
+      ultimoError = e;
+      // Solo seguimos probando si el error es "la plantilla no existe en ese idioma" (132001).
+      if (!/does not exist|132001/i.test(e.message || "")) throw e;
+    }
+  }
+  throw ultimoError;
 }
 
 /** Envía una nota de voz: sube el mp3 (base64) y lo manda como audio. */
