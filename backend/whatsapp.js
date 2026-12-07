@@ -577,21 +577,35 @@ async function enviarPlantillaDocumento(to, { plantilla, idioma = "es", variable
   throw ultimoError;
 }
 
-/** Diagnóstico: con qué número/cuenta (WABA) trabaja el backend y si ve la plantilla. */
+/** Diagnóstico: qué número usa el backend, qué cuentas (WABA) ve el token,
+ *  cuál contiene ese número y cuál contiene la plantilla. */
 async function diagnosticoPlantilla(nombre) {
-  const out = { phoneId: cfg().phoneId, configurado: configurado() };
+  const out = { phoneId: cfg().phoneId, configurado: configurado(), wabas: [] };
   try {
-    const num = await graph(`${cfg().phoneId}?fields=display_phone_number,verified_name,whatsapp_business_account{id,name}`);
+    const num = await graph(`${cfg().phoneId}?fields=display_phone_number,verified_name`);
     out.numero = num.display_phone_number;
     out.nombreNumero = num.verified_name;
-    out.waba = num.whatsapp_business_account?.id || null;
-    out.wabaNombre = num.whatsapp_business_account?.name || null;
-    if (out.waba) {
-      const tpl = await graph(`${out.waba}/message_templates?name=${encodeURIComponent(nombre)}&limit=25`);
-      out.plantillas = (tpl.data || []).map((t) => ({ name: t.name, language: t.language, status: t.status, category: t.category }));
-    }
-  } catch (e) {
-    out.error = e.message;
+  } catch (e) { out.errorNumero = e.message; }
+  // Descubrir las cuentas de WhatsApp (WABA) a las que el token tiene acceso.
+  let ids = [];
+  try {
+    const dbg = await graph(`debug_token?input_token=${encodeURIComponent(cfg().token)}`);
+    const scopes = dbg?.data?.granular_scopes || [];
+    ids = [...new Set(scopes.flatMap((s) => s.target_ids || []))];
+  } catch (e) { out.errorDebug = e.message; }
+  for (const id of ids) {
+    const w = { id };
+    try { w.nombre = (await graph(`${id}?fields=name`)).name; } catch { /* quizá no es WABA */ }
+    try {
+      const ph = await graph(`${id}/phone_numbers?fields=id,display_phone_number&limit=50`);
+      w.numeros = (ph.data || []).map((p) => ({ id: p.id, numero: p.display_phone_number }));
+      w.tieneNumero = w.numeros.some((p) => String(p.id) === String(cfg().phoneId));
+    } catch { /* no es WABA */ }
+    try {
+      const t = await graph(`${id}/message_templates?name=${encodeURIComponent(nombre)}&limit=25`);
+      w.plantilla = (t.data || []).map((x) => ({ language: x.language, status: x.status, category: x.category }));
+    } catch { /* no es WABA */ }
+    if (w.numeros || w.plantilla) out.wabas.push(w);
   }
   return out;
 }
