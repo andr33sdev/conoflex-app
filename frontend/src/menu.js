@@ -30,6 +30,7 @@ import {
   Microscope,
   Warehouse,
   TrendingUp,
+  UploadCloud,
 } from "lucide-react";
 
 export const INICIO = {
@@ -193,6 +194,24 @@ export const ALL_MENU_ITEMS = [
     icon: Warehouse,
     desc: "Buscá una OP y marcala como armada o despachada",
     kw: "op armar armado despachar despacho preparado pedido stock 33 comprometido",
+  },
+  {
+    id: "despacho-ml-carga",
+    corto: "Cargar ML",
+    grupo: "comercial",
+    label: "Despacho ML · Cargar",
+    icon: UploadCloud,
+    desc: "Arrastrá las hojas de MercadoLibre y se arman los pedidos",
+    kw: "mercadolibre meli despacho cargar pdf hoja venta subir arrastrar",
+  },
+  {
+    id: "despacho-ml-expedicion",
+    corto: "Despacho ML",
+    grupo: "comercial",
+    label: "Despacho ML · Expedición",
+    icon: Truck,
+    desc: "Armá y despachá los pedidos de MercadoLibre, sin papel",
+    kw: "mercadolibre meli despacho expedicion preparar despachar pedidos armar",
   },
   {
     id: "hoja-de-ruta",

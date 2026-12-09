@@ -11,6 +11,8 @@ const Reflectivas = lazy(() => import("./Reflectivas"));
 const Metricas = lazy(() => import("./Metricas"));
 const VentasSemielaborados = lazy(() => import("./VentasSemielaborados"));
 const FueraDeLinea = lazy(() => import("./FueraDeLinea"));
+const DespachoMLCargar = lazy(() => import("./DespachoMLCargar"));
+const DespachoMLExpedicion = lazy(() => import("./DespachoMLExpedicion"));
 const Connie = lazy(() => import("./Connie"));
 import Home from "./Home";
 const Ingenieria = lazy(() => import("./Ingenieria"));
@@ -51,6 +53,8 @@ const PRECARGA = {
   metricas: () => import("./Metricas"),
   "ventas-semielaborados": () => import("./VentasSemielaborados"),
   "fuera-de-linea": () => import("./FueraDeLinea"),
+  "despacho-ml-carga": () => import("./DespachoMLCargar"),
+  "despacho-ml-expedicion": () => import("./DespachoMLExpedicion"),
   connie: () => import("./Connie"),
   ingenieria: () => import("./Ingenieria"),
   planificacion: () => import("./PlanificacionProduccion"),
@@ -287,6 +291,14 @@ function AppInterna() {
 
       {hasAccess("fuera-de-linea") && activeModule === "fuera-de-linea" && (
         <FueraDeLinea key={reloadKey} />
+      )}
+
+      {hasAccess("despacho-ml-carga") && activeModule === "despacho-ml-carga" && (
+        <DespachoMLCargar usuarioActual={usuarioActual} />
+      )}
+
+      {hasAccess("despacho-ml-expedicion") && activeModule === "despacho-ml-expedicion" && (
+        <DespachoMLExpedicion usuarioActual={usuarioActual} />
       )}
 
       {activeModule === "agentes" && tieneAlgunAgente(usuarioActual) && (

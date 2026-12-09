@@ -29,6 +29,7 @@ const legajo = require("./legajo");
 const { asegurarTablasProduccion, registrarRutasProduccion } = require("./produccionRutas");
 const { asegurarTablaReflectivas, registrarRutasReflectivas } = require("./reflectivasRutas");
 const { asegurarTablaFueraLinea, registrarRutasFueraLinea } = require("./fueraLinea");
+const { asegurarTablaDespachoML, registrarRutasDespachoML } = require("./despachoML");
 const { asegurarTablasIngenieria, registrarRutasIngenieria } = require("./ingenieriasRutas");
 const { asegurarTablaHojaRuta, registrarRutasHojaRuta } = require("./hojaRuta");
 const { asegurarTablasMapa, registrarRutasMapa } = require("./hojaRutaMapa");
@@ -268,6 +269,7 @@ const storageFotos = multer.diskStorage({
 const uploadFoto = multer({ storage: storageFotos });
 // Rutas de "Fuera de línea": acá, porque necesitan uploadFoto (ya definido) para subir las imágenes del cambio.
 registrarRutasFueraLinea(app, db, requirePermiso, { uploadFoto, baseUrl: () => process.env.BASE_URL || `http://localhost:${PORT}` });
+registrarRutasDespachoML(app, db, requirePermiso, { imagenesDir: IMAGENES_DIR });
 
 // ==========================================
 // 🔗 CONFIGURACIÓN DE URLS DE GOOGLE SHEETS
@@ -905,7 +907,7 @@ async function initDB() {
     }
 
     // Cada módulo crea sus tablas por separado: si uno falla, los demás igual quedan listos (antes un error cortaba todo lo que venía después).
-    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito };
+    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML };
     const fallaron = [];
     for (const [nombre, paso] of Object.entries(pasos)) {
       try {

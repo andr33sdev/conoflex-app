@@ -27,6 +27,8 @@ const MODULOS_SISTEMA = [
   { id: "costo-vendido", nombre: "Informe costo de lo vendido" },
   { id: "ventas-semielaborados", nombre: "Ventas de semielaborados" },
   { id: "fuera-de-linea", nombre: "Fuera de línea" },
+  { id: "despacho-ml-carga", nombre: "Despacho ML · Cargar (MercadoLibre)" },
+  { id: "despacho-ml-expedicion", nombre: "Despacho ML · Expedición" },
   { id: "connie", nombre: "Connie IA" },
   { id: "planificacion", nombre: "Planificación OT" },
   { id: "carga-produccion", nombre: "Carga Producción" },
