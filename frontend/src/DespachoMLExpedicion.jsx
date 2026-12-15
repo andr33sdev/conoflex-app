@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Package, Truck, FileText, MapPin, User, Building2, Hash, Check, Trash2, ImageOff } from "lucide-react";
 import { api } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
+import VisorPdf from "./VisorPdf";
 
 function Foto({ src, alt }) {
   const [err, setErr] = useState(false);
@@ -18,6 +19,7 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
   const [items, setItems] = useState(null);
   const [filtro, setFiltro] = useState("pendientes"); // pendientes | todos
   const [busy, setBusy] = useState({});
+  const [pdfVer, setPdfVer] = useState(null); // {id, titulo} del PDF abierto en el visor interno
 
   const cargar = async () => {
     try { setItems(await api("/api/despacho-ml")); } catch { setItems([]); }
@@ -36,13 +38,7 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
     if (!window.confirm("¿Borrar este pedido de la lista?")) return;
     try { await api(`/api/despacho-ml/${id}`, { method: "DELETE" }); await cargar(); } catch { /* noop */ }
   };
-  const abrirPdf = async (id) => {
-    try {
-      const r = await fetch(getApiUrl(`/api/despacho-ml/${id}/pdf`));
-      const b = await r.blob(); const u = URL.createObjectURL(b);
-      window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000);
-    } catch { /* noop */ }
-  };
+  const abrirPdf = (it) => setPdfVer({ id: it.id, titulo: it.producto || "PDF del pedido" });
 
   const lista = (items || []).filter((it) => filtro === "todos" || !it.despachado);
   const pend = (items || []).filter((it) => !it.despachado).length;
@@ -108,7 +104,7 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
 
                 {/* Acciones */}
                 <div className="flex items-center gap-2 px-4 py-3 border-t border-white/[0.06] bg-white/[0.02] flex-wrap">
-                  <button onClick={() => abrirPdf(it.id)} disabled={!it.tienePdf} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-zinc-300 hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/[0.06] cursor-pointer disabled:opacity-40 disabled:cursor-default"><FileText size={15} /> Abrir PDF</button>
+                  <button onClick={() => abrirPdf(it)} disabled={!it.tienePdf} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-zinc-300 hover:text-white px-3 py-1.5 rounded-lg hover:bg-white/[0.06] cursor-pointer disabled:opacity-40 disabled:cursor-default"><FileText size={15} /> Ver PDF</button>
                   <div className="flex-1" />
                   <button onClick={() => marcar(it.id, "preparado", !it.preparado)}
                     className={`inline-flex items-center gap-1.5 text-[13px] font-bold px-3.5 py-2 rounded-xl transition-colors cursor-pointer ${it.preparado ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-white/[0.06] text-zinc-200 hover:bg-white/[0.11] border border-white/[0.08]"}`}>
@@ -124,6 +120,14 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
             );
           })}
         </div>
+      )}
+
+      {pdfVer && (
+        <VisorPdf
+          src={`/api/despacho-ml/${pdfVer.id}/pdf`}
+          titulo={pdfVer.titulo}
+          onClose={() => setPdfVer(null)}
+        />
       )}
     </div>
   );
