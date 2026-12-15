@@ -407,7 +407,7 @@ export default function HojaRuta({ usuarioActual }) {
   const pill = (act) => `px-3 py-1.5 rounded-md text-xs font-semibold border ${act ? "border-orange-500 bg-orange-500/10 text-orange-300" : "border-zinc-800 text-zinc-400 hover:bg-zinc-800"}`;
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto text-zinc-200">
+    <div className="p-4 sm:p-6 max-w-[1500px] mx-auto text-zinc-200">
       <div className="flex items-start justify-between gap-3 flex-wrap mb-5">
         <div>
           <h2 className="text-xl font-black text-white flex items-center gap-2"><Truck size={20} className="text-orange-500" />Hoja de ruta</h2>
@@ -417,10 +417,10 @@ export default function HojaRuta({ usuarioActual }) {
       </div>
 
       <div className="flex items-center gap-2 flex-wrap mb-4">
-        <div className="flex rounded-md border border-zinc-800 overflow-hidden">
-          <button onClick={() => setVista("lista")} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold ${vista === "lista" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:bg-zinc-900"}`}><ListChecks size={14} />Lista</button>
-          <button onClick={() => setVista("calendario")} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold ${vista === "calendario" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:bg-zinc-900"}`}><CalendarDays size={14} />Calendario</button>
-          <button onClick={() => setVista("mapa")} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold ${vista === "mapa" ? "bg-zinc-800 text-white" : "text-zinc-400 hover:bg-zinc-900"}`}><MapaIcon size={14} />Mapa</button>
+        <div className="flex gap-1 rounded-xl border border-white/[0.08] bg-white/[0.04] p-1">
+          <button onClick={() => setVista("lista")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "lista" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}><ListChecks size={14} />Lista</button>
+          <button onClick={() => setVista("calendario")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "calendario" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}><CalendarDays size={14} />Calendario</button>
+          <button onClick={() => setVista("mapa")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "mapa" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}><MapaIcon size={14} />Mapa</button>
         </div>
         {vista === "lista" && (
           <>
@@ -457,11 +457,25 @@ export default function HojaRuta({ usuarioActual }) {
           </div>
         )
       ) : (
-        <div className="grid lg:grid-cols-[1.4fr_1fr] gap-5 items-start">
-          <Calendario mes={mes} despachos={despachos} diaSel={diaSel} onDia={setDiaSel} onMes={cambiarMes} />
-          <div>
-            <h3 className="text-sm font-bold text-white first-letter:uppercase mb-2 flex items-center gap-2">{tituloDia(diaSel)}{delDia.length > 0 && <BotonPdf fecha={diaSel} usuario={usuarioActual?.nombre} className="ml-auto" />}</h3>
-            {delDia.length === 0 ? <p className="text-sm text-zinc-500">Nada programado este día.</p> : <div className="flex flex-col gap-2.5">{delDia.map(tarjeta)}</div>}
+        <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-205px)]">
+          {/* Calendario en su panel */}
+          <div className="lg:self-start rounded-2xl border border-white/[0.08] bg-[#111114] p-4">
+            <Calendario mes={mes} despachos={despachos} diaSel={diaSel} onDia={setDiaSel} onMes={cambiarMes} />
+          </div>
+          {/* Lista del día: scroll propio, no scroll global */}
+          <div className="flex flex-col min-h-0 lg:h-full rounded-2xl border border-white/[0.08] bg-[#111114] overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.06] shrink-0">
+              <h3 className="flex-1 min-w-0 text-sm font-bold text-white first-letter:uppercase flex items-center gap-2">
+                {tituloDia(diaSel)}
+                {delDia.length > 0 && <span className="text-xs font-semibold text-zinc-500">{delDia.length} despacho{delDia.length > 1 ? "s" : ""}</span>}
+              </h3>
+              {delDia.length > 0 && <BotonPdf fecha={diaSel} usuario={usuarioActual?.nombre} />}
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 max-h-[60vh] lg:max-h-none">
+              {delDia.length === 0
+                ? <p className="text-sm text-zinc-500 text-center py-8">Nada programado este día.</p>
+                : <div className="flex flex-col gap-2.5">{delDia.map(tarjeta)}</div>}
+            </div>
           </div>
         </div>
       )}
