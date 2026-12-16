@@ -7,7 +7,7 @@ import { api } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 import VisorPdf from "./VisorPdf";
 
-const COLS = "grid-cols-[minmax(260px,2.2fr)_84px_minmax(170px,1.3fr)_minmax(140px,1fr)_minmax(340px,auto)]";
+const COLS = "grid-cols-[minmax(210px,1fr)_54px_minmax(124px,0.9fr)_minmax(104px,0.8fr)_124px_minmax(150px,auto)]";
 
 function Foto({ src, alt }) {
   const [err, setErr] = useState(false);
@@ -85,14 +85,15 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
       ) : (
         <div className="rounded-2xl border border-white/[0.08] bg-[#111114] overflow-hidden">
           <div className="overflow-x-auto">
-            <div className="min-w-[1000px]">
+            <div className="min-w-[820px]">
               {/* Cabecera de tabla */}
-              <div className={`grid ${COLS} items-center gap-4 px-4 py-2.5 bg-white/[0.03] border-b border-white/[0.08] text-[11px] font-bold uppercase tracking-wide text-zinc-500 sticky top-0 z-10`}>
+              <div className={`grid ${COLS} items-center gap-3 px-4 py-2.5 bg-white/[0.03] border-b border-white/[0.08] text-[11px] font-bold uppercase tracking-wide text-zinc-500 sticky top-0 z-10`}>
                 <div>Producto</div>
                 <div className="text-center">Cant.</div>
                 <div>Cliente</div>
                 <div>Destino</div>
-                <div className="text-right pr-1">Envío / Acciones</div>
+                <div>N° Envío</div>
+                <div className="text-right pr-1">Acciones</div>
               </div>
 
               {/* Filas */}
@@ -101,59 +102,68 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                   const acc = it.despachado ? "#6366f1" : it.preparado ? "#10b981" : "transparent";
                   return (
                     <div key={it.id} style={{ borderLeft: `3px solid ${acc}` }}
-                      className={`grid ${COLS} items-center gap-4 px-4 py-2.5 border-b border-white/[0.05] transition-colors hover:bg-white/[0.02] ${it.despachado ? "opacity-[0.55]" : ""}`}>
+                      className={`grid ${COLS} items-center gap-3 px-4 py-2.5 border-b border-white/[0.05] transition-colors hover:bg-white/[0.02] ${it.despachado ? "opacity-[0.55]" : ""}`}>
                       {/* Producto */}
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-12 h-12 rounded-lg overflow-hidden border border-white/[0.08] shrink-0"><Foto src={it.foto} alt={it.producto} /></div>
+                        <div className="w-11 h-11 rounded-lg overflow-hidden border border-white/[0.08] shrink-0"><Foto src={it.foto} alt={it.producto} /></div>
                         <div className="min-w-0">
-                          <div className="font-semibold text-white text-[13.5px] leading-tight line-clamp-2">{it.producto || "Producto sin nombre"}</div>
+                          <div className="font-semibold text-white text-[13px] leading-tight line-clamp-2">{it.producto || "Producto sin nombre"}</div>
                           <div className="flex items-center gap-2 mt-1">
                             {it.sku && <span className="font-mono text-[11px] font-bold text-zinc-300 bg-white/[0.06] border border-white/[0.06] px-1.5 py-0.5 rounded">{it.sku}</span>}
-                            {it.color && <span className="text-[11px] text-zinc-500">{it.color}</span>}
+                            {it.color && <span className="text-[11px] text-zinc-500 truncate">{it.color}</span>}
                           </div>
                         </div>
                       </div>
 
                       {/* Cantidad — grande y clara */}
                       <div className="text-center leading-none">
-                        <span className="text-[26px] font-extrabold text-white tabular-nums">{it.cantidad}</span>
-                        <span className="block text-[10px] uppercase tracking-wide text-zinc-500 mt-1">u.</span>
+                        <span className="text-[24px] font-extrabold text-white tabular-nums">{it.cantidad}</span>
+                        <span className="block text-[10px] uppercase tracking-wide text-zinc-500 mt-0.5">u.</span>
                       </div>
 
                       {/* Cliente + CUIT */}
                       <div className="min-w-0">
-                        <div className="text-[13px] text-zinc-200 truncate">{it.razon_social || it.comprador || "—"}</div>
-                        {it.cuit && <div className="text-[11px] text-zinc-500 font-mono mt-0.5">CUIT {it.cuit}</div>}
+                        <div className="text-[12.5px] text-zinc-200 truncate">{it.razon_social || it.comprador || "—"}</div>
+                        {it.cuit && <div className="text-[11px] text-zinc-500 font-mono mt-0.5 truncate">CUIT {it.cuit}</div>}
                       </div>
 
                       {/* Destino — pueblo, provincia */}
-                      <div className="flex items-center gap-1.5 text-[13px] text-zinc-300 min-w-0">
-                        <MapPin size={14} className="text-zinc-500 shrink-0" />
+                      <div className="flex items-center gap-1.5 text-[12.5px] text-zinc-300 min-w-0">
+                        <MapPin size={13} className="text-zinc-500 shrink-0" />
                         <span className="truncate">{it.destino || "—"}</span>
                       </div>
 
-                      {/* Envío + acciones */}
-                      <div className="flex items-center justify-end gap-2 flex-wrap">
-                        {it.envio_id && (
-                          <span className="inline-flex items-center gap-1.5 font-mono text-[14px] font-extrabold text-[#ff8a4d] bg-[#FF5A00]/[0.12] border border-[#FF5A00]/40 px-2.5 py-1.5 rounded-lg" title="N° de envío">
-                            <Tag size={13} className="shrink-0" />{it.envio_id}
+                      {/* N° de envío — bien visible */}
+                      <div className="min-w-0">
+                        {it.envio_id ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-[13px] font-extrabold text-[#ff8a4d] bg-[#FF5A00]/[0.12] border border-[#FF5A00]/40 px-2 py-1.5 rounded-lg max-w-full" title="N° de envío">
+                            <Tag size={12} className="shrink-0" /><span className="truncate">{it.envio_id}</span>
                           </span>
-                        )}
-                        <button onClick={() => abrirPdf(it)} disabled={!it.tienePdf} title="Ver PDF"
-                          className="w-9 h-9 grid place-items-center rounded-lg text-zinc-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] cursor-pointer disabled:opacity-30 disabled:cursor-default">
-                          <FileText size={16} />
-                        </button>
-                        <button onClick={() => marcar(it.id, "preparado", !it.preparado)}
-                          className={`inline-flex items-center gap-1.5 text-[12.5px] font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer ${it.preparado ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1] border border-white/[0.08]"}`}>
-                          {busy[`${it.id}-preparado`] ? <Loader2 size={14} className="animate-spin" /> : <Package size={14} />} {it.preparado ? "Preparado" : "Preparar"}
-                        </button>
-                        <button onClick={() => marcar(it.id, "despachado", !it.despachado)}
-                          className={`inline-flex items-center gap-1.5 text-[12.5px] font-bold px-3 py-2 rounded-lg transition-colors cursor-pointer ${it.despachado ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30" : "bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1] border border-white/[0.08]"}`}>
-                          {busy[`${it.id}-despachado`] ? <Loader2 size={14} className="animate-spin" /> : <Truck size={14} />} {it.despachado ? "Despachado" : "Despachar"}
-                        </button>
-                        <button onClick={() => borrar(it.id)} aria-label="Borrar" className="w-9 h-9 grid place-items-center rounded-lg text-zinc-600 hover:text-rose-400 hover:bg-white/[0.06] cursor-pointer">
-                          <Trash2 size={15} />
-                        </button>
+                        ) : <span className="text-zinc-600 text-xs">—</span>}
+                      </div>
+
+                      {/* Acciones */}
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="flex flex-col gap-1.5">
+                          <button onClick={() => marcar(it.id, "preparado", !it.preparado)}
+                            className={`inline-flex items-center justify-center gap-1.5 w-[116px] text-[12px] font-bold px-2 py-1.5 rounded-lg transition-colors cursor-pointer ${it.preparado ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1] border border-white/[0.08]"}`}>
+                            {busy[`${it.id}-preparado`] ? <Loader2 size={13} className="animate-spin" /> : <Package size={13} />} {it.preparado ? "Preparado" : "Preparar"}
+                          </button>
+                          <button onClick={() => marcar(it.id, "despachado", !it.despachado)}
+                            className={`inline-flex items-center justify-center gap-1.5 w-[116px] text-[12px] font-bold px-2 py-1.5 rounded-lg transition-colors cursor-pointer ${it.despachado ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30" : "bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1] border border-white/[0.08]"}`}>
+                            {busy[`${it.id}-despachado`] ? <Loader2 size={13} className="animate-spin" /> : <Truck size={13} />} {it.despachado ? "Despachado" : "Despachar"}
+                          </button>
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                          <button onClick={() => abrirPdf(it)} disabled={!it.tienePdf} title="Ver PDF"
+                            className="w-8 h-8 grid place-items-center rounded-lg text-zinc-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] cursor-pointer disabled:opacity-30 disabled:cursor-default">
+                            <FileText size={15} />
+                          </button>
+                          <button onClick={() => borrar(it.id)} aria-label="Borrar" title="Borrar"
+                            className="w-8 h-8 grid place-items-center rounded-lg text-zinc-600 hover:text-rose-400 bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] cursor-pointer">
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
