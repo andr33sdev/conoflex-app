@@ -1,13 +1,21 @@
 // Despacho ML · Expedición — tabla prolija para armar y despachar sin papel.
-// Cada fila: foto, producto + SKU, cantidad grande, cliente + CUIT, destino (pueblo, provincia),
-// N° de envío bien visible junto a las acciones, y marcar Preparado / Despachado.
+// Vista por estado (Por preparar / Por despachar / Despachados) y acciones en lote.
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Package, Truck, FileText, Trash2, ImageOff, Search, Tag } from "lucide-react";
+import { Loader2, Package, Truck, FileText, Trash2, ImageOff, Search, Tag, ListChecks, Check } from "lucide-react";
 import { api } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 import VisorPdf from "./VisorPdf";
 
 const COLS = "grid-cols-[minmax(250px,1.3fr)_56px_minmax(160px,1fr)_132px_minmax(150px,auto)]";
+
+// En qué columna de trabajo cae cada pedido.
+const estadoDe = (it) => (it.despachado ? "despachados" : it.preparado ? "despachar" : "preparar");
+
+const TABS = [
+  ["preparar", "Por preparar"],
+  ["despachar", "Por despachar"],
+  ["despachados", "Despachados"],
+];
 
 function Foto({ src, alt }) {
   const [err, setErr] = useState(false);
@@ -19,10 +27,12 @@ function Foto({ src, alt }) {
 
 export default function DespachoMLExpedicion({ usuarioActual }) {
   const [items, setItems] = useState(null);
-  const [filtro, setFiltro] = useState("pendientes"); // pendientes | todos
+  const [filtro, setFiltro] = useState("preparar"); // preparar | despachar | despachados
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState({});
   const [pdfVer, setPdfVer] = useState(null);
+  const [sel, setSel] = useState(null);       // null = sin selección; Set = modo selección
+  const [loteBusy, setLoteBusy] = useState(false);
 
   const cargar = async () => {
     try { setItems(await api("/api/despacho-ml")); } catch { setItems([]); }
@@ -43,25 +53,55 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
   };
   const abrirPdf = (it) => setPdfVer({ id: it.id, titulo: it.producto || "PDF del pedido" });
 
+  const cambiarFiltro = (k) => { setFiltro(k); setSel(null); };
+
   const term = q.trim().toLowerCase();
-  const lista = useMemo(() => (items || [])
-    .filter((it) => filtro === "todos" || !it.despachado)
+  const base = useMemo(() => items || [], [items]);
+  const cuenta = useMemo(() => {
+    const c = { preparar: 0, despachar: 0, despachados: 0 };
+    base.forEach((it) => { c[estadoDe(it)]++; });
+    return c;
+  }, [base]);
+  const lista = useMemo(() => base
+    .filter((it) => estadoDe(it) === filtro)
     .filter((it) => !term
       || (it.sku || "").toLowerCase().includes(term)
       || (it.envio_id || "").toLowerCase().includes(term)
       || (it.producto || "").toLowerCase().includes(term)),
-    [items, filtro, term]);
-  const pend = (items || []).filter((it) => !it.despachado).length;
+    [base, filtro, term]);
+
+  // Lote: en "preparar" se prepara, en "despachar" se despacha.
+  const campoLote = filtro === "preparar" ? "preparado" : "despachado";
+  const puedeLote = filtro === "preparar" || filtro === "despachar";
+  const seleccionando = sel !== null;
+
+  const toggleSel = (id) => setSel((s) => {
+    const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n;
+  });
+  const seleccionarTodo = () => setSel((s) => {
+    const todos = lista.map((it) => it.id);
+    return s && s.size === todos.length ? new Set() : new Set(todos);
+  });
+  const aplicarLote = async () => {
+    const ids = [...(sel || [])];
+    if (!ids.length) { setSel(null); return; }
+    setLoteBusy(true);
+    await Promise.all(ids.map((id) =>
+      api(`/api/despacho-ml/${id}/${campoLote}`, { method: "PATCH", body: { valor: true, autor: usuarioActual?.nombre } }).catch(() => {})));
+    setLoteBusy(false);
+    setSel(null);
+    await cargar();
+  };
 
   if (items === null) return <div className="grid place-items-center py-24 text-zinc-500"><Loader2 className="animate-spin" /></div>;
 
   return (
     <div className="max-w-[1400px] mx-auto px-4 py-6">
       {/* Encabezado */}
-      <div className="flex items-end justify-between flex-wrap gap-3 mb-5">
+      <div className="flex items-end justify-between flex-wrap gap-3 mb-4">
         <div>
           <h1 className="text-[32px] sm:text-5xl font-extrabold tracking-tight text-white">Despacho <span className="text-[#FF5A00]">ML</span></h1>
-          <p className="text-zinc-400 mt-1">{pend} pedido{pend === 1 ? "" : "s"} para armar y despachar.</p>
+          <p className="text-zinc-400 mt-1">{cuenta.preparar + cuenta.despachar} pedido{cuenta.preparar + cuenta.despachar === 1 ? "" : "s"} para armar y despachar.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="relative">
@@ -70,17 +110,50 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
               className="w-full sm:w-72 pl-9 pr-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#FF5A00]/50" />
           </div>
           <div className="flex p-1 rounded-xl bg-white/[0.05] border border-white/[0.08]">
-            {[["pendientes", "Por despachar"], ["todos", "Todos"]].map(([k, t]) => (
-              <button key={k} onClick={() => setFiltro(k)} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer ${filtro === k ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>{t}</button>
+            {TABS.map(([k, t]) => (
+              <button key={k} onClick={() => cambiarFiltro(k)} className={`px-3.5 py-2 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${filtro === k ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>
+                {t}<span className={`ml-1.5 tabular-nums ${filtro === k ? "text-black/55" : "text-zinc-500"}`}>{cuenta[k]}</span>
+              </button>
             ))}
           </div>
         </div>
       </div>
 
+      {/* Barra de acciones en lote */}
+      {puedeLote && lista.length > 0 && (
+        <div className="flex items-center justify-between gap-3 mb-3 min-h-[40px]">
+          {!seleccionando ? (
+            <button onClick={() => setSel(new Set())} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm font-bold text-zinc-200 hover:bg-white/[0.1] cursor-pointer">
+              <ListChecks size={16} /> {filtro === "preparar" ? "Preparar varios" : "Despachar varios"}
+            </button>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 text-sm">
+                <span className="font-bold text-white">{sel.size} seleccionado{sel.size === 1 ? "" : "s"}</span>
+                <button onClick={seleccionarTodo} className="text-[13px] text-[#ff8a4d] font-semibold hover:underline cursor-pointer">
+                  {sel.size === lista.length ? "Quitar todo" : "Seleccionar todo"}
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => setSel(null)} className="px-3.5 py-2 rounded-xl text-sm font-bold text-zinc-300 hover:text-white hover:bg-white/[0.06] cursor-pointer">Cancelar</button>
+                <button onClick={aplicarLote} disabled={sel.size === 0 || loteBusy}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default ${filtro === "preparar" ? "bg-emerald-500 text-black hover:bg-emerald-400" : "bg-indigo-500 text-white hover:bg-indigo-400"}`}>
+                  {loteBusy ? <Loader2 size={15} className="animate-spin" /> : (filtro === "preparar" ? <Package size={15} /> : <Truck size={15} />)}
+                  {filtro === "preparar" ? `Preparar ${sel.size}` : `Despachar ${sel.size}`}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {lista.length === 0 ? (
         <div className="py-20 text-center text-zinc-500">
           <Package size={34} className="mx-auto mb-3 opacity-40" />
-          {term ? "Ningún pedido coincide con la búsqueda." : filtro === "pendientes" ? "No hay pedidos pendientes. Todo despachado 🎉" : "Todavía no hay pedidos cargados."}
+          {term ? "Ningún pedido coincide con la búsqueda."
+            : filtro === "preparar" ? "No hay pedidos por preparar 🎉"
+            : filtro === "despachar" ? "No hay pedidos por despachar."
+            : "Todavía no hay pedidos despachados."}
         </div>
       ) : (
         <div className="rounded-2xl border border-white/[0.08] bg-[#111114] overflow-hidden">
@@ -96,20 +169,29 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
               </div>
 
               {/* Filas */}
-              <div className="max-h-[calc(100vh-250px)] min-h-[260px] overflow-y-auto">
+              <div className="max-h-[calc(100vh-290px)] min-h-[260px] overflow-y-auto">
                 {lista.map((it) => {
                   const acc = it.despachado ? "#6366f1" : it.preparado ? "#10b981" : "transparent";
+                  const marcado = seleccionando && sel.has(it.id);
                   return (
                     <div key={it.id} style={{ borderLeft: `3px solid ${acc}` }}
-                      className={`grid ${COLS} items-center gap-3 px-4 py-2.5 border-b border-white/[0.05] transition-colors hover:bg-white/[0.02] ${it.despachado ? "opacity-[0.55]" : ""}`}>
+                      onClick={seleccionando ? () => toggleSel(it.id) : undefined}
+                      className={`grid ${COLS} items-center gap-3 px-4 py-2.5 border-b border-white/[0.05] transition-colors ${seleccionando ? "cursor-pointer select-none" : ""} ${marcado ? "bg-[#FF5A00]/[0.08]" : "hover:bg-white/[0.02]"} ${it.despachado ? "opacity-[0.55]" : ""}`}>
                       {/* Producto */}
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-lg overflow-hidden border border-white/[0.08] shrink-0"><Foto src={it.foto} alt={it.producto} /></div>
+                        <div className="w-11 h-11 rounded-lg overflow-hidden border border-white/[0.08] shrink-0 relative">
+                          <Foto src={it.foto} alt={it.producto} />
+                          {seleccionando && (
+                            <div className={`absolute inset-0 grid place-items-center ${marcado ? "bg-[#FF5A00]/70" : "bg-black/45"}`}>
+                              {marcado ? <Check size={20} className="text-white" /> : <div className="w-5 h-5 rounded-md border-2 border-white/80" />}
+                            </div>
+                          )}
+                        </div>
                         <div className="min-w-0">
                           <div className="font-semibold text-white text-[13px] leading-tight line-clamp-2">{it.producto || "Producto sin nombre"}</div>
                           <div className="flex items-center gap-2 mt-1">
                             {it.sku && <span className="font-mono text-[11px] font-bold text-zinc-300 bg-white/[0.06] border border-white/[0.06] px-1.5 py-0.5 rounded">{it.sku}</span>}
-                            {it.color && <span className="text-[11px] text-zinc-500 truncate">{it.color}</span>}
+                            {it.fecha_venta && <span className="text-[11px] text-zinc-500 truncate">{it.fecha_venta}</span>}
                           </div>
                         </div>
                       </div>
@@ -134,8 +216,8 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                         ) : <span className="text-zinc-600 text-xs">—</span>}
                       </div>
 
-                      {/* Acciones */}
-                      <div className="flex items-center justify-end gap-2">
+                      {/* Acciones (se desactivan en modo selección) */}
+                      <div className={`flex items-center justify-end gap-2 ${seleccionando ? "pointer-events-none opacity-40" : ""}`}>
                         <div className="flex flex-col gap-1.5">
                           <button onClick={() => marcar(it.id, "preparado", !it.preparado)}
                             className={`inline-flex items-center justify-center gap-1.5 w-[116px] text-[12px] font-bold px-2 py-1.5 rounded-lg transition-colors cursor-pointer ${it.preparado ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-white/[0.05] text-zinc-300 hover:bg-white/[0.1] border border-white/[0.08]"}`}>
