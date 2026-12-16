@@ -72,6 +72,15 @@ async function parsearPdfML(buffer) {
   const neg = L.find((l) => /\|\s*Negocio\s*$/.test(l));
   const comprador = neg ? neg.replace(/\s*\|\s*CUIT.*$/, "").trim() : (recibe || null);
 
+  // Destino = pueblo y provincia, desde la línea "CP 5109 - Unquillo, Colón, Córdoba"
+  let destino = null;
+  const cp = T.match(/CP\s*\d+\s*-\s*([^\n]+)/i);
+  if (cp) {
+    const partes = cp[1].split(",").map((s) => s.trim()).filter(Boolean);
+    if (partes.length >= 2) destino = `${partes[0]}, ${partes[partes.length - 1]}`;
+    else if (partes.length === 1) destino = partes[0];
+  }
+
   const campos = {
     producto: producto || null,
     color: m(/Color:\s*([^\n|]+)/),
@@ -84,6 +93,8 @@ async function parsearPdfML(buffer) {
     cuit: m(/CUIT[:\s]+(\d{11})/),
     condicion: m(/\b(0[0-9]\s*-\s*[^\n]+?Inscripto|Consumidor Final|Responsable Monotributo|Monotributo|Exento)/i),
     venta: m(/#(\d{12,})/) || m(/#(\d{9,})\s*\|/),
+    envio_id: m(/#\d{12,}\s*\|\s*#(\d{6,})/) || m(/#(\d{9,13})\s*\|\s*\d+ \w+ \d{1,2}:\d{2}/),
+    destino,
     fecha_venta: m(/(\d+ \w+ \d{1,2}:\d{2})\s*hs/),
   };
 
@@ -138,6 +149,8 @@ async function asegurarTablaDespachoML(db) {
     cuit VARCHAR(20),
     condicion VARCHAR(120),
     venta VARCHAR(40),
+    envio_id VARCHAR(40),
+    destino VARCHAR(160),
     fecha_venta VARCHAR(60),
     pdf_archivo VARCHAR(200),
     foto_archivo VARCHAR(200),
@@ -151,6 +164,10 @@ async function asegurarTablaDespachoML(db) {
     autor VARCHAR(120),
     UNIQUE KEY uniq_venta (venta)
   )`);
+  // Columnas nuevas para instalaciones existentes (idempotente)
+  for (const col of ["ADD COLUMN envio_id VARCHAR(40)", "ADD COLUMN destino VARCHAR(160)"]) {
+    try { await db.query(`ALTER TABLE despacho_ml ${col}`); } catch { /* ya existe */ }
+  }
 }
 
 // ---------- Rutas ----------
@@ -162,7 +179,8 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
   const fila = (r) => ({
     id: r.id, producto: r.producto, color: r.color, sku: r.sku, cantidad: r.cantidad,
     comprador: r.comprador, recibe: r.recibe, envio: r.envio, razon_social: r.razon_social,
-    cuit: r.cuit, condicion: r.condicion, venta: r.venta, fecha_venta: r.fecha_venta,
+    cuit: r.cuit, condicion: r.condicion, venta: r.venta,
+    envio_id: r.envio_id, destino: r.destino, fecha_venta: r.fecha_venta,
     foto: r.foto_archivo ? `/imagenes/${r.foto_archivo}` : null,
     tienePdf: !!r.pdf_archivo,
     preparado: !!r.preparado, preparado_en: r.preparado_en, preparado_por: r.preparado_por,
@@ -200,9 +218,9 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
       if (parsed.fotoBuffer) { fotoNombre = `${base}.jpg`; fs.writeFileSync(path.join(IMAGENES_DIR, fotoNombre), parsed.fotoBuffer); }
 
       const [r] = await db.query(
-        `INSERT INTO despacho_ml (producto,color,sku,cantidad,comprador,recibe,envio,razon_social,cuit,condicion,venta,fecha_venta,pdf_archivo,foto_archivo,autor)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [c.producto, c.color, c.sku, c.cantidad, c.comprador, c.recibe, c.envio, c.razon_social, c.cuit, c.condicion, c.venta, c.fecha_venta, pdfNombre, fotoNombre, quien(req)]
+        `INSERT INTO despacho_ml (producto,color,sku,cantidad,comprador,recibe,envio,razon_social,cuit,condicion,venta,envio_id,destino,fecha_venta,pdf_archivo,foto_archivo,autor)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [c.producto, c.color, c.sku, c.cantidad, c.comprador, c.recibe, c.envio, c.razon_social, c.cuit, c.condicion, c.venta, c.envio_id, c.destino, c.fecha_venta, pdfNombre, fotoNombre, quien(req)]
       );
       res.json({ id: r.insertId, producto: c.producto, sku: c.sku, foto: fotoNombre ? `/imagenes/${fotoNombre}` : null });
     } catch (e) { console.error("despacho-ml POST", e); res.status(500).json({ error: "No se pudo cargar el PDF." }); }
