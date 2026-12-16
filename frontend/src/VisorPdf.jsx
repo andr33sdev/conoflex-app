@@ -12,6 +12,7 @@ export default function VisorPdf({ src, titulo, onClose }) {
   const [estado, setEstado] = useState("cargando"); // cargando | ok | error
   const [zoom, setZoom] = useState(1);
   const cont = useRef(null);
+  const body = useRef(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -19,13 +20,16 @@ export default function VisorPdf({ src, titulo, onClose }) {
     (async () => {
       try {
         const r = await fetch(getApiUrl(src));
-        if (!r.ok) throw new Error("no disponible");
+        if (!r.ok) throw new Error("HTTP " + r.status);
         const buf = await r.arrayBuffer();
         if (cancelado) return;
-        doc = await pdfjsLib.getDocument({ data: buf }).promise;
+        doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
         if (cancelado || !cont.current) return;
         cont.current.innerHTML = "";
-        const anchoBase = Math.min(cont.current.clientWidth, 900);
+        // Ancho de referencia tomado del cuerpo del modal (siempre visible),
+        // nunca del contenedor del PDF que arranca oculto (mediría 0).
+        const anchoBody = (body.current?.clientWidth || window.innerWidth || 800) - 48;
+        const anchoBase = Math.max(320, Math.min(anchoBody, 900));
         const nitidez = Math.min(window.devicePixelRatio || 1, 2);
         for (let n = 1; n <= doc.numPages; n++) {
           const pagina = await doc.getPage(n);
@@ -34,8 +38,8 @@ export default function VisorPdf({ src, titulo, onClose }) {
           const escala = (anchoBase / base.width) * nitidez;
           const vp = pagina.getViewport({ scale: escala });
           const canvas = document.createElement("canvas");
-          canvas.width = vp.width;
-          canvas.height = vp.height;
+          canvas.width = Math.max(1, Math.floor(vp.width));
+          canvas.height = Math.max(1, Math.floor(vp.height));
           canvas.className = "block w-full h-auto rounded-xl shadow-lg mx-auto mb-4 bg-white";
           cont.current.appendChild(canvas);
           await pagina.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
@@ -59,8 +63,8 @@ export default function VisorPdf({ src, titulo, onClose }) {
         <button onClick={onClose} aria-label="Cerrar" className="w-9 h-9 grid place-items-center rounded-lg text-zinc-200 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] cursor-pointer ml-1"><X size={18} /></button>
       </div>
 
-      {/* Cuerpo con scroll propio */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6" onClick={(e) => e.stopPropagation()}>
+      {/* Cuerpo con scroll propio (siempre visible: de acá se mide el ancho) */}
+      <div ref={body} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6" onClick={(e) => e.stopPropagation()}>
         {estado === "cargando" && (
           <div className="h-full grid place-items-center text-zinc-400"><Loader2 className="animate-spin" /></div>
         )}
