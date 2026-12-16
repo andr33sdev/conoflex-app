@@ -2,12 +2,12 @@
 // Cada fila: foto, producto + SKU, cantidad grande, cliente + CUIT, destino (pueblo, provincia),
 // N° de envío bien visible junto a las acciones, y marcar Preparado / Despachado.
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Package, Truck, FileText, MapPin, Trash2, ImageOff, Search, Tag } from "lucide-react";
+import { Loader2, Package, Truck, FileText, Trash2, ImageOff, Search, Tag } from "lucide-react";
 import { api } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 import VisorPdf from "./VisorPdf";
 
-const COLS = "grid-cols-[minmax(210px,1fr)_54px_minmax(124px,0.9fr)_minmax(104px,0.8fr)_124px_minmax(150px,auto)]";
+const COLS = "grid-cols-[minmax(250px,1.3fr)_56px_minmax(160px,1fr)_132px_minmax(150px,auto)]";
 
 function Foto({ src, alt }) {
   const [err, setErr] = useState(false);
@@ -91,7 +91,6 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                 <div>Producto</div>
                 <div className="text-center">Cant.</div>
                 <div>Cliente</div>
-                <div>Destino</div>
                 <div>N° Envío</div>
                 <div className="text-right pr-1">Acciones</div>
               </div>
@@ -115,22 +114,15 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                         </div>
                       </div>
 
-                      {/* Cantidad — grande y clara */}
-                      <div className="text-center leading-none">
-                        <span className="text-[24px] font-extrabold text-white tabular-nums">{it.cantidad}</span>
-                        <span className="block text-[10px] uppercase tracking-wide text-zinc-500 mt-0.5">u.</span>
+                      {/* Cantidad */}
+                      <div className="text-center">
+                        <span className="text-[15px] font-extrabold text-white tabular-nums">{it.cantidad}</span>
                       </div>
 
                       {/* Cliente + CUIT */}
                       <div className="min-w-0">
                         <div className="text-[12.5px] text-zinc-200 truncate">{it.razon_social || it.comprador || "—"}</div>
                         {it.cuit && <div className="text-[11px] text-zinc-500 font-mono mt-0.5 truncate">CUIT {it.cuit}</div>}
-                      </div>
-
-                      {/* Destino — pueblo, provincia */}
-                      <div className="flex items-center gap-1.5 text-[12.5px] text-zinc-300 min-w-0">
-                        <MapPin size={13} className="text-zinc-500 shrink-0" />
-                        <span className="truncate">{it.destino || "—"}</span>
                       </div>
 
                       {/* N° de envío — bien visible */}
