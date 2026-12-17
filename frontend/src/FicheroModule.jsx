@@ -27,6 +27,7 @@ import {
   Square,
   Sliders,
   Clock,
+  StickyNote,
 } from "lucide-react";
 
 import FichadasDelDia from "./asistencia/FichadasDelDia";
@@ -86,6 +87,9 @@ export default function FicheroModule() {
   const [feriadosGlobales, setFeriadosGlobales] = useState({});
   // Ajustes particulares { [nombre_fechaISO]: { horaInicio, horasNormales, todasExtra } }
   const [ajustesDias, setAjustesDias] = useState({});
+  // Justificaciones del operario del mes: { [fechaISO]: { texto, autor_nombre, creado_en } }
+  const [justificaciones, setJustificaciones] = useState({});
+  const [justifVersion, setJustifVersion] = useState(0);
 
   // Modal de configuración de día
   const [diaConfigurando, setDiaConfigurando] = useState(null);
@@ -256,6 +260,27 @@ export default function FicheroModule() {
     cargarEscalaUOYEP();
     cargarConfiguracionDias();
   }, [cargarFichadas, cargarEscalaUOYEP, cargarConfiguracionDias]);
+
+  // Justificaciones del operario del mes visible (de todos los autores), para marcarlas en el calendario.
+  useEffect(() => {
+    if (!operarioSeleccionado) return undefined;
+    let vivo = true;
+    const { anio, mes } = mesCalendario;
+    const mm = String(mes + 1).padStart(2, "0");
+    const finMes = new Date(anio, mes + 1, 0).getDate();
+    const desde = `${anio}-${mm}-01`;
+    const hasta = `${anio}-${mm}-${String(finMes).padStart(2, "0")}`;
+    fetch(getApiUrl(`/api/fichero/justificaciones?operario=${encodeURIComponent(operarioSeleccionado)}&desde=${desde}&hasta=${hasta}`))
+      .then((r) => (r.ok ? r.json() : []))
+      .then((lista) => {
+        if (!vivo) return;
+        const mapa = {};
+        for (const j of lista || []) if (!mapa[j.fecha]) mapa[j.fecha] = j;
+        setJustificaciones(mapa);
+      })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, [operarioSeleccionado, mesCalendario, justifVersion]);
 
   const formatearFechaHora = (fechaString) => {
     const d = new Date(fechaString);
@@ -1579,6 +1604,10 @@ export default function FicheroModule() {
 
                 const claveTilde = `${operarioSeleccionado}_${celda.fechaISO}`;
                 const estaTildado = !!diasTildadosExtras[claveTilde];
+                const justif = justificaciones[celda.fechaISO];
+                const tituloJustif = justif
+                  ? `Justificación de este día:\n"${justif.texto}"\n— por ${justif.autor_nombre || "—"}${justif.creado_en ? `, ${justif.creado_en}` : ""}`
+                  : "";
 
                 // CÁLCULO DE DÍA DE LA SEMANA (1 = Lunes ... 5 = Viernes)
                 const [anioC, mesC, diaC] = celda.fechaISO
@@ -1625,11 +1654,18 @@ export default function FicheroModule() {
                         >
                           {celda.numero}
                         </span>
-                        {esFeriado && (
-                          <span className="text-[7px] bg-purple-900/60 text-purple-300 border border-purple-700/50 px-1 py-0.2 rounded font-black uppercase">
-                            FERIADO
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1">
+                          {justif && (
+                            <span onClick={(e) => e.stopPropagation()} title={tituloJustif} className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-500/20 text-amber-300 border border-amber-600/40 cursor-help print:hidden">
+                              <StickyNote size={10} />
+                            </span>
+                          )}
+                          {esFeriado && (
+                            <span className="text-[7px] bg-purple-900/60 text-purple-300 border border-purple-700/50 px-1 py-0.2 rounded font-black uppercase">
+                              FERIADO
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -1675,6 +1711,11 @@ export default function FicheroModule() {
                             title="Día con ajuste particular de horario pactado"
                           >
                             AJUSTE
+                          </span>
+                        )}
+                        {justif && (
+                          <span onClick={(e) => e.stopPropagation()} title={tituloJustif} className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-500/20 text-amber-300 border border-amber-600/40 cursor-help print:hidden">
+                            <StickyNote size={10} />
                           </span>
                         )}
                       </div>
@@ -2163,7 +2204,7 @@ export default function FicheroModule() {
         </div>
       )}
 
-      {legajoAbierto && <Legajo operarioInicial={operarioSeleccionado} onCerrar={() => setLegajoAbierto(false)} />}
+      {legajoAbierto && <Legajo operarioInicial={operarioSeleccionado} onCerrar={() => { setLegajoAbierto(false); setJustifVersion((v) => v + 1); }} />}
 
       {/* MODAL: ASIGNACIÓN DE CATEGORÍAS */}
       {modalCategoriasAbierto && (

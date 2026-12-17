@@ -5376,20 +5376,26 @@ app.get("/api/fichero/detalle-extras-pdf", requirePermiso("control-asistencia"),
   }
 });
 
-// ---------- Legajo por operario (solo roles ADMIN y PRODUCCION): resumen por rango, producción y sanciones ----------
-// El rol se consulta en la base (no en el token), igual que requireAdmin.
-const ROLES_LEGAJO = ["ADMIN", "PRODUCCION"];
-async function requireLegajo(req, res, next) {
+// ---------- Legajo por operario: resumen por rango, producción y sanciones ----------
+// Lectura: ADMIN, PRODUCCION y RRHH. Escritura (cargar/anular/borrar): solo ADMIN y PRODUCCION.
+// RRHH ve todo pero no puede modificar. El rol se consulta en la base (no en el token).
+const ROLES_LEGAJO_LECTURA = ["ADMIN", "PRODUCCION", "RRHH"];
+const ROLES_LEGAJO_ESCRITURA = ["ADMIN", "PRODUCCION"];
+const requireLegajoRol = (rolesPermitidos, msg) => async (req, res, next) => {
   try {
     const [rows] = await db.query("SELECT rol FROM usuarios WHERE id = ?", [req.user?.id]);
     const rol = String(rows[0]?.rol || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    if (!ROLES_LEGAJO.includes(rol)) return res.status(403).json({ error: "El legajo solo lo pueden ver los roles Administrador y Producción." });
+    if (!rolesPermitidos.includes(rol)) return res.status(403).json({ error: msg });
     next();
   } catch (error) {
     console.error("Error verificando acceso al legajo:", error);
     res.status(500).json({ error: "No se pudo verificar el rol." });
   }
-}
+};
+// Lectura del legajo (incluye RRHH).
+const requireLegajoLectura = requireLegajoRol(ROLES_LEGAJO_LECTURA, "El legajo lo pueden ver los roles Administrador, Producción y RRHH.");
+// Escritura del legajo (RRHH queda afuera: solo mira).
+const requireLegajo = requireLegajoRol(ROLES_LEGAJO_ESCRITURA, "RRHH solo puede ver el legajo. Cargar o modificar lo hacen Administrador y Producción.");
 const subirLegajo = multer({ storage: multer.memoryStorage(), limits: { fileSize: legajo.MAX_ARCHIVO, files: 5 } });
 const conArchivos = (req, res, next) =>
   subirLegajo.array("archivos", 5)(req, res, (e) => {
@@ -5401,21 +5407,21 @@ const responderLegajo = (res, error) => {
   console.error("Error en el legajo:", error);
   return res.status(500).json({ error: "No se pudo completar la operación." });
 };
-app.get("/api/legajo/operarios", requireLegajo, async (req, res) => {
+app.get("/api/legajo/operarios", requireLegajoLectura, async (req, res) => {
   try {
     res.json(await legajo.listarLegajos(db));
   } catch (error) {
     responderLegajo(res, error);
   }
 });
-app.get("/api/legajo/resumen", requireLegajo, async (req, res) => {
+app.get("/api/legajo/resumen", requireLegajoLectura, async (req, res) => {
   try {
     res.json(await legajo.resumenLegajo(db, { operario: req.query.operario, desde: req.query.desde, hasta: req.query.hasta }));
   } catch (error) {
     responderLegajo(res, error);
   }
 });
-app.get("/api/legajo/sanciones", requireLegajo, async (req, res) => {
+app.get("/api/legajo/sanciones", requireLegajoLectura, async (req, res) => {
   try {
     res.json(await legajo.leerSanciones(db, String(req.query.operario || "").trim()));
   } catch (error) {
@@ -5445,7 +5451,7 @@ app.post("/api/legajo/sanciones/:id/anular", requireLegajo, async (req, res) => 
   }
 });
 // Notas personales sobre el operario: cada usuario ve, edita y borra solo las suyas.
-app.get("/api/legajo/notas", requireLegajo, async (req, res) => {
+app.get("/api/legajo/notas", requireLegajoLectura, async (req, res) => {
   try {
     res.json(await legajo.leerNotas(db, { operario: String(req.query.operario || "").trim(), autorId: req.user?.id }));
   } catch (error) {
@@ -5475,7 +5481,7 @@ app.delete("/api/legajo/notas/:id", requireLegajo, async (req, res) => {
     responderLegajo(res, error);
   }
 });
-app.get("/api/legajo/archivos/:id", requireLegajo, async (req, res) => {
+app.get("/api/legajo/archivos/:id", requireLegajoLectura, async (req, res) => {
   try {
     const a = await legajo.archivoPorId(db, Number(req.params.id));
     res.setHeader("Content-Type", a.tipo);
@@ -5495,6 +5501,21 @@ app.delete("/api/legajo/archivos/:id", requireLegajo, async (req, res) => {
 });
 
 // OBTENER FERIADOS Y AJUSTES DE DÍAS
+// Justificaciones de un operario (de todos los autores) para marcarlas en el calendario.
+app.get("/api/fichero/justificaciones", requirePermiso("control-asistencia"), async (req, res) => {
+  try {
+    const justs = await legajo.leerJustificaciones(db, {
+      operario: String(req.query.operario || "").trim(),
+      desde: req.query.desde ? String(req.query.desde) : undefined,
+      hasta: req.query.hasta ? String(req.query.hasta) : undefined,
+    });
+    res.json(justs);
+  } catch (error) {
+    console.error("Error leyendo justificaciones:", error);
+    res.status(500).json({ error: "No se pudieron leer las justificaciones." });
+  }
+});
+
 app.get("/api/fichero/configuracion-dias", async (req, res) => {
   try {
     const [feriados] = await db.query(

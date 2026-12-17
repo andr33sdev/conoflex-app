@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarCheck, Loader2, X } from "lucide-react";
+import { CalendarCheck, Eye, Loader2, X } from "lucide-react";
 import Sanciones from "./Sanciones";
 import Notas from "./Notas";
+import { legajoSoloLectura } from "../asistencia/esAdmin";
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
 const fmt = (n, d = 1) => Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: d });
@@ -73,15 +74,17 @@ function Dato({ titulo, valor, detalle, alerta }) {
   );
 }
 
-function Asistencia({ a, operario, onJustificado }) {
+function Asistencia({ a, operario, onJustificado, soloLectura }) {
   const [justif, setJustif] = useState(null); // { fecha } o null
   const abrir = (fecha) => setJustif({ fecha: fecha || iso(new Date()) });
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-end">
-        <button onClick={() => abrir()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-800/60 text-amber-200 text-[11px] font-bold hover:bg-amber-950/30 cursor-pointer"><CalendarCheck size={13} /> Justificar un día</button>
-      </div>
-      {justif && <JustificarDia key={justif.fecha} operario={operario} fecha={justif.fecha} onCerrar={() => setJustif(null)} onGuardado={(f) => { setJustif(null); onJustificado?.(f); }} />}
+      {!soloLectura && (
+        <div className="flex items-center justify-end">
+          <button onClick={() => abrir()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-800/60 text-amber-200 text-[11px] font-bold hover:bg-amber-950/30 cursor-pointer"><CalendarCheck size={13} /> Justificar un día</button>
+        </div>
+      )}
+      {justif && !soloLectura && <JustificarDia key={justif.fecha} operario={operario} fecha={justif.fecha} onCerrar={() => setJustif(null)} onGuardado={(f) => { setJustif(null); onJustificado?.(f); }} />}
       {!a.con_datos ? (
         <p className="text-sm text-zinc-500 text-center py-10">{a.mensaje || "No hay fichadas en este rango."}</p>
       ) : (
@@ -118,7 +121,7 @@ function Asistencia({ a, operario, onJustificado }) {
                   <td className={`px-2 font-mono ${d.sin_salida ? "text-amber-300" : "text-zinc-300"}`}>{d.egreso || "sin salida"}</td>
                   <td className="px-2 text-right tabular-nums text-zinc-300">{d.sin_salida ? "—" : fmt(d.horas_normales)}</td>
                   <td className="px-3 text-right tabular-nums text-zinc-300">{d.sin_salida ? "—" : fmt(d.horas_extra)}</td>
-                  <td className="px-2 text-right"><button onClick={() => abrir(d.fecha)} title="Justificar este día" aria-label="Justificar este día" className="text-zinc-600 hover:text-amber-300 cursor-pointer align-middle"><CalendarCheck size={14} /></button></td>
+                  <td className="px-2 text-right">{!soloLectura && <button onClick={() => abrir(d.fecha)} title="Justificar este día" aria-label="Justificar este día" className="text-zinc-600 hover:text-amber-300 cursor-pointer align-middle"><CalendarCheck size={14} /></button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -232,6 +235,7 @@ export default function Legajo({ operarioInicial, onCerrar }) {
     setFechas({ desde: iso(d), hasta: iso(h) });
   };
   const alCambiar = useCallback(() => setVersion((v) => v + 1), []);
+  const soloLectura = useMemo(() => legajoSoloLectura(), []);
   const sanciones = datos?.sanciones;
   const tabs = useMemo(() => [["asistencia", "Asistencia"], ["produccion", "Producción"], ["notas", `Mis notas${cantNotas ? ` (${cantNotas})` : ""}`], ["sanciones", `Amonestaciones${sanciones?.vigentes ? ` (${sanciones.vigentes})` : ""}`]], [sanciones, cantNotas]);
   const cargando = operario && !datos && !error;
@@ -241,6 +245,7 @@ export default function Legajo({ operarioInicial, onCerrar }) {
       <div className="bg-[#0D0D0D] border border-zinc-800 rounded-xl w-full max-w-3xl h-[92vh] shadow-2xl flex flex-col overflow-hidden text-zinc-200">
         <div className="flex items-center gap-3 px-5 py-4 border-b border-zinc-800 bg-[#121212]">
           <h3 className="text-xs font-black tracking-widest uppercase text-white shrink-0">Legajo</h3>
+          {soloLectura && <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-sky-300 bg-sky-950/40 border border-sky-800/60 px-2 py-1 rounded shrink-0"><Eye size={11} /> Solo lectura</span>}
           <select value={operario} onChange={(e) => { setOperario(e.target.value); setDatos(null); setCantNotas(null); }} className="flex-1 min-w-0 bg-[#18181b] border border-zinc-700 text-white font-bold text-xs p-2 rounded focus:border-[#FF5A00] outline-none">
             {lista.map((o) => <option key={o.nombre} value={o.nombre}>{o.nombre}{o.sanciones ? ` · ${o.sanciones} sanc.` : ""}</option>)}
           </select>
@@ -267,10 +272,10 @@ export default function Legajo({ operarioInicial, onCerrar }) {
         <div className="flex-1 overflow-y-auto p-5">
           {cargando && tab !== "notas" && <div className="grid place-items-center py-16 text-zinc-500"><Loader2 className="animate-spin" size={22} /></div>}
           {error && <p className="text-sm text-rose-300">{error}</p>}
-          {datos && tab === "asistencia" && <Asistencia a={datos.asistencia} operario={operario} onJustificado={() => setCantNotas((n) => (n || 0) + 1)} />}
+          {datos && tab === "asistencia" && <Asistencia a={datos.asistencia} operario={operario} onJustificado={() => setCantNotas((n) => (n || 0) + 1)} soloLectura={soloLectura} />}
           {datos && tab === "produccion" && <Produccion p={datos.produccion} />}
-          {operario && tab === "notas" && <Notas key={operario} operario={operario} alContar={setCantNotas} />}
-          {datos && tab === "sanciones" && <Sanciones operario={datos.operario} datos={datos.sanciones} alCambiar={alCambiar} />}
+          {operario && tab === "notas" && <Notas key={operario} operario={operario} alContar={setCantNotas} soloLectura={soloLectura} />}
+          {datos && tab === "sanciones" && <Sanciones operario={datos.operario} datos={datos.sanciones} alCambiar={alCambiar} soloLectura={soloLectura} />}
         </div>
       </div>
     </div>
