@@ -11,6 +11,7 @@ import {
   ClipboardList,
   ShieldCheck,
   Truck,
+  ArrowRightLeft,
   Building2,
   ListChecks,
   Fingerprint,
@@ -113,6 +114,15 @@ export const ALL_MENU_ITEMS = [
     icon: Layers,
     desc: "Stock y planificación de semielaborados",
     kw: "stock",
+  },
+  {
+    id: "movimientos-planta",
+    corto: "Movim.",
+    grupo: "produccion",
+    label: "Movimientos entre plantas",
+    icon: ArrowRightLeft,
+    desc: "Mover semielaborados entre depósitos con QR y código",
+    kw: "stock transferencia traslado deposito planta qr remito semielaborado",
   },
   {
     id: "reflectivas",

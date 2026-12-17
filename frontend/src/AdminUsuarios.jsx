@@ -18,6 +18,7 @@ const MODULOS_SISTEMA = [
   { id: "materias-primas", nombre: "Materias Primas" },
   { id: "proveedores", nombre: "Proveedores" },
   { id: "semielaborados", nombre: "Semielaborados" },
+  { id: "movimientos-planta", nombre: "Movimientos entre plantas" },
   { id: "reflectivas", nombre: "Reflectivas & Pegado" },
   { id: "ingenieria", nombre: "Ingeniería & BOM" },
   { id: "desarrollo", nombre: "Desarrollo de productos" },

@@ -44,6 +44,7 @@ const { asegurarColumnasGestion, registrarRutasGestion } = require("./comprasGes
 const { asegurarSemis, registrarRutasSemis } = require("./semisGestion");
 const { calcularSemis, prepararFilas, semisPdf, semisExcel } = require("./semisExport");
 const { asegurarMovimientos, registrarRutasMovimientos, sincronizarHojas, iniciarEspejo33, estadoEspejo33, descontarDeposito } = require("./semiMovimientos");
+const { asegurarRemitos, registrarRutasRemitos } = require("./semiRemitos");
 const solInternas = require("./solicitudesInternas");
 const { asegurarConfigApp, leerBool: leerConfigBool, guardarConfig, DEFAULTS: CONFIG_DEFAULTS } = require("./configApp");
 const { iniciarAlertaStockMinimo, revisarStockMinimoSemis } = require("./alertasStock");
@@ -907,7 +908,7 @@ async function initDB() {
     }
 
     // Cada módulo crea sus tablas por separado: si uno falla, los demás igual quedan listos (antes un error cortaba todo lo que venía después).
-    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML };
+    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML };
     const fallaron = [];
     for (const [nombre, paso] of Object.entries(pasos)) {
       try {
@@ -5863,6 +5864,7 @@ const crearBorradorNuevo = async ({ para, asunto, html }) => {
 registrarRutasClientesNuevos(app, { db, requirePermiso, nombreDeUsuario, ai, modelo: modeloClientesNuevos, crearNotificacion, crearBorrador: crearBorradorNuevo });
 registrarRutasSemis(app, { db, nombreDeUsuario });
 registrarRutasMovimientos(app, db, { nombreDeUsuario });
+registrarRutasRemitos(app, db, requirePermiso, { nombreDeUsuario });
 
 // CREAR NUEVA SOLICITUD
 app.post("/api/compras/solicitudes", async (req, res) => {
