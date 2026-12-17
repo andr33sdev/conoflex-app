@@ -2,7 +2,7 @@
 // Armás el movimiento en el origen (varios productos) -> sale del origen y queda EN TRÁNSITO,
 // con un código de 6 dígitos y un QR. En el destino se escanea el QR o se tipea el código y se recibe.
 import { useEffect, useMemo, useRef, useState } from "react";
-import QRCode from "react-qr-code";
+import { QRCode } from "react-qr-code";
 import { Html5Qrcode } from "html5-qrcode";
 import { Loader2, Trash2, X, Printer, QrCode, ScanLine, ArrowRight, PackageCheck, Search, Ban } from "lucide-react";
 import { api } from "./produccion/util";
