@@ -46,6 +46,7 @@ import {
   valorHoraOrdinaria,
 } from "./liquidacionTurno";
 import Legajo from "./legajo/Legajo";
+import LiquidacionChat from "./asistencia/LiquidacionChat";
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
 const getApiUrl = (path) =>
   `${API_BASE_URL}${path.startsWith("/") ? path : "/" + path}`;
@@ -2235,6 +2236,9 @@ export default function FicheroModule() {
       )}
 
       {legajoAbierto && <Legajo operarioInicial={operarioSeleccionado} onCerrar={() => { setLegajoAbierto(false); setJustifVersion((v) => v + 1); }} />}
+
+      {/* Chat flotante: dudas sobre la liquidación del operario seleccionado (misma IA y reglas que el PDF). */}
+      <LiquidacionChat operario={operarioSeleccionado} mes={`${mesCalendario.anio}-${String(mesCalendario.mes + 1).padStart(2, "0")}`} />
 
       {/* MODAL: ASIGNACIÓN DE CATEGORÍAS */}
       {modalCategoriasAbierto && (

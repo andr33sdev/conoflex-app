@@ -1045,6 +1045,37 @@ function registrarRutasAgentes(app, { db, pool, ai, mails = null, seguimiento = 
     }
   });
 
+  // Chat de liquidación por operario, desde el calendario de Control Asistencia.
+  // Usa a Lía (misma IA y herramientas de liquidación) pero enfocada en explicar la liquidación
+  // de UN operario. Lo pueden usar quienes ven el calendario (permiso control-asistencia).
+  app.post("/api/fichero/liquidacion-chat", async (req, res) => {
+    try {
+      const usuario = await quien(req);
+      if (!(await tienePermiso(usuario, "control-asistencia"))) return res.status(403).json({ error: "No tenés habilitado el control de asistencia." });
+      const cerebro = chats.rrhh;
+      if (!cerebro) return res.status(400).json({ error: "La IA de liquidación no está disponible en este momento." });
+      const operario = String(req.body?.operario || "").trim().slice(0, 80);
+      const mensaje = String(req.body?.mensaje || "").trim().slice(0, 2000);
+      if (!operario) return res.status(400).json({ error: "Elegí un operario." });
+      if (!mensaje) return res.status(400).json({ error: "Escribí tu pregunta." });
+      const u = controlarUso(usuario.id);
+      if (!u.ok) return res.status(429).json({ error: u.error });
+      try {
+        const mes = String(req.body?.mes || "").trim();
+        const contexto = `La persona está mirando el calendario de asistencia del operario "${operario}"${mes ? ` del mes ${mes}` : ""} y tiene una duda sobre SU liquidación. Respondé SOLO sobre "${operario}": explicá por qué dio ese monto o por qué se liquidó así, usando sus fichadas y las reglas. Si te faltan números, liquidá a "${operario}" en el período que corresponda antes de responder. Pregunta: ${mensaje}`;
+        const r = await cerebro.responder({ mensaje: contexto, historial: req.body?.historial, destinos: [], usuario: { id: usuario.id, nombre: usuario.nombre, rol: usuario.rol } });
+        await registrarActividad(db, "rrhh", "CHAT", `Consulta de liquidación de ${operario}`, `${usuario.nombre}: ${mensaje.slice(0, 200)}`, usuario.nombre).catch(() => {});
+        res.json({ success: true, respuesta: r.respuesta, ms: r.ms });
+      } finally {
+        u.liberar();
+      }
+    } catch (error) {
+      console.error("[liquidacion-chat] Error:", error);
+      const saturado = error && (error.status === 503 || error.status === 429);
+      res.status(saturado ? 503 : 500).json({ error: saturado ? "El servicio de IA está saturado. Probá de nuevo en unos segundos." : "No se pudo procesar la consulta." });
+    }
+  });
+
   // Ficha por operario (Lía): lista de personas y su historial de un año.
   const soloRRHH = (req, res, next) => (req.agente.id === "rrhh" ? next() : res.status(400).json({ error: "Este agente no tiene fichas de personal." }));
   app.get("/api/agentes/:id/personal", delAgente, soloRRHH, async (req, res) => {
