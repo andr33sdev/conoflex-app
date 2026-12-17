@@ -7,6 +7,7 @@ const Inventory = lazy(() => import("./Inventory"));
 const Proveedores = lazy(() => import("./Proveedores"));
 const ClientesNuevos = lazy(() => import("./ClientesNuevos"));
 const Semielaborados = lazy(() => import("./Semielaborados"));
+const MovimientosPlanta = lazy(() => import("./MovimientosPlanta"));
 const Reflectivas = lazy(() => import("./Reflectivas"));
 const Metricas = lazy(() => import("./Metricas"));
 const VentasSemielaborados = lazy(() => import("./VentasSemielaborados"));
@@ -49,6 +50,7 @@ const PRECARGA = {
   "materias-primas": () => import("./Inventory"),
   proveedores: () => import("./Proveedores"),
   semielaborados: () => import("./Semielaborados"),
+  "movimientos-planta": () => import("./MovimientosPlanta"),
   reflectivas: () => import("./Reflectivas"),
   metricas: () => import("./Metricas"),
   "ventas-semielaborados": () => import("./VentasSemielaborados"),
@@ -259,6 +261,7 @@ function AppInterna() {
       {hasAccess("clientes-nuevos") &&
         activeModule === "clientes-nuevos" && <ClientesNuevos />}
 
+      {hasAccess("movimientos-planta") && activeModule === "movimientos-planta" && <MovimientosPlanta />}
       {hasAccess("semielaborados") && activeModule === "semielaborados" && (
         <Semielaborados
           key={`se-${reloadKey}`}
