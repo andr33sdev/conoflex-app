@@ -79,7 +79,56 @@ function detalleExtrasPdf(liq, { generado = new Date(), usuario = "" } = {}) {
   pdf.texto(A4.w - M - 12, y + 44, `${HS(totalHs)} extra en total`, { size: 9, color: "#555555", alinear: "der" });
   y += 78;
 
+  // ---- Horas normales del período (diurnas y nocturnas, con cantidad, valor unitario e importe) ----
+  const pc = liq.por_categoria || {};
+  const nd = pc.normal_diurna || { horas: 0, importe: 0 };
+  const nn = pc.normal_nocturna || { horas: 0, importe: 0 };
+  const totalNormHs = (nd.horas || 0) + (nn.horas || 0);
+  const totalNormImp = liq.resumen?.valor_normales ?? liq.importe_normales ?? ((nd.importe || 0) + (nn.importe || 0));
+  const mensual = liq.pago?.tipo === "mensual";
+  if (totalNormHs > 0) {
+    asegurar(90);
+    const cConc = M + 10;
+    const cHsN = A4.w - M - 320;
+    const cVuN = A4.w - M - 150;
+    const cImpN = A4.w - M - 10;
+    // Encabezado de la sección
+    pdf.rect(M, y, A4.w - 2 * M, 22, "#14141a");
+    pdf.texto(M + 10, y + 15, "Horas normales del período", { size: 10, negrita: true, color: "#ffffff" });
+    pdf.texto(A4.w - M - 10, y + 15, `${HS(totalNormHs)} · ${ARS(totalNormImp)}`, { size: 9.5, negrita: true, color: "#8fd19e", alinear: "der" });
+    y += 22;
+    // Cabecera de columnas
+    pdf.rect(M, y, A4.w - 2 * M, 16, "#ececf1");
+    pdf.texto(cConc, y + 11, "Concepto", { size: 8, negrita: true, color: GRIS });
+    pdf.texto(cHsN, y + 11, "Horas", { size: 8, negrita: true, color: GRIS, alinear: "der" });
+    pdf.texto(cVuN, y + 11, "Valor unit.", { size: 8, negrita: true, color: GRIS, alinear: "der" });
+    pdf.texto(cImpN, y + 11, "Importe", { size: 8, negrita: true, color: GRIS, alinear: "der" });
+    y += 16;
+    const filaNorm = (label, h, imp) => {
+      if (!(h > 0)) return;
+      const vu = h > 0 ? imp / h : 0;
+      pdf.texto(cConc, y + 12, label, { size: 9.5, color: TINTA });
+      pdf.texto(cHsN, y + 12, HS(h), { size: 9.5, color: TINTA, alinear: "der" });
+      pdf.texto(cVuN, y + 12, ARS(vu), { size: 9.5, color: GRIS, alinear: "der" });
+      pdf.texto(cImpN, y + 12, ARS(imp), { size: 9.5, color: TINTA, alinear: "der" });
+      y += 18;
+      pdf.linea(M, y - 2, A4.w - M, y - 2, "#f0f0f3", 0.4);
+    };
+    filaNorm("Normales diurnas", nd.horas || 0, nd.importe || 0);
+    filaNorm("Normales nocturnas", nn.horas || 0, nn.importe || 0);
+    if (mensual) {
+      pdf.texto(cConc, y + 11, "Las horas normales ya están incluidas en el sueldo mensual; se muestra solo el recargo nocturno.", { size: 8, color: GRIS });
+      y += 14;
+    }
+    y += 10;
+  }
+
   const dias = (Array.isArray(liq.dias) ? liq.dias : []).filter((d) => d.sin_salida || (d.horas_extra || 0) > 0);
+  if (dias.length) {
+    asegurar(24);
+    pdf.texto(M, y + 4, "DETALLE DE HORAS EXTRA", { size: 9, negrita: true, color: GRIS });
+    y += 14;
+  }
   if (!dias.length) {
     pdf.texto(M, y + 10, "No hay horas extra en el período.", { size: 11, color: GRIS });
     pie();

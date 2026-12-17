@@ -5363,7 +5363,7 @@ app.get("/api/fichero/detalle-extras-pdf", requirePermiso("control-asistencia"),
     const mes = req.query.mes ? String(req.query.mes) : undefined;
     const quincena = req.query.quincena ? Number(req.query.quincena) : undefined;
     const fechas = req.query.fechas ? String(req.query.fechas).split(",").map((f) => f.trim()).filter(Boolean) : undefined;
-    const liq = await liquidarDesdeBD(db, { operario, mes, quincena, fechas, detalle: "completo", solo_extras: true });
+    const liq = await liquidarDesdeBD(db, { operario, mes, quincena, fechas, detalle: "completo" });
     if (liq.error) return res.status(400).json({ error: liq.error });
     const { nombre, datos } = detalleExtrasPdf(liq, { usuario: req.user?.nombre || req.user?.usuario || "" });
     res.setHeader("Content-Type", "application/pdf");
