@@ -794,6 +794,9 @@ export default function FicheroModule() {
     let pesosExtras50 = 0;
     let pesosExtras100 = 0;
     let cantidadDiasTildados = 0;
+    // Horas por categoría SOLO de los días seleccionados (tildados), para el desglose de arriba.
+    let hNormDia = 0, hNormNoc = 0, hE50Dia = 0, hE50Noc = 0, hE100Dia = 0, hE100Noc = 0;
+    let diasSeleccionados = 0;
 
     const codigoCat = asignaciones[operarioSeleccionado];
     const catObj = categoriasUOYEP.find((c) => c.codigo === codigoCat);
@@ -820,9 +823,29 @@ export default function FicheroModule() {
             vNormal * (e50d * FACTORES.extra50_diurna + e50n * FACTORES.extra50_nocturna);
           pesosExtras100 +=
             vNormal * (e100d * FACTORES.extra100_diurna + e100n * FACTORES.extra100_nocturna);
+          // Desglose completo del día seleccionado (normales + extras).
+          diasSeleccionados += 1;
+          hNormNoc += d.horasNormalesNocturnas || 0;
+          hNormDia += (d.horasNormales || 0) - (d.horasNormalesNocturnas || 0);
+          hE50Dia += e50d; hE50Noc += e50n;
+          hE100Dia += e100d; hE100Noc += e100n;
         }
       }
     });
+
+    // Seis renglones: cantidad, valor unitario (hora ordinaria × factor) y total.
+    const vu = (f) => vNormal * f;
+    const fila = (label, turno, hs, factor) => ({ label, turno, hs, vu: vu(factor), total: vu(factor) * hs });
+    const desglose = [
+      fila("Normales diurnas", "dia", hNormDia, FACTORES.normal_diurna),
+      fila("Normales nocturnas", "noche", hNormNoc, FACTORES.normal_nocturna),
+      fila("Diurnas al 50%", "dia", hE50Dia, FACTORES.extra50_diurna),
+      fila("Nocturnas al 50%", "noche", hE50Noc, FACTORES.extra50_nocturna),
+      fila("Diurnas al 100%", "dia", hE100Dia, FACTORES.extra100_diurna),
+      fila("Nocturnas al 100%", "noche", hE100Noc, FACTORES.extra100_nocturna),
+    ];
+    const totalHsSeleccion = hNormDia + hNormNoc + hE50Dia + hE50Noc + hE100Dia + hE100Noc;
+    const totalPesosSeleccion = desglose.reduce((a, r) => a + r.total, 0);
 
     return {
       normales,
@@ -838,6 +861,10 @@ export default function FicheroModule() {
       mensual,
       valorEscala,
       totalPesosMes: pesosExtras50 + pesosExtras100,
+      desglose,
+      diasSeleccionados,
+      totalHsSeleccion,
+      totalPesosSeleccion,
     };
   }, [
     celdasMes,
@@ -1353,77 +1380,53 @@ export default function FicheroModule() {
                 </div>
               </div>
 
-              {/* CARD DE RESUMEN */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#121212] print:bg-gray-100 p-2.5 rounded-lg border border-zinc-800 print:border-gray-300 text-[10px]">
-                <div className="flex flex-col">
-                  <span className="text-zinc-500 uppercase tracking-widest font-bold">
-                    Hs Normales
-                  </span>
-                  <span className="text-white print:text-black font-black text-xs font-mono">
-                    {totalesMesOperario.normales.toFixed(1)} hs
-                  </span>
-                  <span className="text-zinc-500 font-mono text-[9px]">
-                    $
-                    {totalesMesOperario.vNormal.toLocaleString("es-AR", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                    /h
-                    {totalesMesOperario.mensual &&
-                      ` (mensual $${totalesMesOperario.valorEscala.toLocaleString("es-AR")} ÷ ${HORAS_MENSUALES})`}
-                    {totalesMesOperario.normalesNocturnas > 0 &&
-                      ` · ${totalesMesOperario.normalesNocturnas.toFixed(1)} noct.`}
-                  </span>
-                </div>
-
-                <div className="flex flex-col">
-                  <span className="text-amber-400 uppercase tracking-widest font-bold flex items-center gap-1">
-                    <Sun size={11} /> Extras al 50% (Tildadas)
-                  </span>
-                  <span className="text-amber-300 print:text-amber-700 font-black text-xs font-mono">
-                    {totalesMesOperario.extras50 % 1 === 0 ? totalesMesOperario.extras50 : totalesMesOperario.extras50.toFixed(1)} hs
-                  </span>
-                  <span className="text-zinc-500 font-mono text-[9px]">
-                    ${totalesMesOperario.pesosExtras50.toLocaleString("es-AR", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })} · diurna x1,5 · noct. x1,70
-                  </span>
-                </div>
-
-                <div className="flex flex-col">
-                  <span className="text-cyan-400 uppercase tracking-widest font-bold flex items-center gap-1">
-                    <Moon size={11} /> Extras al 100% (Tildadas)
-                  </span>
-                  <span className="text-cyan-300 print:text-cyan-700 font-black text-xs font-mono">
-                    {totalesMesOperario.extras100 % 1 === 0 ? totalesMesOperario.extras100 : totalesMesOperario.extras100.toFixed(1)} hs
-                  </span>
-                  <span className="text-zinc-500 font-mono text-[9px]">
-                    ${totalesMesOperario.pesosExtras100.toLocaleString("es-AR", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })} · diurna x2 · noct. x2,27
-                  </span>
-                </div>
-
-                <div className="flex flex-col border-l border-zinc-800 print:border-gray-300 pl-3">
-                  <span className="text-[#FF5A00] uppercase tracking-widest font-bold">
-                    Total Extras Estimado
-                  </span>
-                  <span className="text-emerald-400 print:text-emerald-700 font-black text-sm font-mono leading-tight">
-                    $
-                    {totalesMesOperario.totalPesosMes.toLocaleString("es-AR", {
-                      minimumFractionDigits: 2,
-                    })}
-                  </span>
-                  <span className="text-zinc-500 text-[9px]">
-                    Solo Horas Extras (
-                    {totalesMesOperario.totalExtras % 1 === 0
-                      ? totalesMesOperario.totalExtras
-                      : totalesMesOperario.totalExtras.toFixed(1)}{" "}
-                    hs)
-                  </span>
-                </div>
+              {/* DESGLOSE DEL PERÍODO SELECCIONADO (días tildados) */}
+              <div className="bg-[#121212] print:bg-gray-100 p-2.5 rounded-lg border border-zinc-800 print:border-gray-300">
+                {(() => {
+                  const ARS = (n) => "$" + Number(n || 0).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                  const HS = (n) => (Number(n || 0) % 1 === 0 ? String(Number(n || 0)) : Number(n || 0).toFixed(2)) + " hs";
+                  const tono = (label) => label.includes("100%") ? "text-purple-300 print:text-purple-700"
+                    : label.includes("50%") ? "text-amber-300 print:text-amber-700"
+                    : "text-zinc-200 print:text-black";
+                  return (
+                    <div className="text-[10px]">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-zinc-400 print:text-black uppercase tracking-widest font-bold">Desglose del período seleccionado</span>
+                        <span className="text-zinc-500 text-[9px]">{totalesMesOperario.diasSeleccionados} día{totalesMesOperario.diasSeleccionados === 1 ? "" : "s"} tildado{totalesMesOperario.diasSeleccionados === 1 ? "" : "s"}</span>
+                      </div>
+                      {/* Cabecera de columnas */}
+                      <div className="flex items-center text-zinc-500 uppercase tracking-wider font-bold text-[8.5px] pb-1 border-b border-zinc-800 print:border-gray-300">
+                        <span className="flex-1">Concepto</span>
+                        <span className="w-16 text-right">Cant.</span>
+                        <span className="w-28 text-right">Valor unit.</span>
+                        <span className="w-28 text-right">Total</span>
+                      </div>
+                      {totalesMesOperario.desglose.map((r) => (
+                        <div key={r.label} className="flex items-center py-[3px] border-b border-zinc-900/70 print:border-gray-200">
+                          <span className={`flex-1 font-semibold flex items-center gap-1 ${tono(r.label)}`}>
+                            {r.turno === "noche" ? <Moon size={10} className="opacity-70" /> : <Sun size={10} className="opacity-70" />}
+                            {r.label}
+                          </span>
+                          <span className="w-16 text-right font-mono text-white print:text-black">{HS(r.hs)}</span>
+                          <span className="w-28 text-right font-mono text-zinc-400 print:text-gray-600">{ARS(r.vu)}</span>
+                          <span className="w-28 text-right font-mono text-white print:text-black">{ARS(r.total)}</span>
+                        </div>
+                      ))}
+                      {/* Total */}
+                      <div className="flex items-center pt-1.5 mt-0.5">
+                        <span className="flex-1 font-black uppercase tracking-wider text-[#FF5A00]">Total del período</span>
+                        <span className="w-16 text-right font-mono text-white print:text-black font-bold">{HS(totalesMesOperario.totalHsSeleccion)}</span>
+                        <span className="w-28" />
+                        <span className="w-28 text-right font-mono text-emerald-400 print:text-emerald-700 font-black text-[11px]">{ARS(totalesMesOperario.totalPesosSeleccion)}</span>
+                      </div>
+                      <div className="text-zinc-600 text-[8.5px] mt-1.5">
+                        Hora ordinaria {ARS(totalesMesOperario.vNormal)}
+                        {totalesMesOperario.mensual && ` (mensual $${totalesMesOperario.valorEscala.toLocaleString("es-AR")} ÷ ${HORAS_MENSUALES}; las normales ya están en el sueldo)`}
+                        {totalesMesOperario.diasSeleccionados === 0 && " · tildá días (o usá 1.ª / 2.ª quincena) para ver el desglose"}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {presentismoMes.tardes.length > 0 && (
