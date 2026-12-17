@@ -207,6 +207,8 @@ export default function Semielaborados({ usuarioActual } = {}) {
     const t = norm(busqueda);
     const r = items.filter((x) => {
       if (t && !norm(`${x.codigo} ${x.nombre}`).includes(t)) return false;
+      // En una planta puntual, solo los que tienen al menos 1 unidad ahí (no llenar la lista con stock 0).
+      if (dep !== "GENERAL" && stockDe(x, dep) <= 0) return false;
       if (filtro === "sigue") return sigue(x);
       if (filtro === "nosigue") return !sigue(x);
       if (filtro === "comprado") return x.origen === "PROVEEDOR";
