@@ -1389,41 +1389,37 @@ export default function FicheroModule() {
                     : label.includes("50%") ? "text-amber-300 print:text-amber-700"
                     : "text-zinc-200 print:text-black";
                   return (
-                    <div className="text-[10px]">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-zinc-400 print:text-black uppercase tracking-widest font-bold">Desglose del período seleccionado</span>
-                        <span className="text-zinc-500 text-[9px]">{totalesMesOperario.diasSeleccionados} día{totalesMesOperario.diasSeleccionados === 1 ? "" : "s"} tildado{totalesMesOperario.diasSeleccionados === 1 ? "" : "s"}</span>
+                    <div>
+                      <div className="flex items-center justify-between mb-2 gap-2">
+                        <span className="text-zinc-400 print:text-black uppercase tracking-widest font-bold text-[10px]">Desglose del período seleccionado</span>
+                        <span className="text-zinc-500 text-[9px] text-right truncate">
+                          {totalesMesOperario.diasSeleccionados} día{totalesMesOperario.diasSeleccionados === 1 ? "" : "s"} · hora ord. {ARS(totalesMesOperario.vNormal)}
+                          {totalesMesOperario.mensual && " (mensual; normales en el sueldo)"}
+                        </span>
                       </div>
-                      {/* Cabecera de columnas */}
-                      <div className="flex items-center text-zinc-500 uppercase tracking-wider font-bold text-[8.5px] pb-1 border-b border-zinc-800 print:border-gray-300">
-                        <span className="flex-1">Concepto</span>
-                        <span className="w-16 text-right">Cant.</span>
-                        <span className="w-28 text-right">Valor unit.</span>
-                        <span className="w-28 text-right">Total</span>
+                      {/* Tira horizontal compacta: 6 categorías (no empuja el calendario) */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-x-4 gap-y-2.5">
+                        {totalesMesOperario.desglose.map((r) => (
+                          <div key={r.label} className="flex flex-col min-w-0">
+                            <span className={`text-[9px] uppercase tracking-wider font-bold flex items-center gap-1 ${tono(r.label)}`}>
+                              {r.turno === "noche" ? <Moon size={10} className="opacity-70 shrink-0" /> : <Sun size={10} className="opacity-70 shrink-0" />}
+                              <span className="truncate">{r.label}</span>
+                            </span>
+                            <span className="font-mono font-black text-[13px] text-white print:text-black leading-tight">{HS(r.hs)}</span>
+                            <span className="font-mono text-[10px] text-zinc-300 print:text-gray-700 leading-tight">{ARS(r.total)}</span>
+                            <span className="font-mono text-[8.5px] text-zinc-500 leading-tight">{ARS(r.vu)} ×h</span>
+                          </div>
+                        ))}
                       </div>
-                      {totalesMesOperario.desglose.map((r) => (
-                        <div key={r.label} className="flex items-center py-[3px] border-b border-zinc-900/70 print:border-gray-200">
-                          <span className={`flex-1 font-semibold flex items-center gap-1 ${tono(r.label)}`}>
-                            {r.turno === "noche" ? <Moon size={10} className="opacity-70" /> : <Sun size={10} className="opacity-70" />}
-                            {r.label}
-                          </span>
-                          <span className="w-16 text-right font-mono text-white print:text-black">{HS(r.hs)}</span>
-                          <span className="w-28 text-right font-mono text-zinc-400 print:text-gray-600">{ARS(r.vu)}</span>
-                          <span className="w-28 text-right font-mono text-white print:text-black">{ARS(r.total)}</span>
-                        </div>
-                      ))}
-                      {/* Total */}
-                      <div className="flex items-center pt-1.5 mt-0.5">
-                        <span className="flex-1 font-black uppercase tracking-wider text-[#FF5A00]">Total del período</span>
-                        <span className="w-16 text-right font-mono text-white print:text-black font-bold">{HS(totalesMesOperario.totalHsSeleccion)}</span>
-                        <span className="w-28" />
-                        <span className="w-28 text-right font-mono text-emerald-400 print:text-emerald-700 font-black text-[11px]">{ARS(totalesMesOperario.totalPesosSeleccion)}</span>
+                      <div className="flex items-center justify-between mt-2.5 pt-1.5 border-t border-zinc-800 print:border-gray-300">
+                        <span className="text-[#FF5A00] font-black uppercase tracking-wider text-[10px]">Total del período</span>
+                        <span className="font-mono text-zinc-400 text-[10px]">
+                          {HS(totalesMesOperario.totalHsSeleccion)} · <span className="text-emerald-400 print:text-emerald-700 font-black text-[12px]">{ARS(totalesMesOperario.totalPesosSeleccion)}</span>
+                        </span>
                       </div>
-                      <div className="text-zinc-600 text-[8.5px] mt-1.5">
-                        Hora ordinaria {ARS(totalesMesOperario.vNormal)}
-                        {totalesMesOperario.mensual && ` (mensual $${totalesMesOperario.valorEscala.toLocaleString("es-AR")} ÷ ${HORAS_MENSUALES}; las normales ya están en el sueldo)`}
-                        {totalesMesOperario.diasSeleccionados === 0 && " · tildá días (o usá 1.ª / 2.ª quincena) para ver el desglose"}
-                      </div>
+                      {totalesMesOperario.diasSeleccionados === 0 && (
+                        <div className="text-zinc-600 text-[8.5px] mt-1.5">Tildá días (o usá 1.ª / 2.ª quincena) para ver el desglose.</div>
+                      )}
                     </div>
                   );
                 })()}
