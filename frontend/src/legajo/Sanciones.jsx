@@ -108,7 +108,7 @@ function Formulario({ operario, proxima, alCerrar, alGuardar }) {
   );
 }
 
-function Tarjeta({ s, alCambiar }) {
+function Tarjeta({ s, alCambiar, soloLectura }) {
   const [anulando, setAnulando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState("");
@@ -138,12 +138,12 @@ function Tarjeta({ s, alCambiar }) {
           {s.archivos.map((a) => (
             <li key={a.id} className="flex items-center rounded-md bg-[#0D0D0D] border border-zinc-800 text-[11px]">
               <button type="button" onClick={() => accion(() => abrirArchivo(a))} className="flex items-center gap-1.5 px-2.5 py-1 text-zinc-200 hover:text-white cursor-pointer"><FileText size={12} className="text-zinc-500" /><span className="truncate max-w-[180px]">{a.nombre}</span></button>
-              {!s.anulada && <button type="button" onClick={() => accion(() => enviar(`/api/legajo/archivos/${a.id}`, { method: "DELETE" }))} className="px-1.5 text-zinc-600 hover:text-rose-300 cursor-pointer" aria-label={`Quitar ${a.nombre}`} title="Quitar adjunto"><X size={11} /></button>}
+              {!s.anulada && !soloLectura && <button type="button" onClick={() => accion(() => enviar(`/api/legajo/archivos/${a.id}`, { method: "DELETE" }))} className="px-1.5 text-zinc-600 hover:text-rose-300 cursor-pointer" aria-label={`Quitar ${a.nombre}`} title="Quitar adjunto"><X size={11} /></button>}
             </li>
           ))}
         </ul>
       )}
-      {!s.anulada && !anulando && (
+      {!s.anulada && !anulando && !soloLectura && (
         <div className="mt-2.5 flex gap-3">
           <input ref={input} type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx" className="hidden" onChange={(e) => { const fd = new FormData(); Array.from(e.target.files).slice(0, 5).forEach((a) => fd.append("archivos", a)); e.target.value = ""; accion(() => enviar(`/api/legajo/sanciones/${s.id}/archivos`, { body: fd })); }} />
           <button type="button" onClick={() => input.current?.click()} className="text-[11px] font-bold text-zinc-400 hover:text-white cursor-pointer">Adjuntar</button>
@@ -166,7 +166,7 @@ function Tarjeta({ s, alCambiar }) {
 }
 
 /** Amonestaciones y suspensión: la 1.ª y la 2.ª son amonestaciones, la 3.ª es suspensión. */
-export default function Sanciones({ operario, datos, alCambiar }) {
+export default function Sanciones({ operario, datos, alCambiar, soloLectura }) {
   const [abierto, setAbierto] = useState(false);
   const { sanciones, vigentes, proxima } = datos;
   return (
@@ -176,12 +176,12 @@ export default function Sanciones({ operario, datos, alCambiar }) {
           <p className="text-sm font-bold text-white">{vigentes === 0 ? "Sin sanciones" : vigentes === 1 ? "1 sanción vigente" : `${vigentes} sanciones vigentes`}</p>
           <p className={`text-xs mt-0.5 ${proxima.tipo === "SUSPENSION" ? "text-rose-300" : "text-zinc-500"}`}>La próxima va a ser {proxima.tipo === "SUSPENSION" ? "una suspensión" : `la ${proxima.etiqueta}`}.</p>
         </div>
-        {!abierto && <button type="button" onClick={() => setAbierto(true)} className="ml-auto flex items-center gap-1.5 bg-[#FF5A00] hover:bg-[#ff6e1f] text-white font-bold uppercase tracking-widest text-[10px] px-3.5 py-2 rounded cursor-pointer"><Plus size={13} /> Registrar</button>}
+        {!abierto && !soloLectura && <button type="button" onClick={() => setAbierto(true)} className="ml-auto flex items-center gap-1.5 bg-[#FF5A00] hover:bg-[#ff6e1f] text-white font-bold uppercase tracking-widest text-[10px] px-3.5 py-2 rounded cursor-pointer"><Plus size={13} /> Registrar</button>}
       </div>
-      {abierto && <Formulario operario={operario} proxima={proxima} alCerrar={() => setAbierto(false)} alGuardar={() => { setAbierto(false); alCambiar(); }} />}
+      {abierto && !soloLectura && <Formulario operario={operario} proxima={proxima} alCerrar={() => setAbierto(false)} alGuardar={() => { setAbierto(false); alCambiar(); }} />}
       {sanciones.length === 0 && !abierto && <p className="text-sm text-zinc-500 text-center py-8">No tiene amonestaciones ni suspensiones registradas.</p>}
       <ul className="flex flex-col gap-2.5">
-        {sanciones.map((s) => <Tarjeta key={s.id} s={s} alCambiar={alCambiar} />)}
+        {sanciones.map((s) => <Tarjeta key={s.id} s={s} alCambiar={alCambiar} soloLectura={soloLectura} />)}
       </ul>
     </div>
   );

@@ -100,6 +100,24 @@ async function leerNotas(db, { operario, autorId }) {
   };
 }
 
+/** Justificaciones (tipo JUSTIFICACION) de un operario, de TODOS los autores, para mostrarlas en el calendario. */
+async function leerJustificaciones(db, { operario, desde, hasta }) {
+  await asegurarNotas(db);
+  const op = String(operario || "").trim();
+  if (!op) return [];
+  const cond = ["operario = ?", "tipo = 'JUSTIFICACION'"];
+  const params = [op];
+  if (desde && FECHA.test(desde)) { cond.push("fecha >= ?"); params.push(desde); }
+  if (hasta && FECHA.test(hasta)) { cond.push("fecha <= ?"); params.push(hasta); }
+  const [filas] = await db.query(
+    `SELECT id, DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha, texto, autor_nombre,
+            DATE_FORMAT(creado_en, '%Y-%m-%d %H:%i') AS creado_en
+       FROM legajo_notas WHERE ${cond.join(" AND ")} ORDER BY fecha DESC, id DESC`,
+    params,
+  );
+  return filas;
+}
+
 async function crearNota(db, { operario, autorId, autorNombre, ...b }) {
   await asegurarNotas(db);
   operario = String(operario || "").trim();
@@ -325,4 +343,4 @@ async function resumenLegajo(db, { operario, desde, hasta }) {
   return { operario, desde, hasta, asistencia, produccion, sanciones };
 }
 
-module.exports = { asegurarNotas, leerNotas, crearNota, editarNota, borrarNota, asegurarLegajo, numerarSanciones, tipoDeSancion, leerSanciones, crearSancion, adjuntarArchivos, anularSancion, archivoPorId, quitarArchivo, listarLegajos, resumenAsistencia, resumenProduccion, resumenLegajo, fechaDe, MAX_ARCHIVO };
+module.exports = { asegurarNotas, leerNotas, leerJustificaciones, crearNota, editarNota, borrarNota, asegurarLegajo, numerarSanciones, tipoDeSancion, leerSanciones, crearSancion, adjuntarArchivos, anularSancion, archivoPorId, quitarArchivo, listarLegajos, resumenAsistencia, resumenProduccion, resumenLegajo, fechaDe, MAX_ARCHIVO };

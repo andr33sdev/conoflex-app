@@ -38,7 +38,7 @@ function ElegirTono({ valor, onCambio }) {
   );
 }
 
-function Nota({ n, alCambiar, setError }) {
+function Nota({ n, alCambiar, setError, soloLectura }) {
   const [editando, setEditando] = useState(false);
   const [f, setF] = useState({ texto: n.texto, tono: n.tono, fecha: n.fecha });
   const [borrar, setBorrar] = useState(false);
@@ -84,7 +84,7 @@ function Nota({ n, alCambiar, setError }) {
               {t && <span className={`ml-2 inline-flex items-center gap-1 font-bold ${t.chip}`}>{Icono && <Icono size={12} />} {t.texto}</span>}
               {n.editado_en && <span className="ml-2 text-zinc-600">· editada</span>}
             </p>
-            {!borrar && (
+            {!borrar && !soloLectura && (
               <>
                 <button onClick={() => setEditando(true)} aria-label="Editar nota" className="w-7 h-7 grid place-items-center rounded text-zinc-500 hover:text-white hover:bg-zinc-800 cursor-pointer"><Pencil size={13} /></button>
                 <button onClick={() => setBorrar(true)} aria-label="Borrar nota" className="w-7 h-7 grid place-items-center rounded text-zinc-500 hover:text-rose-300 hover:bg-zinc-800 cursor-pointer"><Trash2 size={13} /></button>
@@ -105,7 +105,7 @@ function Nota({ n, alCambiar, setError }) {
   );
 }
 
-export default function Notas({ operario, alContar }) {
+export default function Notas({ operario, alContar, soloLectura }) {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
   const [nueva, setNueva] = useState({ texto: "", tono: null, fecha: hoy() });
@@ -143,6 +143,7 @@ export default function Notas({ operario, alContar }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {!soloLectura && (
       <form onSubmit={guardar} className="rounded-lg border border-zinc-800 bg-[#121212] p-3.5 flex flex-col gap-2.5">
         <label htmlFor="nota-texto" className="text-xs font-bold text-zinc-300">Nueva nota sobre {operario}</label>
         <textarea id="nota-texto" value={nueva.texto} onChange={(e) => setNueva((x) => ({ ...x, texto: e.target.value }))} rows={3} placeholder="Ej: se quedó después de hora para terminar el pedido de Vialidad sin que se lo pidieran." className="w-full bg-[#18181b] border border-zinc-700 focus:border-[#FF5A00] rounded-lg p-2.5 text-sm text-white outline-none resize-y placeholder:text-zinc-600" />
@@ -156,6 +157,7 @@ export default function Notas({ operario, alContar }) {
         </div>
         <p className="text-[11px] text-zinc-500 flex items-center gap-1.5"><Lock size={11} /> Solo vos ves tus notas.</p>
       </form>
+      )}
 
       {error && <p className="text-sm text-rose-300">{error}</p>}
       {!datos ? (
@@ -179,7 +181,7 @@ export default function Notas({ operario, alContar }) {
             )}
           </div>
           <ul className="flex flex-col gap-2">
-            {visibles.map((n) => <Nota key={`${n.id}-${n.editado_en || ""}`} n={n} alCambiar={cargar} setError={setError} />)}
+            {visibles.map((n) => <Nota key={`${n.id}-${n.editado_en || ""}`} n={n} alCambiar={cargar} setError={setError} soloLectura={soloLectura} />)}
           </ul>
         </>
       )}
