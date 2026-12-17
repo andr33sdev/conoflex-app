@@ -35,9 +35,10 @@ test("regla A: números exactos de los 5 turnos con feriados 9 y 11", () => {
   const r = liquidar();
   const porFecha = Object.fromEntries(r.dias.map((d) => [d.fecha, d]));
   const esperado = {
-    "2026-11-09": { normales: 4, extra: 8 }, // entra en feriado: 5h@100 (noche feriado) + 4h norm + 3h@50
-    "2026-11-10": { normales: 5, extra: 7 }, // común que cruza al feriado 11: 5h norm + 7h@100
-    "2026-11-11": { normales: 4, extra: 8 }, // entra en feriado
+    // Feriados (09 y 11): +9 hs normales diurnas de feriado pago sobre lo del turno (4 + 9 = 13).
+    "2026-11-09": { normales: 13, extra: 8 }, // entra en feriado: 4h norm + 3h@50 + 5h@100, + 9h feriado pago
+    "2026-11-10": { normales: 5, extra: 7 }, // común que cruza al feriado 11: 5h norm + 7h@100 (no es feriado)
+    "2026-11-11": { normales: 13, extra: 8 }, // entra en feriado, + 9h feriado pago
     "2026-11-12": { normales: 9, extra: 3 }, // noche común
     "2026-11-13": { normales: 9, extra: 3 }, // noche común
   };

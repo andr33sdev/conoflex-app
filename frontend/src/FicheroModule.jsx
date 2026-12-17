@@ -872,6 +872,18 @@ export default function FicheroModule() {
       }
     });
 
+    // Feriado pago: cada feriado del mes suma la jornada como normal diurna (solo por hora;
+    // los mensuales ya lo tienen en el sueldo). Coincide con lo que arma el PDF del backend.
+    let feriadoPagoHoras = 0;
+    if (!mensual) {
+      const jornada = jornadaNormalDe(codigoCat);
+      const prefMes = `${mesCalendario.anio}-${String(mesCalendario.mes + 1).padStart(2, "0")}-`;
+      for (const fISO of Object.keys(feriadosGlobales)) {
+        if (fISO.startsWith(prefMes)) feriadoPagoHoras += jornada;
+      }
+      hNormDia += feriadoPagoHoras;
+    }
+
     // Seis renglones: cantidad, valor unitario (hora ordinaria × factor) y total.
     const vu = (f) => vNormal * f;
     const fila = (label, turno, hs, factor) => ({ label, turno, hs, vu: vu(factor), total: vu(factor) * hs });
@@ -904,6 +916,7 @@ export default function FicheroModule() {
       diasSeleccionados,
       totalHsSeleccion,
       totalPesosSeleccion,
+      feriadoPagoHoras,
     };
   }, [
     celdasMes,
@@ -912,6 +925,8 @@ export default function FicheroModule() {
     categoriasUOYEP,
     mapaValoresPeriodoActivo,
     diasTildadosExtras,
+    feriadosGlobales,
+    mesCalendario,
   ]);
 
   // Presentismo del mes que se está viendo: llegadas tarde (más de 5 min) del operario seleccionado.
@@ -1433,6 +1448,7 @@ export default function FicheroModule() {
                         <span className="text-zinc-400 print:text-black uppercase tracking-widest font-bold text-[10px]">Desglose del período seleccionado</span>
                         <span className="text-zinc-500 text-[9px] text-right truncate">
                           {totalesMesOperario.diasSeleccionados} día{totalesMesOperario.diasSeleccionados === 1 ? "" : "s"} · hora ord. {ARS(totalesMesOperario.vNormal)}
+                          {totalesMesOperario.feriadoPagoHoras > 0 && ` · incluye ${HS(totalesMesOperario.feriadoPagoHoras)} de feriado pago`}
                           {totalesMesOperario.mensual && " (mensual; normales en el sueldo)"}
                         </span>
                       </div>
@@ -1456,7 +1472,7 @@ export default function FicheroModule() {
                           {HS(totalesMesOperario.totalHsSeleccion)} · <span className="text-emerald-400 print:text-emerald-700 font-black text-[12px]">{ARS(totalesMesOperario.totalPesosSeleccion)}</span>
                         </span>
                       </div>
-                      {totalesMesOperario.diasSeleccionados === 0 && (
+                      {totalesMesOperario.totalHsSeleccion === 0 && (
                         <div className="text-zinc-600 text-[8.5px] mt-1.5">Tildá días (o usá 1.ª / 2.ª quincena) para ver el desglose.</div>
                       )}
                     </div>

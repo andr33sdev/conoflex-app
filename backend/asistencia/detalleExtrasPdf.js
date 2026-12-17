@@ -105,7 +105,8 @@ function detalleExtrasPdf(liq, { generado = new Date(), usuario = "" } = {}) {
     // Encabezado del día
     pdf.rect(M, y, A4.w - 2 * M, 22, "#14141a");
     const cruza = d.termina_al_dia_siguiente ? " +1d" : "";
-    const izq = `${d.fecha}  ${cap(String(d.dia || "").slice(0, 3))}  ·  ${d.ingreso || "—"} a ${d.egreso || "—"}${cruza}${d.feriado ? "  ·  FERIADO" : ""}`;
+    const horario = d.feriado_no_trabajado ? "no trabajó" : `${d.ingreso || "—"} a ${d.egreso || "—"}${cruza}`;
+    const izq = `${d.fecha}  ${cap(String(d.dia || "").slice(0, 3))}  ·  ${horario}${d.feriado ? "  ·  FERIADO" : ""}`;
     pdf.texto(M + 10, y + 15, izq, { size: 10, negrita: true, color: "#ffffff" });
     if (d.sin_salida) {
       pdf.texto(A4.w - M - 10, y + 15, "sin salida", { size: 9.5, color: AMARILLO, alinear: "der" });
@@ -137,7 +138,7 @@ function detalleExtrasPdf(liq, { generado = new Date(), usuario = "" } = {}) {
     y += 16;
     for (const s of segs) {
       asegurar(26);
-      pdf.texto(cHorario, y + 12, `${s.desde}–${s.hasta}`, { size: 9.5, color: TINTA });
+      pdf.texto(cHorario, y + 12, s.feriado_pago ? "Feriado" : `${s.desde}–${s.hasta}`, { size: 9.5, color: TINTA });
       pdf.texto(cTipo, y + 12, tipoCorto(s.categoria, s.detalle), { size: 9.5, color: colorTipo(s.categoria) });
       pdf.texto(cHs, y + 12, HS(s.horas), { size: 9.5, color: TINTA });
       pdf.texto(cImporte, y + 12, ARS(s.importe), { size: 9.5, color: TINTA, alinear: "der" });

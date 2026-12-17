@@ -340,6 +340,43 @@ function liquidarPeriodo({
     dias.push(dia);
   }
 
+  // Feriado pago: cada feriado del período suma la jornada normal diurna (solo operarios por hora;
+  // los mensuales ya lo tienen en el sueldo). Si trabajó, la base se suma sobre su día (que sigue
+  // todo al 100%); si no vino, se arma un día sintético de feriado pago.
+  const feriadosDelRango = [...fechasIncluidas].filter((f) => esFeriado(f)).sort();
+  for (const f of feriadosDelRango) {
+    if (mensualDe(f)) continue;
+    const horas = jornadaHoras || REGLAS.jornadaNormalHoras;
+    const vh = valorHoraDe(f) || 0;
+    const importe = redondear(horas * vh);
+    if (!(horas > 0)) continue;
+    const diaNombre = DIAS[new Date(`${f}T12:00:00`).getDay()];
+    const seg = { desde: "—", hasta: "—", dia: diaNombre, categoria: "normal_diurna", horas, valor_hora_aplicado: vh, importe, motivo: `feriado pago: se pagan ${horas} hs normales diurnas por el feriado`, feriado_pago: true };
+    const acc = (totales.normal_diurna ||= { min: 0, importeSuma: 0 });
+    acc.min += horas * 60;
+    acc.importeSuma += importe;
+    importeTotal += importe;
+    minTotal += horas * 60;
+    const dia = dias.find((d) => d.fecha === f && !d.sin_salida);
+    if (dia) {
+      dia.horas_totales = redondear((dia.horas_totales || 0) + horas);
+      dia.horas_normales = redondear((dia.horas_normales || 0) + horas);
+      dia.importe_normales = redondear((dia.importe_normales || 0) + importe);
+      dia.importe = redondear((dia.importe || 0) + importe);
+      dia.horas_por_categoria = { ...dia.horas_por_categoria, normal_diurna: redondear((dia.horas_por_categoria?.normal_diurna || 0) + horas) };
+      if (dia.desglose) dia.desglose = [seg, ...dia.desglose];
+    } else {
+      const nuevo = {
+        fecha: f, dia: diaNombre, ingreso: null, egreso: null, feriado: true, feriado_no_trabajado: true,
+        horas_totales: horas, horas_normales: horas, horas_extra: 0, importe_normales: importe, importe_extras: 0,
+        horas_por_categoria: { normal_diurna: horas }, importe,
+      };
+      if (detalle === "completo") nuevo.desglose = [seg];
+      dias.push(nuevo);
+    }
+  }
+  dias.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+
   const resumen = {};
   for (const [cat, acc] of Object.entries(totales)) {
     resumen[cat] = {
