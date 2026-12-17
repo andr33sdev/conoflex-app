@@ -50,6 +50,19 @@ const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
 const getApiUrl = (path) =>
   `${API_BASE_URL}${path.startsWith("/") ? path : "/" + path}`;
 
+// Elige automáticamente la escala del mes actual. Si no hay escala de este mes,
+// toma la más reciente anterior; si todas son futuras, la más próxima.
+function elegirPeriodoActual(periodos) {
+  const cods = (periodos || []).map((p) => p.periodo).filter(Boolean);
+  if (!cods.length) return "";
+  const hoy = new Date();
+  const actual = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
+  if (cods.includes(actual)) return actual;
+  const previos = cods.filter((c) => c <= actual).sort();
+  if (previos.length) return previos[previos.length - 1];
+  return [...cods].sort()[0];
+}
+
 export default function FicheroModule() {
   const [fichadas, setFichadas] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -79,7 +92,7 @@ export default function FicheroModule() {
   const [categoriasUOYEP, setCategoriasUOYEP] = useState([]);
   const [valoresUOYEP, setValoresUOYEP] = useState([]);
   const [asignaciones, setAsignaciones] = useState({});
-  const [periodoEscalaActivo, setPeriodoEscalaActivo] = useState("2026-10");
+  const [periodoEscalaActivo, setPeriodoEscalaActivo] = useState("");
   const [modalCategoriasAbierto, setModalCategoriasAbierto] = useState(false);
   const [legajoAbierto, setLegajoAbierto] = useState(false);
 
@@ -210,7 +223,8 @@ export default function FicheroModule() {
         setAsignaciones(mapaAsig);
 
         if (data.periodos && data.periodos.length > 0) {
-          setPeriodoEscalaActivo((prev) => prev || data.periodos[0].periodo);
+          // Default automático: el mes actual (se puede cambiar a mano después).
+          setPeriodoEscalaActivo((prev) => prev || elegirPeriodoActual(data.periodos));
         }
       }
     } catch (err) {
