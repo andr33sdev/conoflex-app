@@ -191,7 +191,10 @@ test("liquidarPeriodo: feriado agrega nota y salida sin registrar avisa", () => 
     fechasIncluidas: new Set(["2026-10-12", "2026-10-13"]), feriados: new Set(["2026-10-12"]), valorHoraDe: () => VH, detalle: "completo",
   });
   assert.ok(r.dias[0].notas.includes("feriado"));
-  assert.match(r.dias[0].desglose[0].motivo, /feriado: todas las horas son extra al 100%/);
+  // El primer segmento es la base de feriado pago (9 hs normales diurnas); después van las extra al 100%.
+  assert.match(r.dias[0].desglose[0].motivo, /feriado pago/);
+  assert.equal(r.dias[0].desglose[0].categoria, "normal_diurna");
+  assert.match(r.dias[0].desglose[1].motivo, /feriado: todas las horas son extra al 100%/);
   assert.ok(r.avisos.some((a) => /no se registró la salida/.test(a)));
   assert.equal(r.dias[1].sin_salida, true);
 });
