@@ -138,13 +138,14 @@ test("redondeo: duración en bloques de media hora completos", () => {
   assert.equal(l3.horasTotales, 12);
 });
 
-test("redondeo del ingreso: :45+ sube, :00-:10 baja, :11-:44 se respeta", () => {
-  assert.equal(turno("2026-10-05", "06:57", "2026-10-05", "15:57").horasTotales, 8.5);
-  assert.equal(turno("2026-10-05", "06:57", "2026-10-05", "16:00").horasTotales, 9);
-  assert.equal(turno("2026-10-05", "07:08", "2026-10-05", "16:00").horasTotales, 9);
-  assert.equal(turno("2026-10-05", "07:20", "2026-10-05", "16:20").horasTotales, 9);
-  assert.equal(turno("2026-10-05", "07:20", "2026-10-05", "16:10").horasTotales, 8.5);
-  assert.equal(turno("2026-10-05", "07:44", "2026-10-05", "16:44").horasTotales, 9);
+test("redondeo del ingreso: a la hora en punto más cercana (:00-:29 baja, :30-:59 sube)", () => {
+  // 07:00 -> 16:00 = 9 hs; 08:00 -> 16:00 = 8 hs. El ingreso define desde qué hora cuenta.
+  assert.equal(turno("2026-10-05", "06:57", "2026-10-05", "16:00").horasTotales, 9); // :57 sube a 07:00
+  assert.equal(turno("2026-10-05", "07:08", "2026-10-05", "16:00").horasTotales, 9); // :08 baja a 07:00
+  assert.equal(turno("2026-10-05", "07:11", "2026-10-05", "16:00").horasTotales, 9); // :11 baja a 07:00
+  assert.equal(turno("2026-10-05", "07:29", "2026-10-05", "16:00").horasTotales, 9); // :29 baja a 07:00
+  assert.equal(turno("2026-10-05", "07:30", "2026-10-05", "16:00").horasTotales, 8); // :30 sube a 08:00
+  assert.equal(turno("2026-10-05", "07:44", "2026-10-05", "16:00").horasTotales, 8); // :44 sube a 08:00
 });
 
 test("desglose por tramos: horario, día, tipo, valor hora aplicado e importe", () => {

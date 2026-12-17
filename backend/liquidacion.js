@@ -16,9 +16,9 @@
 //  - No hay tope de horas extra, ni diario ni mensual.
 //
 // Redondeo (el mismo que usa la pantalla Fichero):
-//  - Ingreso: de :45 a :59 se toma como la hora en punto siguiente (06:57 -> 07:00);
-//    de :00 a :10 se toma como la hora en punto (07:08 -> 07:00); de :11 a :44 se
-//    respeta tal cual. Si el día tiene hora de inicio pactada, se usa esa.
+//  - Ingreso: se redondea a la hora en punto más cercana (07:11 -> 07:00, 07:40 -> 08:00):
+//    de :00 a :29 baja a la hora en punto, de :30 a :59 sube a la siguiente.
+//    Si el día tiene hora de inicio pactada, se usa esa.
 //  - Duración: se computa en bloques de media hora completos (12:08 -> 12:00;
 //    12:29 -> 12:00; 12:30 -> 12:30). Lo que sobra al final no se paga.
 //
@@ -145,8 +145,9 @@ function ingresoRedondeado(entradaTs) {
   const d = new Date(entradaTs);
   d.setSeconds(0, 0);
   const mi = d.getMinutes();
-  if (mi >= 45) d.setHours(d.getHours() + 1, 0, 0, 0);
-  else if (mi <= 10) d.setMinutes(0, 0, 0);
+  // Se redondea a la hora en punto más cercana: :00–:29 baja, :30–:59 sube.
+  if (mi >= 30) d.setHours(d.getHours() + 1, 0, 0, 0);
+  else d.setMinutes(0, 0, 0);
   return d.getTime();
 }
 
@@ -276,7 +277,7 @@ function notasDelDia({ feriado, ajuste }) {
   if (ajuste?.todasExtra) notas.push("ajuste del día: todas las horas son extra");
   if (ajuste?.horasNormales) notas.push(`ajuste del día: jornada normal de ${ajuste.horasNormales} hs`);
   if (ajuste?.horaInicio) notas.push(`ajuste del día: se cuenta desde las ${ajuste.horaInicio}`);
-  notas.push("horas redondeadas: ingreso :45–:10 a la hora en punto, y duración en bloques de media hora completos");
+  notas.push("horas redondeadas: ingreso a la hora en punto más cercana (:00–:29 baja, :30–:59 sube), y duración en bloques de media hora completos");
   return notas;
 }
 

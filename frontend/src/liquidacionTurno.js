@@ -8,8 +8,8 @@
 //    de lunes a viernes mantiene sus primeras 9 hs normales aunque pasen al sábado.
 //  - Sábados desde las 13:00, domingos y feriados: todo extra al 100%.
 //  - Sin tope de horas extra.
-//  - Redondeo: ingreso :45–:59 -> hora siguiente, :00–:10 -> en punto, :11–:44 tal cual;
-//    duración en bloques de media hora completos.
+//  - Redondeo del ingreso: a la hora en punto más cercana, :00–:29 baja (07:11 -> 07:00)
+//    y :30–:59 sube (07:40 -> 08:00); duración en bloques de media hora completos.
 
 // Categorías MENSUALES: el "valor hora" de la escala es el sueldo del mes; la hora normal
 // ordinaria es ese sueldo / 180 (45 hs semanales). Espejo de backend/escala.js.
@@ -58,8 +58,9 @@ export function ingresoRedondeado(entradaTs) {
   const d = new Date(entradaTs);
   d.setSeconds(0, 0);
   const mi = d.getMinutes();
-  if (mi >= 45) d.setHours(d.getHours() + 1, 0, 0, 0);
-  else if (mi <= 10) d.setMinutes(0, 0, 0);
+  // Se redondea a la hora en punto más cercana: :00–:29 baja, :30–:59 sube.
+  if (mi >= 30) d.setHours(d.getHours() + 1, 0, 0, 0);
+  else d.setMinutes(0, 0, 0);
   return d.getTime();
 }
 
