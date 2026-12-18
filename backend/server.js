@@ -31,7 +31,7 @@ const { asegurarTablaReflectivas, registrarRutasReflectivas } = require("./refle
 const { asegurarTablaFueraLinea, registrarRutasFueraLinea } = require("./fueraLinea");
 const { asegurarTablaDespachoML, registrarRutasDespachoML } = require("./despachoML");
 const { asegurarTablasIngenieria, registrarRutasIngenieria } = require("./ingenieriasRutas");
-const { asegurarTablaHojaRuta, registrarRutasHojaRuta } = require("./hojaRuta");
+const { asegurarTablaHojaRuta, registrarRutasHojaRuta, opsDespachadas, normalizarOp: normalizarOpRuta } = require("./hojaRuta");
 const { asegurarTablasMapa, registrarRutasMapa } = require("./hojaRutaMapa");
 const { asegurarTablasNotificaciones, crearNotificacion, registrarRutasNotificaciones, alCrearNotificacion } = require("./notificaciones");
 const { iniciarAvisosOperativos } = require("./avisosOperativos");
@@ -5638,7 +5638,10 @@ app.get("/api/estado-pedidos/pendientes-despacho", async (req, res) => {
     `;
 
     const [rows] = await db.query(query, [listaVendedores]);
-    res.json(rows);
+    // Doble seguridad con la hoja de ruta: también se ocultan las OP ya marcadas DESPACHADO por el botón
+    // (además de las que marcó el Sheets en la columna despacho). Queda solo lo realmente sin despachar.
+    const despachadas = await opsDespachadas(db, rows.map((r) => r.op));
+    res.json(despachadas.size ? rows.filter((r) => !despachadas.has(normalizarOpRuta(r.op))) : rows);
   } catch (error) {
     console.error("Error al obtener pendientes de despacho:", error);
     res.status(500).json({ error: error.message });

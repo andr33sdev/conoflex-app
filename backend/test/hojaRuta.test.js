@@ -102,3 +102,22 @@ test("pedidosPendientes: un despacho solo PROGRAMADO no la oculta (sigue pendien
   assert.equal(r.length, 1);
   assert.equal(r[0].ops[0].ya[0].estado, "PROGRAMADO");
 });
+
+test("opsDespachadas: devuelve las OP marcadas DESPACHADO (expande despachos agrupados)", async () => {
+  const db = { async query(sql) {
+    assert.match(sql, /estado = 'DESPACHADO'/);
+    return [[{ op: "100, 102" }]]; // un despacho que junta 100 y 102
+  } };
+  const set = await require("../hojaRuta").opsDespachadas(db, ["OP-100", "101"]);
+  assert.ok(set.has("100"));
+  assert.ok(set.has("102"));
+  assert.ok(!set.has("101"));
+});
+
+test("opsDespachadas: sin OP devuelve set vacío y no consulta", async () => {
+  let consulto = false;
+  const db = { async query() { consulto = true; return [[]]; } };
+  const set = await require("../hojaRuta").opsDespachadas(db, []);
+  assert.equal(set.size, 0);
+  assert.equal(consulto, false);
+});
