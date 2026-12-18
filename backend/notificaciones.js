@@ -1,6 +1,7 @@
 "use strict";
 // Notificaciones de la campanita. Cada una se dirige a uno o más roles; cada usuario las marca como leídas por su cuenta.
 const { leerBool, esAlertaIA } = require("./configApp");
+const { TIPOS_OPERATIVOS } = require("./avisosOperativos");
 
 async function asegurarTablasNotificaciones(db) {
   await db.query(`
@@ -59,12 +60,19 @@ function registrarRutasNotificaciones(app, db) {
   // Las del propio usuario no se le avisan a sí mismo; solo se ven las de los últimos 30 días.
   const DONDE = "FIND_IN_SET(?, n.roles) > 0 AND (n.creada_por_id IS NULL OR n.creada_por_id <> ?) AND n.created_at >= (NOW() - INTERVAL 30 DAY)";
   const SIN_LEER = "NOT EXISTS (SELECT 1 FROM notificaciones_leidas l WHERE l.notificacion_id = n.id AND l.usuario_id = ?)";
+  // Recorte de la campanita del admin: cuando está activo, solo ve los recordatorios operativos.
+  // Se apaga poniendo campanita_solo_operativa en 0 (vuelve a ver todas las alertas de antes).
+  const soloOperativa = async (u) => {
+    if (u.rol !== "ADMIN" || !(await leerBool(db, "campanita_solo_operativa"))) return { sql: "", params: [] };
+    return { sql: ` AND n.tipo IN (${TIPOS_OPERATIVOS.map(() => "?").join(",")})`, params: TIPOS_OPERATIVOS };
+  };
 
   app.get("/api/notificaciones/contador", async (req, res) => {
     try {
       const u = await quien(req);
       if (!u) return res.status(401).json({ error: "Sesión inválida." });
-      const [[r]] = await db.query(`SELECT COUNT(*) AS n FROM notificaciones n WHERE ${DONDE} AND ${SIN_LEER}`, [u.rol, u.id, u.id]);
+      const f = await soloOperativa(u);
+      const [[r]] = await db.query(`SELECT COUNT(*) AS n FROM notificaciones n WHERE ${DONDE}${f.sql} AND ${SIN_LEER}`, [u.rol, u.id, ...f.params, u.id]);
       res.json({ sin_leer: Number(r.n) });
     } catch (e) {
       res.status(500).json({ error: e.message });
@@ -75,10 +83,11 @@ function registrarRutasNotificaciones(app, db) {
     try {
       const u = await quien(req);
       if (!u) return res.status(401).json({ error: "Sesión inválida." });
+      const f = await soloOperativa(u);
       const [rows] = await db.query(
         `SELECT n.id, n.tipo, n.titulo, n.texto, n.ruta, n.created_at, ${SIN_LEER} AS sin_leer
-           FROM notificaciones n WHERE ${DONDE} ORDER BY n.id DESC LIMIT 30`,
-        [u.id, u.rol, u.id],
+           FROM notificaciones n WHERE ${DONDE}${f.sql} ORDER BY n.id DESC LIMIT 30`,
+        [u.id, u.rol, u.id, ...f.params],
       );
       res.json(rows.map((r) => ({ ...r, sin_leer: !!r.sin_leer })));
     } catch (e) {
@@ -90,10 +99,11 @@ function registrarRutasNotificaciones(app, db) {
     try {
       const u = await quien(req);
       if (!u) return res.status(401).json({ error: "Sesión inválida." });
+      const f = await soloOperativa(u);
       await db.query(
         `INSERT IGNORE INTO notificaciones_leidas (notificacion_id, usuario_id)
-           SELECT n.id, ? FROM notificaciones n WHERE ${DONDE} AND ${SIN_LEER}`,
-        [u.id, u.rol, u.id, u.id],
+           SELECT n.id, ? FROM notificaciones n WHERE ${DONDE}${f.sql} AND ${SIN_LEER}`,
+        [u.id, u.rol, u.id, ...f.params, u.id],
       );
       res.json({ ok: true });
     } catch (e) {

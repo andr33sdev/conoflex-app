@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, BellRing, CheckCheck, ChevronRight, CircleCheckBig, PackageSearch, X } from "lucide-react";
+import { AlarmClock, Bell, BellRing, CalendarClock, CheckCheck, ChevronRight, CircleCheckBig, PackageSearch, X } from "lucide-react";
 import { api } from "./produccion/util";
 import { fechaCorta, hace } from "./ingenieria/formato";
 
 const CADA_MS = 45000;
 const COLOR_AGENTE = { AGENTE_RRHH: "#FF5A00", AGENTE_STOCK: "#22c55e", AGENTE_COMPRAS: "#3b82f6", AGENTE_PRODUCCION: "#8b5cf6", AGENTE_VENTAS: "#14b8a6", AGENTE_SEGUIMIENTO: "#ec4899", AGENTE_REUNION: "#8b5cf6" };
 const NOMBRE_AGENTE = { AGENTE_RRHH: "Lía", AGENTE_STOCK: "Nati", AGENTE_COMPRAS: "Vera", AGENTE_PRODUCCION: "Romi", AGENTE_VENTAS: "Cami", AGENTE_SEGUIMIENTO: "Sofi", AGENTE_REUNION: "Reunión" };
+// Recordatorios operativos: ícono y color propios para que se distingan de un vistazo.
+const ICONO_OPERATIVO = { PROD_SIN_LANZAR: AlarmClock, FICHADAS_ABIERTAS: CalendarClock };
 
 /**
  * Campanita de admin y producción.
@@ -26,11 +28,19 @@ export default function Campanita({ usuarioActual }) {
   const previo = useRef(0);
   const primera = useRef(true);
   const [aviso, setAviso] = useState(null); // cartel emergente cuando un agente te avisa de algo nuevo
+  const [soloOper, setSoloOper] = useState(true); // admin con la campanita recortada a los avisos operativos
   const caja = useRef(null);
+
+  // Lee si la campanita del admin está recortada (default sí); si lo está, no mezcla las alertas de Ingeniería.
+  useEffect(() => {
+    if (!admin) return;
+    api("/api/config/alertas").then((c) => setSoloOper(c.campanitaSoloOperativa !== false)).catch(() => {});
+  }, [admin]);
+  const verIngenierias = admin && !soloOper;
 
   const contar = useCallback(async () => {
     try {
-      const [a, nt] = await Promise.all([admin ? api("/api/ingenierias/alertas/contador") : { abiertas: 0 }, api("/api/notificaciones/contador")]);
+      const [a, nt] = await Promise.all([verIngenierias ? api("/api/ingenierias/alertas/contador") : { abiertas: 0 }, api("/api/notificaciones/contador")]);
       const total = a.abiertas + nt.sin_leer;
       if (total > previo.current) {
         setSacudir((k) => k + 1);
@@ -50,7 +60,7 @@ export default function Campanita({ usuarioActual }) {
     } catch {
       /* sin conexión: se reintenta en el próximo ciclo */
     }
-  }, [admin]);
+  }, [verIngenierias]);
 
   useEffect(() => {
     if (!puede) return undefined;
@@ -75,7 +85,7 @@ export default function Campanita({ usuarioActual }) {
   useEffect(() => {
     if (!abierta) return undefined;
     let vivo = true;
-    Promise.all([admin ? api("/api/ingenierias/alertas") : [], api("/api/notificaciones")])
+    Promise.all([verIngenierias ? api("/api/ingenierias/alertas") : [], api("/api/notificaciones")])
       .then(([al, nt]) => {
         if (!vivo) return;
         const items = [
@@ -98,7 +108,7 @@ export default function Campanita({ usuarioActual }) {
       document.removeEventListener("mousedown", afuera);
       document.removeEventListener("keydown", esc);
     };
-  }, [abierta, admin]);
+  }, [abierta, verIngenierias]);
 
   if (!puede) return null;
 
@@ -191,7 +201,9 @@ export default function Campanita({ usuarioActual }) {
                       return (
                         <li key={it.clave}>
                           <button onClick={() => abrirNotif(x)} className={`w-full text-left flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-white/[0.06] transition-colors cursor-pointer ${x.sin_leer ? "bg-white/[0.04]" : "opacity-70"}`}>
-                            {String(x.tipo).startsWith("AGENTE_") ? (
+                            {ICONO_OPERATIVO[x.tipo] ? (
+                              (() => { const Ico = ICONO_OPERATIVO[x.tipo]; return <span className="shrink-0 w-10 h-10 rounded-xl bg-[#FFD60A]/12 border border-[#FFD60A]/25 grid place-items-center text-[#FFD60A]"><Ico size={18} /></span>; })()
+                            ) : String(x.tipo).startsWith("AGENTE_") ? (
                               <span className="shrink-0 w-10 h-10 rounded-xl grid place-items-center text-black font-black" style={{ background: COLOR_AGENTE[x.tipo] || "#FF5A00" }}>{(NOMBRE_AGENTE[x.tipo] || "L")[0]}</span>
                             ) : (
                               <span className="shrink-0 w-10 h-10 rounded-xl bg-[#FF5A00]/12 border border-[#FF5A00]/25 grid place-items-center text-[#ff9a63]"><PackageSearch size={17} /></span>
