@@ -133,3 +133,39 @@ test("fechaMinimaDespacho: antes de las 15:00 habilita el próximo día hábil; 
   // Sábado 19/12/2026: el lunes ya está cerrado -> martes
   assert.equal(fechaMinimaDespacho(new Date("2026-12-19T13:00:00Z")), "2026-12-22");
 });
+
+const { crearParadaManual, validarParadaManual } = require("../hojaRuta");
+function dbParada() {
+  let ins = null;
+  return {
+    insertado: () => ins,
+    async query(sql, params) {
+      if (/INSERT INTO hoja_ruta \(/.test(sql)) { ins = params; return [{ insertId: 7 }]; }
+      if (/FROM hoja_ruta WHERE id = \?/.test(sql)) {
+        return [[{ id: 7, op: "", cliente: ins[0], fecha_despacho: ins[1], tipo_entrega: "ENTREGA", direccion: ins[2], prioridad: ins[3], observaciones: ins[6], manual: 1, articulos: null }]];
+      }
+      return [[]]; // geocodificación u otras
+    },
+  };
+}
+
+test("crearParadaManual: solo un administrador puede agregarla", async () => {
+  const datos = { cliente: "Proveedor X", direccion: "Av. Siempreviva 742, Haedo", fecha_despacho: "2026-12-30" };
+  await assert.rejects(crearParadaManual(dbParada(), { datos, usuario: { rol: "PRODUCCION", id: 2 } }), /administrador/);
+});
+
+test("crearParadaManual: inserta sin OP, con manual=1 (sin corte de horario)", async () => {
+  const datos = { cliente: "Curtiembre Sur", direccion: "San Martín 1200, Lanús", fecha_despacho: "2026-12-30", observaciones: "Retirar cuero", prioridad: 2 };
+  const db = dbParada();
+  const r = await crearParadaManual(db, { datos, usuario: { rol: "ADMIN", id: 1, nombre: "Andrés" } });
+  assert.equal(r.manual, true);
+  assert.equal(r.op, "");
+  assert.equal(r.cliente, "Curtiembre Sur");
+  assert.equal(db.insertado()[0], "Curtiembre Sur"); // cliente
+  assert.equal(db.insertado()[2], "San Martín 1200, Lanús"); // direccion
+});
+
+test("validarParadaManual: exige nombre y dirección", () => {
+  assert.throws(() => validarParadaManual({ direccion: "x", fecha_despacho: "2026-12-30" }), /proveedor o destino/);
+  assert.throws(() => validarParadaManual({ cliente: "X", fecha_despacho: "2026-12-30" }), /dirección/);
+});
