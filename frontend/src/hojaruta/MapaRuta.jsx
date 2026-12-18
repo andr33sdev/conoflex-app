@@ -228,7 +228,8 @@ export default function MapaRuta({ fechaInicial, esAdmin, usuario }) {
   const copiarRuta = async () => {
     const l = [`HOJA DE RUTA · ${tituloDia(fecha)}`, `${rutaVista.distancia_km} km en total`, ""];
     ordenadas.forEach((p, i) => {
-      l.push(`${i + 1}) ${p.cliente} (${textoOps(p)})`);
+      if (i > 0) l.push(""); // un renglón en blanco entre clientes, para que quede más ordenado
+      l.push(`*${i + 1}) ${p.cliente} (${textoOps(p)})*`); // nombre + OP en negrita (WhatsApp usa *asteriscos*)
       l.push(`   ${p.tipo_entrega === "TRANSPORTE" ? `${p.transporte_nombre} · ` : ""}${p.direccion}`);
       if (p.contacto_nombre || p.contacto_telefono) l.push(`   Contacto: ${[p.contacto_nombre, p.contacto_telefono].filter(Boolean).join(" · ")}`);
       if (p.observaciones) l.push(`   Obs: ${p.observaciones}`);
