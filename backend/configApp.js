@@ -6,6 +6,7 @@
 const DEFAULTS = {
   alertas_ia: "0", // los agentes (Lía, Nati, Vera…) no mandan alertas salvo que se active a mano
   alertas_stock_min_semi: "1", // alerta de stock mínimo de semielaborados (solo depósito 33) activa
+  campanita_solo_operativa: "1", // la campanita del admin muestra SOLO los 2 recordatorios operativos (turno sin lanzar, fichadas sin cerrar)
 };
 
 // Cache corto por conexión (WeakMap: cada db tiene el suyo; no se mezclan en tests).

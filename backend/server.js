@@ -34,6 +34,7 @@ const { asegurarTablasIngenieria, registrarRutasIngenieria } = require("./ingeni
 const { asegurarTablaHojaRuta, registrarRutasHojaRuta } = require("./hojaRuta");
 const { asegurarTablasMapa, registrarRutasMapa } = require("./hojaRutaMapa");
 const { asegurarTablasNotificaciones, crearNotificacion, registrarRutasNotificaciones, alCrearNotificacion } = require("./notificaciones");
+const { iniciarAvisosOperativos } = require("./avisosOperativos");
 const { asegurarPush, enviarPush, registrarRutasPush } = require("./push");
 const { mismoProducto, asegurarColumnasCatalogo, registrarRutasCatalogo } = require("./comercial/catalogo");
 const { asegurarTablasPrecios, registrarRutasPrecios } = require("./comercial/precios");
@@ -4444,6 +4445,7 @@ app.get("/api/config/alertas", async (req, res) => {
     res.json({
       alertasIa: await leerConfigBool(db, "alertas_ia"),
       alertasStockMinSemi: await leerConfigBool(db, "alertas_stock_min_semi"),
+      campanitaSoloOperativa: await leerConfigBool(db, "campanita_solo_operativa"),
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -4453,6 +4455,7 @@ app.get("/api/config/alertas", async (req, res) => {
 app.put("/api/config/alertas", requireAdmin, async (req, res) => {
   try {
     if (req.body.alertasIa !== undefined) await guardarConfig(db, "alertas_ia", !!req.body.alertasIa);
+    if (req.body.campanitaSoloOperativa !== undefined) await guardarConfig(db, "campanita_solo_operativa", !!req.body.campanitaSoloOperativa);
     if (req.body.alertasStockMinSemi !== undefined) {
       await guardarConfig(db, "alertas_stock_min_semi", !!req.body.alertasStockMinSemi);
       // Si se acaban de activar, revisamos ya para avisar lo que esté bajo mínimo ahora mismo.
@@ -4461,6 +4464,7 @@ app.put("/api/config/alertas", requireAdmin, async (req, res) => {
     res.json({
       alertasIa: await leerConfigBool(db, "alertas_ia"),
       alertasStockMinSemi: await leerConfigBool(db, "alertas_stock_min_semi"),
+      campanitaSoloOperativa: await leerConfigBool(db, "campanita_solo_operativa"),
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -6285,4 +6289,5 @@ app.listen(PORT, () => {
   asegurarTablasAgentes(db)
     .then(() => iniciarVigilantes(agentes))
     .catch((e) => console.error("[agentes] no se pudieron preparar las tablas:", e.message));
+  iniciarAvisosOperativos(db, { crearNotificacion }); // recordatorios a las 16:00 (turno sin lanzar) y 08:30 (fichadas sin cerrar)
 });
