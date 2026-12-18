@@ -165,7 +165,7 @@ async function asegurarTablaDespachoML(db) {
     UNIQUE KEY uniq_venta (venta)
   )`);
   // Columnas nuevas para instalaciones existentes (idempotente)
-  for (const col of ["ADD COLUMN envio_id VARCHAR(40)", "ADD COLUMN destino VARCHAR(160)"]) {
+  for (const col of ["ADD COLUMN envio_id VARCHAR(40)", "ADD COLUMN destino VARCHAR(160)", "ADD COLUMN etiqueta VARCHAR(10)"]) {
     try { await db.query(`ALTER TABLE despacho_ml ${col}`); } catch { /* ya existe */ }
   }
 }
@@ -180,7 +180,7 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
     id: r.id, producto: r.producto, color: r.color, sku: r.sku, cantidad: r.cantidad,
     comprador: r.comprador, recibe: r.recibe, envio: r.envio, razon_social: r.razon_social,
     cuit: r.cuit, condicion: r.condicion, venta: r.venta,
-    envio_id: r.envio_id, destino: r.destino, fecha_venta: r.fecha_venta,
+    envio_id: r.envio_id, destino: r.destino, etiqueta: r.etiqueta || null, fecha_venta: r.fecha_venta,
     foto: r.foto_archivo ? `/imagenes/${r.foto_archivo}` : null,
     tienePdf: !!r.pdf_archivo,
     preparado: !!r.preparado, preparado_en: r.preparado_en, preparado_por: r.preparado_por,
@@ -252,6 +252,24 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
   };
   app.patch("/api/despacho-ml/:id/preparado", PERM_EXP, toggle("preparado", "preparado_por", "preparado_en"));
   app.patch("/api/despacho-ml/:id/despachado", PERM_EXP, toggle("despachado", "despachado_por", "despachado_en"));
+
+  // Etiqueta FLEX / RETIRO del pedido. Solo el rol MERCADOLIBRE OFICINA puede aplicarla.
+  const ETIQUETAS = ["FLEX", "RETIRO"];
+  const soloMlOficina = async (req, res, next) => {
+    try {
+      const [u] = await db.query("SELECT rol FROM usuarios WHERE id = ?", [req.user?.id]);
+      if (String(u[0]?.rol || "").toUpperCase().trim() === "MERCADOLIBRE OFICINA") return next();
+      return res.status(403).json({ error: "Solo el rol MERCADOLIBRE OFICINA puede aplicar etiquetas." });
+    } catch (e) { console.error("despacho-ml rol", e); return res.status(500).json({ error: "No se pudo verificar el rol." }); }
+  };
+  app.patch("/api/despacho-ml/:id/etiqueta", PERM_EXP, soloMlOficina, async (req, res) => {
+    try {
+      const raw = String(req.body?.etiqueta || "").toUpperCase().trim();
+      const et = ETIQUETAS.includes(raw) ? raw : null; // vacío u otro valor = quitar la etiqueta
+      await db.query("UPDATE despacho_ml SET etiqueta = ? WHERE id = ?", [et, Number(req.params.id)]);
+      res.json({ ok: true, etiqueta: et });
+    } catch (e) { console.error("despacho-ml etiqueta", e); res.status(500).json({ error: "No se pudo aplicar la etiqueta." }); }
+  });
 
   app.delete("/api/despacho-ml/:id", PERM_EXP, async (req, res) => {
     try {

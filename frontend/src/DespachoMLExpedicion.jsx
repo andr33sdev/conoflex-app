@@ -1,12 +1,22 @@
 // Despacho ML · Expedición — tabla prolija para armar y despachar sin papel.
 // Vista por estado (Por preparar / Por despachar / Despachados) y acciones en lote.
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Package, Truck, FileText, Trash2, ImageOff, Search, Tag, ListChecks, Check } from "lucide-react";
+import { Loader2, Package, Truck, FileText, Trash2, ImageOff, Search, Tag, ListChecks, Check, MoreVertical } from "lucide-react";
 import { api } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 import VisorPdf from "./VisorPdf";
 
 const COLS = "grid-cols-[minmax(250px,1.3fr)_56px_minmax(160px,1fr)_132px_minmax(150px,auto)]";
+
+// Etiquetas que puede poner la oficina de MercadoLibre: FLEX (azul) y RETIRO (rosa).
+const ETQ = {
+  FLEX: "text-sky-300 bg-sky-500/15 border-sky-500/40",
+  RETIRO: "text-pink-300 bg-pink-500/15 border-pink-500/40",
+};
+function EtiquetaPill({ tipo }) {
+  if (!ETQ[tipo]) return null;
+  return <span className={`inline-flex items-center text-[11px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-md border ${ETQ[tipo]}`}>{tipo}</span>;
+}
 
 // En qué columna de trabajo cae cada pedido.
 const estadoDe = (it) => (it.despachado ? "despachados" : it.preparado ? "despachar" : "preparar");
@@ -33,12 +43,32 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
   const [pdfVer, setPdfVer] = useState(null);
   const [sel, setSel] = useState(null);       // null = sin selección; Set = modo selección
   const [loteBusy, setLoteBusy] = useState(false);
+  const [menu, setMenu] = useState(null);     // id del pedido con el menú de etiquetas abierto
+
+  // Solo el rol MERCADOLIBRE OFICINA puede ver el menú y aplicar etiquetas.
+  const puedeEtiquetar = String(usuarioActual?.rol || "").toUpperCase().trim() === "MERCADOLIBRE OFICINA";
+
+  const aplicarEtiqueta = async (id, etiqueta) => {
+    setMenu(null);
+    setItems((xs) => (xs || []).map((x) => (x.id === id ? { ...x, etiqueta } : x))); // optimista
+    try { await api(`/api/despacho-ml/${id}/etiqueta`, { method: "PATCH", body: { etiqueta } }); }
+    catch { cargar(); }
+  };
 
   const cargar = async () => {
     try { setItems(await api("/api/despacho-ml")); } catch { setItems([]); }
   };
   // eslint-disable-next-line react-hooks/set-state-in-effect -- setState ocurre tras el await
   useEffect(() => { cargar(); }, []);
+
+  // Cerrar el menú de etiquetas al tocar en cualquier otro lado o al scrollear.
+  useEffect(() => {
+    if (!menu) return undefined;
+    const cerrar = () => setMenu(null);
+    document.addEventListener("click", cerrar);
+    window.addEventListener("scroll", cerrar, true);
+    return () => { document.removeEventListener("click", cerrar); window.removeEventListener("scroll", cerrar, true); };
+  }, [menu]);
 
   const marcar = async (id, campo, valor) => {
     setBusy((b) => ({ ...b, [`${id}-${campo}`]: true }));
@@ -207,13 +237,14 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                         {it.cuit && <div className="text-[11px] text-zinc-500 font-mono mt-0.5 truncate">CUIT {it.cuit}</div>}
                       </div>
 
-                      {/* N° de envío — bien visible */}
-                      <div className="min-w-0">
+                      {/* N° de envío — bien visible; si hay etiqueta, va justo debajo */}
+                      <div className="min-w-0 flex flex-col items-start gap-1.5">
                         {it.envio_id ? (
                           <span className="inline-flex items-center gap-1 font-mono text-[13px] font-extrabold text-[#ff8a4d] bg-[#FF5A00]/[0.12] border border-[#FF5A00]/40 px-2 py-1.5 rounded-lg max-w-full" title="N° de envío">
                             <Tag size={12} className="shrink-0" /><span className="truncate">{it.envio_id}</span>
                           </span>
                         ) : <span className="text-zinc-600 text-xs">—</span>}
+                        {it.etiqueta && <EtiquetaPill tipo={it.etiqueta} />}
                       </div>
 
                       {/* Acciones (se desactivan en modo selección) */}
@@ -238,6 +269,22 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                             <Trash2 size={14} />
                           </button>
                         </div>
+                        {puedeEtiquetar && (
+                          <div className="self-center">
+                            <button onClick={(e) => { e.stopPropagation(); if (menu?.id === it.id) { setMenu(null); return; } const r = e.currentTarget.getBoundingClientRect(); const alto = 150; const y = r.bottom + alto > window.innerHeight ? r.top - alto : r.bottom + 6; setMenu({ id: it.id, x: r.right, y }); }} title="Etiqueta" aria-label="Etiqueta"
+                              className="w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] cursor-pointer">
+                              <MoreVertical size={16} />
+                            </button>
+                            {menu?.id === it.id && (
+                              <div onClick={(e) => e.stopPropagation()} style={{ top: menu.y, left: menu.x - 176 }} className="fixed z-50 w-44 rounded-xl border border-white/[0.1] bg-[#17171b] shadow-[0_18px_50px_rgba(0,0,0,0.6)] p-1">
+                                <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">Etiqueta</p>
+                                <button onClick={() => aplicarEtiqueta(it.id, "FLEX")} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-semibold text-zinc-200 hover:bg-white/[0.06] cursor-pointer"><span className="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0" />FLEX</button>
+                                <button onClick={() => aplicarEtiqueta(it.id, "RETIRO")} className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-semibold text-zinc-200 hover:bg-white/[0.06] cursor-pointer"><span className="w-2.5 h-2.5 rounded-full bg-pink-400 shrink-0" />RETIRO</button>
+                                {it.etiqueta && <button onClick={() => aplicarEtiqueta(it.id, null)} className="w-full flex items-center gap-2.5 px-2.5 py-2 mt-1 pt-2 rounded-lg text-sm text-zinc-400 hover:bg-white/[0.06] border-t border-white/[0.06] cursor-pointer">Quitar etiqueta</button>}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
