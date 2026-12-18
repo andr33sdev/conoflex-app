@@ -146,7 +146,7 @@ function Formulario({ inicial, onCerrar, onGuardado }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onCerrar}>
+    <div className="fixed inset-0 z-[2000] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onCerrar}>
       <form onSubmit={guardar} onClick={(e) => e.stopPropagation()} className="bg-[#161616] border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 sticky top-0 bg-[#161616] z-10">
           <h3 className="text-white font-bold">{editando ? "Modificar despacho" : "Nuevo despacho"}</h3>
@@ -352,6 +352,7 @@ export default function HojaRuta({ usuarioActual }) {
   const [vista, setVista] = useState("lista");
   const [estado, setEstado] = useState("PROGRAMADO");
   const [cargo, setCargo] = useState("");
+  const [soloMios, setSoloMios] = useState(false);
   const [rango, setRango] = useState("proximos");
   const [mes, setMes] = useState([hoy.getFullYear(), hoy.getMonth()]);
   const [diaSel, setDiaSel] = useState(iso(hoy));
@@ -370,16 +371,19 @@ export default function HojaRuta({ usuarioActual }) {
     return [iso(new Date(h.getFullYear(), h.getMonth(), 1)), iso(new Date(h.getFullYear(), h.getMonth() + 1, 0))];
   }, [vista, rango, mes]);
 
+  const miId = usuarioActual?.id;
   const cargar = useCallback(async () => {
     if (vista === "mapa") { setCargando(false); return; }
     try {
       const est = vista === "calendario" ? "TODOS" : estado;
       const q = new URLSearchParams({ desde, hasta, estado: est });
-      if (cargo) q.set("cargo", cargo);
+      // "Solo los míos" filtra por el id del usuario; el admin puede elegir una persona por nombre.
+      if (soloMios && miId) q.set("cargo_id", miId);
+      else if (cargo) q.set("cargo", cargo);
       const r = await pedir(`/api/hoja-ruta?${q}`);
       setDespachos(r.despachos); setCargadores(r.cargadores); setError("");
     } catch (e) { setError(e.message); } finally { setCargando(false); }
-  }, [desde, hasta, estado, cargo, vista]);
+  }, [desde, hasta, estado, cargo, soloMios, miId, vista]);
   // Carga los despachos al cambiar de rango o filtro.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { cargar(); }, [cargar]);
@@ -430,12 +434,19 @@ export default function HojaRuta({ usuarioActual }) {
             </select>
           </>
         )}
-        {cargadores.length > 1 && (
-          <select value={cargo} onChange={(e) => setCargo(e.target.value)} className="bg-[#121212] border border-zinc-800 rounded-md text-xs text-zinc-300 px-2 py-1.5" aria-label="Quién lo cargó">
-            <option value="">Cargado por: todos</option>
-            {cargadores.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        )}
+        {vista !== "mapa" && (esAdmin ? (
+          cargadores.length > 1 && (
+            <select value={cargo} onChange={(e) => { setCargo(e.target.value); setSoloMios(false); }} className="bg-[#121212] border border-zinc-800 rounded-md text-xs text-zinc-300 px-2 py-1.5" aria-label="Quién lo cargó">
+              <option value="">Cargado por: todos</option>
+              {cargadores.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          )
+        ) : (
+          <div className="flex gap-1 rounded-xl border border-white/[0.08] bg-white/[0.04] p-1">
+            <button onClick={() => setSoloMios(false)} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${!soloMios ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>Todos</button>
+            <button onClick={() => setSoloMios(true)} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${soloMios ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>Solo los míos</button>
+          </div>
+        ))}
       </div>
 
       {error && <p className="text-sm text-red-400 mb-3">{error}</p>}

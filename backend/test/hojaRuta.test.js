@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validarDespacho, cambiarEstado, editarDespacho, normalizarOp } = require("../hojaRuta");
+const { validarDespacho, cambiarEstado, editarDespacho, normalizarOp, listarDespachos } = require("../hojaRuta");
 
 const base = { op: "OP-1234", cliente: "Vial SA", fecha_despacho: "2026-11-10", tipo_entrega: "ENTREGA", direccion: "Calle 1", prioridad: 4 };
 
@@ -51,4 +51,23 @@ test("solo quien cargó o un admin cancela y edita; cualquiera marca despachado"
 
 test("un despacho ya hecho no se edita", async () => {
   await assert.rejects(editarDespacho(dbFalsa({ ...fila, estado: "DESPACHADO" }), { id: 1, datos: base, usuario: { id: 7 } }), /reabrilo/);
+});
+
+test("'solo los míos' filtra por creado_por_id; por nombre usa creado_por", async () => {
+  const cap = (filtro) => {
+    let sql = "", params = [];
+    const db = { async query(s, p) { sql = s; params = p; return [[]]; } };
+    return listarDespachos(db, { desde: "2026-12-01", hasta: "2026-12-31", ...filtro }).then(() => ({ sql, params }));
+  };
+  const porId = await cap({ cargoId: "7", cargo: "Vero" }); // el id manda sobre el nombre
+  assert.match(porId.sql, /creado_por_id = \?/);
+  assert.ok(!/creado_por = \?/.test(porId.sql));
+  assert.ok(porId.params.includes(7));
+
+  const porNombre = await cap({ cargo: "Vero" });
+  assert.match(porNombre.sql, /creado_por = \?/);
+  assert.ok(porNombre.params.includes("Vero"));
+
+  const todos = await cap({});
+  assert.ok(!/creado_por(_id)? = \?/.test(todos.sql));
 });

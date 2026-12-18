@@ -100,7 +100,7 @@ async function leer(db, id) {
 }
 
 /** Despachos entre dos fechas (inclusive). `estado`: PROGRAMADO | DESPACHADO | CANCELADO | TODOS. */
-async function listarDespachos(db, { desde, hasta, estado = "TODOS", cargo = "" } = {}) {
+async function listarDespachos(db, { desde, hasta, estado = "TODOS", cargo = "", cargoId = "" } = {}) {
   if (!FECHA.test(String(desde || "")) || !FECHA.test(String(hasta || ""))) throw err(400, "Elegí el rango de fechas.");
   if (hasta < desde) throw err(400, "El rango está al revés.");
   if ((new Date(`${hasta}T12:00:00`) - new Date(`${desde}T12:00:00`)) / 86400000 > 400) throw err(400, "El rango puede ser de hasta 13 meses.");
@@ -109,7 +109,9 @@ async function listarDespachos(db, { desde, hasta, estado = "TODOS", cargo = "" 
   const est = String(estado || "TODOS").toUpperCase();
   if (ESTADOS.includes(est)) { where.push("estado = ?"); params.push(est); }
   else where.push("estado <> 'CANCELADO'"); // "todos" no incluye los cancelados
-  if (cargo) { where.push("creado_por = ?"); params.push(String(cargo).slice(0, 120)); }
+  // "Solo los míos": filtra por el id de quien cargó (exacto, sin confundir nombres iguales).
+  if (cargoId && Number(cargoId)) { where.push("creado_por_id = ?"); params.push(Number(cargoId)); }
+  else if (cargo) { where.push("creado_por = ?"); params.push(String(cargo).slice(0, 120)); }
   const [rows] = await db.query(`SELECT ${COLUMNAS} FROM hoja_ruta WHERE ${where.join(" AND ")} ORDER BY fecha_despacho, prioridad DESC, id`, params);
   return rows.map(aFila);
 }
@@ -254,7 +256,7 @@ function registrarRutasHojaRuta(app, db, requirePermiso) {
   };
   app.get("/api/hoja-ruta", acceso, async (req, res) => {
     try {
-      res.json({ despachos: await listarDespachos(db, { desde: req.query.desde, hasta: req.query.hasta, estado: req.query.estado, cargo: req.query.cargo }), cargadores: await quienesCargaron(db) });
+      res.json({ despachos: await listarDespachos(db, { desde: req.query.desde, hasta: req.query.hasta, estado: req.query.estado, cargo: req.query.cargo, cargoId: req.query.cargo_id }), cargadores: await quienesCargaron(db) });
     } catch (e) { salir(res, e); }
   });
   app.get("/api/hoja-ruta/pendientes", acceso, async (req, res) => {
