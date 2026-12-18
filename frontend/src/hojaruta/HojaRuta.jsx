@@ -4,7 +4,7 @@ import Cruces from "./Cruces";
 import BuscadorDireccion from "./BuscadorDireccion";
 import { articulosPorOp, listaOps } from "./ops";
 import BotonPdf from "./BotonPdf";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, ListChecks, Loader2, Pencil, Phone, Plus, RotateCcw, Truck, User, X, MapPin, Ban, Map as MapaIcon } from "lucide-react";
+import { Building2, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, ListChecks, Loader2, Pencil, Phone, Plus, RotateCcw, Truck, User, X, MapPin, Ban, Map as MapaIcon } from "lucide-react";
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -71,7 +71,9 @@ function Tarjeta({ d, puedeEditar, ocupado, onEditar, onEstado }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-orange-400 tabular-nums">OP {listaOps(d.op).join(" · ")}</span>
+            {d.manual
+              ? <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-sky-950/50 text-sky-300 border-sky-800/60">Proveedor</span>
+              : <span className="text-xs font-bold text-orange-400 tabular-nums">OP {listaOps(d.op).join(" · ")}</span>}
             <Etiqueta estado={d.estado} />
           </div>
           <p className="text-white font-bold text-base leading-tight mt-1 truncate">{d.cliente}</p>
@@ -98,7 +100,7 @@ function Tarjeta({ d, puedeEditar, ocupado, onEditar, onEstado }) {
           )}
           {d.estado === "PROGRAMADO" && puedeEditar && (
             <>
-              <button onClick={() => onEditar(d)} className="p-1.5 rounded-md border border-zinc-700 text-zinc-300 hover:bg-zinc-800" title="Modificar"><Pencil size={13} /></button>
+              {!d.manual && <button onClick={() => onEditar(d)} className="p-1.5 rounded-md border border-zinc-700 text-zinc-300 hover:bg-zinc-800" title="Modificar"><Pencil size={13} /></button>}
               <button disabled={ocupado} onClick={() => onEstado(d, "CANCELADO")} className="p-1.5 rounded-md border border-zinc-700 text-zinc-400 hover:text-red-400 hover:bg-zinc-800 disabled:opacity-50" title="Cancelar"><Ban size={13} /></button>
             </>
           )}
@@ -382,6 +384,73 @@ function Calendario({ mes, despachos, diaSel, onDia, onMes }) {
   );
 }
 
+// Alta de una parada de proveedor o destino escrito a mano (solo admin, sin corte de horario).
+function FormularioParada({ onCerrar, onGuardado }) {
+  const [f, setF] = useState({ cliente: "", direccion: "", observaciones: "", prioridad: 3, fecha_despacho: fechaMinimaDespacho() });
+  const [proveedores, setProveedores] = useState([]);
+  const [ubicada, setUbicada] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+
+  useEffect(() => { pedir("/api/proveedores").then((p) => setProveedores(Array.isArray(p) ? p : [])).catch(() => {}); }, []);
+
+  // Al escribir/elegir el nombre: si coincide con un proveedor de la lista, autocompleta su dirección.
+  const escribirNombre = (v) => {
+    const prov = proveedores.find((p) => p.nombre === v);
+    if (prov) { setF((x) => ({ ...x, cliente: v, direccion: prov.direccion || x.direccion })); setUbicada(false); }
+    else set("cliente", v);
+  };
+
+  const guardar = async (e) => {
+    e.preventDefault(); setError(""); setGuardando(true);
+    try { onGuardado(await pedir("/api/hoja-ruta/parada", { method: "POST", body: f })); }
+    catch (e2) { setError(e2.message); } finally { setGuardando(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[2000] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onCerrar}>
+      <form onSubmit={guardar} onClick={(e) => e.stopPropagation()} className="bg-[#161616] border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-xl max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 sticky top-0 bg-[#161616] z-10">
+          <h3 className="text-white font-bold">Agregar proveedor / parada</h3>
+          <button type="button" onClick={onCerrar} className="p-1.5 rounded-md text-zinc-400 hover:bg-zinc-800"><X size={18} /></button>
+        </div>
+        <div className="p-5 flex flex-col gap-4">
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Proveedor o nombre</label>
+            <input list="lista-proveedores" value={f.cliente} onChange={(e) => escribirNombre(e.target.value)} placeholder="Elegí un proveedor o escribí el nombre" className={`${campo} mt-1`} autoFocus />
+            <datalist id="lista-proveedores">{proveedores.map((p) => <option key={p.id} value={p.nombre} />)}</datalist>
+            <p className="text-[11px] text-zinc-500 mt-1">De la lista de proveedores, o un nombre a mano.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Día</label>
+              <input type="date" className={`${campo} mt-1`} value={f.fecha_despacho} onChange={(e) => set("fecha_despacho", e.target.value)} />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Prioridad</label>
+              <div className="mt-1 h-[38px] flex items-center"><Cruces valor={f.prioridad} onElegir={(n) => set("prioridad", n)} tam="text-xl" /></div>
+            </div>
+          </div>
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Dirección</label>
+            <div className="mt-1"><BuscadorDireccion valor={f.direccion} onCambiar={(v) => { set("direccion", v); setUbicada(false); }} onElegir={(t) => { set("direccion", t); setUbicada(true); }} ubicada={ubicada} /></div>
+          </div>
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Observaciones</label>
+            <textarea rows={3} className={`${campo} mt-1 resize-none`} value={f.observaciones} onChange={(e) => set("observaciones", e.target.value)} placeholder="Qué se retira/entrega, horarios, cómo descargar…" />
+          </div>
+          {error && <p className="text-sm text-red-400">{error}</p>}
+        </div>
+        <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-zinc-800 sticky bottom-0 bg-[#161616]">
+          <button type="button" onClick={onCerrar} className="px-4 py-2 rounded-md text-sm text-zinc-300 hover:bg-zinc-800">Cancelar</button>
+          <button type="submit" disabled={guardando} className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold disabled:opacity-50">{guardando ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}Agregar parada</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function HojaRuta({ usuarioActual }) {
   const hoy = new Date();
   const [vista, setVista] = useState("lista");
@@ -396,6 +465,7 @@ export default function HojaRuta({ usuarioActual }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [form, setForm] = useState(null);
+  const [formParada, setFormParada] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   const [desde, hasta] = useMemo(() => {
@@ -452,7 +522,10 @@ export default function HojaRuta({ usuarioActual }) {
           <h2 className="text-xl font-black text-white flex items-center gap-2"><Truck size={20} className="text-orange-500" />Hoja de ruta</h2>
           <p className="text-sm text-zinc-500 mt-0.5">Qué hay que despachar, cuándo y con qué prioridad.</p>
         </div>
-        <button onClick={() => setForm({})} className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold"><Plus size={16} />Nuevo despacho</button>
+        <div className="flex items-center gap-2">
+          {esAdmin && <button onClick={() => setFormParada(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-md border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-sm font-bold" title="Agregar un proveedor o una parada a mano (solo admin)"><Building2 size={16} />Proveedor</button>}
+          <button onClick={() => setForm({})} className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold"><Plus size={16} />Nuevo despacho</button>
+        </div>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap mb-4">
@@ -528,6 +601,7 @@ export default function HojaRuta({ usuarioActual }) {
       )}
 
       {form && <Formulario inicial={form} onCerrar={() => setForm(null)} onGuardado={(g) => { setForm(null); if (vista === "calendario") { const d = aFecha(g.fecha_despacho); setMes([d.getFullYear(), d.getMonth()]); setDiaSel(g.fecha_despacho); } cargar(); }} />}
+      {formParada && <FormularioParada onCerrar={() => setFormParada(false)} onGuardado={(g) => { setFormParada(false); if (vista === "calendario") { const d = aFecha(g.fecha_despacho); setMes([d.getFullYear(), d.getMonth()]); setDiaSel(g.fecha_despacho); } cargar(); }} />}
     </div>
   );
 }

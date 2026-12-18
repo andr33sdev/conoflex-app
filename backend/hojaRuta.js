@@ -37,6 +37,9 @@ async function asegurarTablaHojaRuta(db) {
   // Un despacho puede juntar varias OP ("1, 2, 3"): la columna tiene que alcanzar.
   const [col] = await db.query("SELECT CHARACTER_MAXIMUM_LENGTH AS n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'hoja_ruta' AND COLUMN_NAME = 'op'");
   if (col[0] && Number(col[0].n) < 255) await db.query("ALTER TABLE hoja_ruta MODIFY op VARCHAR(255) NOT NULL");
+  // Parada manual (proveedor o destino escrito a mano, sin OP): bandera para distinguirla de un despacho de pedido.
+  const [man] = await db.query("SHOW COLUMNS FROM hoja_ruta LIKE 'manual'");
+  if (!man.length) await db.query("ALTER TABLE hoja_ruta ADD COLUMN manual TINYINT NOT NULL DEFAULT 0");
 }
 
 const normalizarOp = (op) => limpiar(op, 40).replace(/^OP[-\s]*/i, "").trim();
@@ -112,12 +115,12 @@ function validarDespacho(b = {}) {
 
 const COLUMNAS = `id, op, cliente, DATE_FORMAT(fecha_despacho, '%Y-%m-%d') AS fecha_despacho, tipo_entrega, direccion, transporte_nombre, prioridad,
   contacto_nombre, contacto_telefono, observaciones, articulos, estado, despachado_por, DATE_FORMAT(despachado_en, '%Y-%m-%d %H:%i') AS despachado_en,
-  cancelado_motivo, creado_por_id, creado_por, DATE_FORMAT(creado_en, '%Y-%m-%d %H:%i') AS creado_en, actualizado_por, DATE_FORMAT(actualizado_en, '%Y-%m-%d %H:%i') AS actualizado_en`;
+  cancelado_motivo, manual, creado_por_id, creado_por, DATE_FORMAT(creado_en, '%Y-%m-%d %H:%i') AS creado_en, actualizado_por, DATE_FORMAT(actualizado_en, '%Y-%m-%d %H:%i') AS actualizado_en`;
 
 const aFila = (r) => {
   let articulos = [];
   try { articulos = r.articulos ? JSON.parse(r.articulos) : []; } catch { articulos = []; }
-  return { ...r, articulos };
+  return { ...r, articulos, manual: !!r.manual };
 };
 
 const esAdmin = (u) => String(u?.rol || "").toUpperCase() === "ADMIN";
@@ -158,6 +161,37 @@ async function crearDespacho(db, { datos, usuario }) {
     [d.op, d.cliente, d.fecha_despacho, d.tipo_entrega, d.direccion, d.transporte_nombre, d.prioridad, d.contacto_nombre, d.contacto_telefono, d.observaciones, d.articulos, usuario?.id ?? null, limpiar(usuario?.nombre, 120) || null],
   );
   if (d.tipo_entrega !== "RETIRA") ubicarEnSegundoPlano(db, d.direccion);
+  return aFila(await leer(db, r.insertId));
+}
+
+/** Valida una parada manual (proveedor o destino escrito a mano): no lleva OP, pero sí nombre y dirección. */
+function validarParadaManual(b = {}) {
+  const cliente = limpiar(b.cliente, 255);
+  if (!cliente) throw err(400, "Poné el nombre del proveedor o destino.");
+  const direccion = limpiar(b.direccion, 300);
+  if (!direccion) throw err(400, "Falta la dirección.");
+  const fecha = String(b.fecha_despacho || "");
+  if (!FECHA.test(fecha) || Number.isNaN(new Date(`${fecha}T12:00:00`).getTime())) throw err(400, "Elegí el día.");
+  const prioridad = Number(b.prioridad ?? 3);
+  if (!Number.isInteger(prioridad) || prioridad < 1 || prioridad > 5) throw err(400, "La prioridad va de 1 a 5.");
+  return {
+    cliente, direccion, fecha_despacho: fecha, prioridad,
+    observaciones: limpiar(b.observaciones, 2000) || null,
+    contacto_nombre: limpiar(b.contacto_nombre, 150) || null,
+    contacto_telefono: limpiar(b.contacto_telefono, 60) || null,
+  };
+}
+
+/** Agrega una parada de proveedor/manual a la hoja de ruta. Solo un administrador, y sin el corte de las 15:00. */
+async function crearParadaManual(db, { datos, usuario }) {
+  if (!esAdmin(usuario)) throw err(403, "Solo un administrador puede agregar paradas de proveedor.");
+  const d = validarParadaManual(datos);
+  const [r] = await db.query(
+    `INSERT INTO hoja_ruta (op, cliente, fecha_despacho, tipo_entrega, direccion, prioridad, contacto_nombre, contacto_telefono, observaciones, manual, creado_por_id, creado_por)
+     VALUES ('', ?, ?, 'ENTREGA', ?, ?, ?, ?, ?, 1, ?, ?)`,
+    [d.cliente, d.fecha_despacho, d.direccion, d.prioridad, d.contacto_nombre, d.contacto_telefono, d.observaciones, usuario?.id ?? null, limpiar(usuario?.nombre, 120) || null],
+  );
+  ubicarEnSegundoPlano(db, d.direccion);
   return aFila(await leer(db, r.insertId));
 }
 
@@ -324,6 +358,9 @@ function registrarRutasHojaRuta(app, db, requirePermiso) {
   app.post("/api/hoja-ruta", acceso, async (req, res) => {
     try { res.json(await crearDespacho(db, { datos: req.body, usuario: await quien(req) })); } catch (e) { salir(res, e); }
   });
+  app.post("/api/hoja-ruta/parada", acceso, async (req, res) => {
+    try { res.json(await crearParadaManual(db, { datos: req.body, usuario: await quien(req) })); } catch (e) { salir(res, e); }
+  });
   app.put("/api/hoja-ruta/:id", acceso, async (req, res, next) => {
     if (!/^\d+$/.test(req.params.id)) return next();
     try { res.json(await editarDespacho(db, { id: Number(req.params.id), datos: req.body, usuario: await quien(req) })); } catch (e) { salir(res, e); }
@@ -334,4 +371,4 @@ function registrarRutasHojaRuta(app, db, requirePermiso) {
   });
 }
 
-module.exports = { pedidosPendientes, asegurarTablaHojaRuta, validarDespacho, normalizarOp, listarDespachos, opsDespachadas, crearDespacho, editarDespacho, cambiarEstado, buscarOp, quienesCargaron, registrarRutasHojaRuta, fechaMinimaDespacho, proximoHabil, TIPOS, ESTADOS };
+module.exports = { pedidosPendientes, asegurarTablaHojaRuta, validarDespacho, validarParadaManual, crearParadaManual, normalizarOp, listarDespachos, opsDespachadas, crearDespacho, editarDespacho, cambiarEstado, buscarOp, quienesCargaron, registrarRutasHojaRuta, fechaMinimaDespacho, proximoHabil, TIPOS, ESTADOS };
