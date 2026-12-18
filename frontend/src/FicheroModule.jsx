@@ -873,14 +873,23 @@ export default function FicheroModule() {
       }
     });
 
-    // Feriado pago: cada feriado del mes suma la jornada como normal diurna (solo por hora;
-    // los mensuales ya lo tienen en el sueldo). Coincide con lo que arma el PDF del backend.
+    // Feriado pago: cada feriado suma la jornada como normal diurna (solo por hora; los mensuales ya
+    // lo tienen en el sueldo). Pero suma SOLO en la quincena donde cae el feriado, según qué quincena
+    // esté tildada (primera = días 1-15, segunda = 16 en adelante), no en todo el mes. Coincide con el PDF.
     let feriadoPagoHoras = 0;
     if (!mensual) {
       const jornada = jornadaNormalDe(codigoCat);
       const prefMes = `${mesCalendario.anio}-${String(mesCalendario.mes + 1).padStart(2, "0")}-`;
+      let q1Sel = false, q2Sel = false; // qué quincenas están seleccionadas (hay días tildados)
+      celdasMes.forEach((celda) => {
+        if (celda?.data && diasTildadosExtras[`${operarioSeleccionado}_${celda.fechaISO}`]) {
+          if (Number(celda.fechaISO.slice(8, 10)) <= 15) q1Sel = true; else q2Sel = true;
+        }
+      });
       for (const fISO of Object.keys(feriadosGlobales)) {
-        if (fISO.startsWith(prefMes)) feriadoPagoHoras += jornada;
+        if (!fISO.startsWith(prefMes)) continue;
+        const dia = Number(fISO.slice(8, 10));
+        if ((dia <= 15 && q1Sel) || (dia >= 16 && q2Sel)) feriadoPagoHoras += jornada;
       }
       hNormDia += feriadoPagoHoras;
     }
