@@ -194,9 +194,12 @@ export default function MapaRuta({ fechaInicial, esAdmin, usuario }) {
     const c = (x) => `${x.lat},${x.lng}`;
     const dest = rutaVista?.vuelta ? origen : ordenadas[ordenadas.length - 1];
     const medio = rutaVista?.vuelta ? ordenadas : ordenadas.slice(0, -1);
-    const q = new URLSearchParams({ api: "1", origin: c(origen), destination: c(dest), travelmode: "driving" });
-    if (medio.length) q.set("waypoints", medio.map(c).join("|"));
-    return `https://www.google.com/maps/dir/?${q}`;
+    // Importante: NO usar URLSearchParams. En el celular, la app de Google Maps no interpreta las
+    // comas (%2C) ni las barras (%7C) codificadas en los waypoints y falla la ruta en auto (muestra
+    // "a pie" y "no se encuentra una ruta"). El formato oficial usa comas y "|" literales.
+    const partes = [`origin=${c(origen)}`, `destination=${c(dest)}`, "travelmode=driving"];
+    if (medio.length) partes.push(`waypoints=${medio.map(c).join("|")}`);
+    return `https://www.google.com/maps/dir/?api=1&${partes.join("&")}`;
   }, [origen, ordenadas, rutaVista]);
   const alternar = (id) => setFuera((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const guardarOrigen = async () => {
