@@ -1,7 +1,7 @@
 // Despacho ML · Expedición — tabla prolija para armar y despachar sin papel.
 // Vista por estado (Por preparar / Por despachar / Despachados) y acciones en lote.
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Package, Truck, FileText, Trash2, ImageOff, Search, Tag, ListChecks, Check, MoreVertical } from "lucide-react";
+import { Loader2, Package, Truck, FileText, Trash2, ImageOff, Search, Tag, ListChecks, Check, MoreVertical, ArrowUp } from "lucide-react";
 import { api } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 import VisorPdf from "./VisorPdf";
@@ -46,6 +46,7 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
   const [loteBusy, setLoteBusy] = useState(false);
   const [menu, setMenu] = useState(null);     // id del pedido con el menú de etiquetas abierto
   const [modoSel, setModoSel] = useState("lote"); // qué se hace con la selección: "lote" (preparar/despachar) o "etiqueta"
+  const [flexArriba, setFlexArriba] = useState(false); // agrupar los pedidos con etiqueta FLEX arriba de todo
 
   // Solo el rol MERCADOLIBRE OFICINA puede ver el menú y aplicar etiquetas.
   const puedeEtiquetar = String(usuarioActual?.rol || "").toUpperCase().trim() === "MERCADOLIBRE OFICINA";
@@ -94,13 +95,17 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
     base.forEach((it) => { c[estadoDe(it)]++; });
     return c;
   }, [base]);
-  const lista = useMemo(() => base
-    .filter((it) => estadoDe(it) === filtro)
-    .filter((it) => !term
-      || (it.sku || "").toLowerCase().includes(term)
-      || (it.envio_id || "").toLowerCase().includes(term)
-      || (it.producto || "").toLowerCase().includes(term)),
-    [base, filtro, term]);
+  const lista = useMemo(() => {
+    const l = base
+      .filter((it) => estadoDe(it) === filtro)
+      .filter((it) => !term
+        || (it.sku || "").toLowerCase().includes(term)
+        || (it.envio_id || "").toLowerCase().includes(term)
+        || (it.producto || "").toLowerCase().includes(term));
+    // Con FLEX arriba: los pedidos con etiqueta FLEX van primero (orden estable para el resto).
+    if (flexArriba) return [...l].sort((a, b) => (b.etiqueta === "FLEX") - (a.etiqueta === "FLEX"));
+    return l;
+  }, [base, filtro, term, flexArriba]);
 
   // Lote: en "preparar" se prepara, en "despachar" se despacha.
   const campoLote = filtro === "preparar" ? "preparado" : "despachado";
@@ -227,7 +232,10 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                 <div>Producto</div>
                 <div className="text-center">Cant.</div>
                 <div>Cliente</div>
-                <div>N° Envío</div>
+                <button onClick={() => setFlexArriba((v) => !v)} title="Agrupar los FLEX arriba (tocá de nuevo para volver al orden normal)"
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide cursor-pointer transition-colors ${flexArriba ? "text-sky-300" : "text-zinc-500 hover:text-zinc-300"}`}>
+                  N° Envío {flexArriba && <ArrowUp size={13} />}
+                </button>
                 <div className="text-right pr-1">Acciones</div>
               </div>
 
