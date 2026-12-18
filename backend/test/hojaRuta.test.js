@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validarDespacho, cambiarEstado, editarDespacho, normalizarOp, listarDespachos } = require("../hojaRuta");
+const { validarDespacho, cambiarEstado, editarDespacho, normalizarOp, listarDespachos, pedidosPendientes } = require("../hojaRuta");
 
 const base = { op: "OP-1234", cliente: "Vial SA", fecha_despacho: "2026-11-10", tipo_entrega: "ENTREGA", direccion: "Calle 1", prioridad: 4 };
 
@@ -70,4 +70,35 @@ test("'solo los míos' filtra por creado_por_id; por nombre usa creado_por", asy
 
   const todos = await cap({});
   assert.ok(!/creado_por(_id)? = \?/.test(todos.sql));
+});
+
+// Doble seguridad: una OP marcada DESPACHADO en la hoja de ruta no vuelve a salir como pendiente.
+function dbPendientes({ ya = [] }) {
+  return {
+    async query(sql) {
+      if (/FROM estado_pedidos/.test(sql) && /GROUP BY op/.test(sql)) return [[{ op: "100", mx: "2026-12-10" }]];
+      if (/FROM estado_pedidos/.test(sql)) return [[{ op: "100", cliente: "La Meseta", modelo: "Cono 50", detalles: "", cantidad: 10, fecha: "2026-12-10" }]];
+      if (/FROM hoja_ruta/.test(sql)) return [ya];
+      return [[]];
+    },
+  };
+}
+
+test("pedidosPendientes: sin despacho en hoja de ruta, la OP aparece como pendiente", async () => {
+  const r = await pedidosPendientes(dbPendientes({ ya: [] }), { q: "meseta" });
+  assert.equal(r.length, 1);
+  assert.deepEqual(r[0].ops.map((o) => o.op), ["100"]);
+});
+
+test("pedidosPendientes: si la OP ya está DESPACHADA en la hoja de ruta, no vuelve a salir", async () => {
+  const ya = [{ op: "100", fecha_despacho: "2026-12-12", estado: "DESPACHADO", creado_por: "Carina" }];
+  const r = await pedidosPendientes(dbPendientes({ ya }), { q: "meseta" });
+  assert.equal(r.length, 0); // el cliente queda sin OP pendientes -> no se lista
+});
+
+test("pedidosPendientes: un despacho solo PROGRAMADO no la oculta (sigue pendiente, con aviso)", async () => {
+  const ya = [{ op: "100", fecha_despacho: "2026-12-20", estado: "PROGRAMADO", creado_por: "Carina" }];
+  const r = await pedidosPendientes(dbPendientes({ ya }), { q: "meseta" });
+  assert.equal(r.length, 1);
+  assert.equal(r[0].ops[0].ya[0].estado, "PROGRAMADO");
 });

@@ -233,6 +233,11 @@ async function pedidosPendientes(db, { q = "", exacto = false } = {}) {
   if (todas.length) {
     const [ya] = await db.query(`SELECT op, DATE_FORMAT(fecha_despacho, '%Y-%m-%d') AS fecha_despacho, estado, creado_por FROM hoja_ruta WHERE estado <> 'CANCELADO' AND (${todas.map(() => ENTRE_OPS).join(" OR ")}) ORDER BY fecha_despacho`, todas);
     for (const c of lista) for (const o of c.ops) o.ya = ya.filter((y) => listarOps(y.op).includes(o.op)).map(({ fecha_despacho, estado, creado_por }) => ({ fecha_despacho, estado, creado_por }));
+    // Doble seguridad con el Sheets: si una OP ya tiene un despacho marcado DESPACHADO en la hoja de ruta
+    // (botón "Despachado"), no vuelve a salir como pendiente. Si la marcó el Sheets (fecha de despacho),
+    // ya quedó afuera por SIN_DESPACHO. Lo que pase primero la saca; reabrir el despacho la vuelve a mostrar.
+    for (const c of lista) c.ops = c.ops.filter((o) => !(o.ya || []).some((y) => y.estado === "DESPACHADO"));
+    return lista.filter((c) => c.ops.length);
   }
   return lista;
 }
