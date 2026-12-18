@@ -15,7 +15,8 @@ const ETQ = {
 };
 function EtiquetaPill({ tipo }) {
   if (!ETQ[tipo]) return null;
-  return <span className={`inline-flex items-center text-[11px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-md border ${ETQ[tipo]}`}>{tipo}</span>;
+  // Mismo ancho que el pill del N° de envío (w-full en la columna) y palabra centrada.
+  return <span className={`flex w-full items-center justify-center text-[11px] font-extrabold uppercase tracking-wide px-2 py-1 rounded-lg border ${ETQ[tipo]}`}>{tipo}</span>;
 }
 
 // En qué columna de trabajo cae cada pedido.
@@ -44,6 +45,7 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
   const [sel, setSel] = useState(null);       // null = sin selección; Set = modo selección
   const [loteBusy, setLoteBusy] = useState(false);
   const [menu, setMenu] = useState(null);     // id del pedido con el menú de etiquetas abierto
+  const [modoSel, setModoSel] = useState("lote"); // qué se hace con la selección: "lote" (preparar/despachar) o "etiqueta"
 
   // Solo el rol MERCADOLIBRE OFICINA puede ver el menú y aplicar etiquetas.
   const puedeEtiquetar = String(usuarioActual?.rol || "").toUpperCase().trim() === "MERCADOLIBRE OFICINA";
@@ -123,6 +125,20 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
     await cargar();
   };
 
+  // Aplicar la misma etiqueta a todos los seleccionados a la vez.
+  const abrirSel = (modo) => { setModoSel(modo); setSel(new Set()); };
+  const aplicarEtiquetaLote = async (etiqueta) => {
+    const ids = [...(sel || [])];
+    if (!ids.length) { setSel(null); return; }
+    setLoteBusy(true);
+    setItems((xs) => (xs || []).map((x) => (ids.includes(x.id) ? { ...x, etiqueta } : x))); // optimista
+    await Promise.all(ids.map((id) =>
+      api(`/api/despacho-ml/${id}/etiqueta`, { method: "PATCH", body: { etiqueta } }).catch(() => {})));
+    setLoteBusy(false);
+    setSel(null);
+    await cargar();
+  };
+
   if (items === null) return <div className="grid place-items-center py-24 text-zinc-500"><Loader2 className="animate-spin" /></div>;
 
   return (
@@ -150,12 +166,21 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
       </div>
 
       {/* Barra de acciones en lote */}
-      {puedeLote && lista.length > 0 && (
+      {lista.length > 0 && (puedeLote || puedeEtiquetar) && (
         <div className="flex items-center justify-between gap-3 mb-3 min-h-[40px]">
           {!seleccionando ? (
-            <button onClick={() => setSel(new Set())} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm font-bold text-zinc-200 hover:bg-white/[0.1] cursor-pointer">
-              <ListChecks size={16} /> {filtro === "preparar" ? "Preparar varios" : "Despachar varios"}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              {puedeLote && (
+                <button onClick={() => abrirSel("lote")} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm font-bold text-zinc-200 hover:bg-white/[0.1] cursor-pointer">
+                  <ListChecks size={16} /> {filtro === "preparar" ? "Preparar varios" : "Despachar varios"}
+                </button>
+              )}
+              {puedeEtiquetar && (
+                <button onClick={() => abrirSel("etiqueta")} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm font-bold text-zinc-200 hover:bg-white/[0.1] cursor-pointer">
+                  <Tag size={16} /> Etiquetar varios
+                </button>
+              )}
+            </div>
           ) : (
             <>
               <div className="flex items-center gap-3 text-sm">
@@ -164,13 +189,21 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                   {sel.size === lista.length ? "Quitar todo" : "Seleccionar todo"}
                 </button>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap justify-end">
                 <button onClick={() => setSel(null)} className="px-3.5 py-2 rounded-xl text-sm font-bold text-zinc-300 hover:text-white hover:bg-white/[0.06] cursor-pointer">Cancelar</button>
-                <button onClick={aplicarLote} disabled={sel.size === 0 || loteBusy}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default ${filtro === "preparar" ? "bg-emerald-500 text-black hover:bg-emerald-400" : "bg-indigo-500 text-white hover:bg-indigo-400"}`}>
-                  {loteBusy ? <Loader2 size={15} className="animate-spin" /> : (filtro === "preparar" ? <Package size={15} /> : <Truck size={15} />)}
-                  {filtro === "preparar" ? `Preparar ${sel.size}` : `Despachar ${sel.size}`}
-                </button>
+                {modoSel === "lote" ? (
+                  <button onClick={aplicarLote} disabled={sel.size === 0 || loteBusy}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default ${filtro === "preparar" ? "bg-emerald-500 text-black hover:bg-emerald-400" : "bg-indigo-500 text-white hover:bg-indigo-400"}`}>
+                    {loteBusy ? <Loader2 size={15} className="animate-spin" /> : (filtro === "preparar" ? <Package size={15} /> : <Truck size={15} />)}
+                    {filtro === "preparar" ? `Preparar ${sel.size}` : `Despachar ${sel.size}`}
+                  </button>
+                ) : (
+                  <>
+                    <button onClick={() => aplicarEtiquetaLote("FLEX")} disabled={sel.size === 0 || loteBusy} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default bg-sky-500/20 text-sky-200 border border-sky-500/40 hover:bg-sky-500/30"><span className="w-2.5 h-2.5 rounded-full bg-sky-400" />FLEX {sel.size}</button>
+                    <button onClick={() => aplicarEtiquetaLote("RETIRO")} disabled={sel.size === 0 || loteBusy} className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default bg-pink-500/20 text-pink-200 border border-pink-500/40 hover:bg-pink-500/30"><span className="w-2.5 h-2.5 rounded-full bg-pink-400" />RETIRO {sel.size}</button>
+                    <button onClick={() => aplicarEtiquetaLote(null)} disabled={sel.size === 0 || loteBusy} className="px-3.5 py-2 rounded-xl text-sm font-bold text-zinc-300 border border-white/[0.1] hover:bg-white/[0.06] cursor-pointer disabled:opacity-40 disabled:cursor-default">Quitar</button>
+                  </>
+                )}
               </div>
             </>
           )}
@@ -238,9 +271,9 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                       </div>
 
                       {/* N° de envío — bien visible; si hay etiqueta, va justo debajo */}
-                      <div className="min-w-0 flex flex-col items-start gap-1.5">
+                      <div className="min-w-0 flex flex-col items-stretch gap-1.5">
                         {it.envio_id ? (
-                          <span className="inline-flex items-center gap-1 font-mono text-[13px] font-extrabold text-[#ff8a4d] bg-[#FF5A00]/[0.12] border border-[#FF5A00]/40 px-2 py-1.5 rounded-lg max-w-full" title="N° de envío">
+                          <span className="flex w-full items-center justify-center gap-1 font-mono text-[13px] font-extrabold text-[#ff8a4d] bg-[#FF5A00]/[0.12] border border-[#FF5A00]/40 px-2 py-1.5 rounded-lg" title="N° de envío">
                             <Tag size={12} className="shrink-0" /><span className="truncate">{it.envio_id}</span>
                           </span>
                         ) : <span className="text-zinc-600 text-xs">—</span>}
