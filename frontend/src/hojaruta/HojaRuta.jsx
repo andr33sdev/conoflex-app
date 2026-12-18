@@ -4,7 +4,7 @@ import Cruces from "./Cruces";
 import BuscadorDireccion from "./BuscadorDireccion";
 import { articulosPorOp, listaOps } from "./ops";
 import BotonPdf from "./BotonPdf";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ListChecks, Loader2, Pencil, Phone, Plus, RotateCcw, Truck, User, X, MapPin, Ban, Map as MapaIcon } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, ListChecks, Loader2, Pencil, Phone, Plus, RotateCcw, Truck, User, X, MapPin, Ban, Map as MapaIcon } from "lucide-react";
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -15,6 +15,40 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 const diaSemana = (d) => (d.getDay() + 6) % 7;
 const tituloDia = (s) => { const d = aFecha(s); return `${DIAS[diaSemana(d)]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
 const TIPOS = { ENTREGA: "Entrega a domicilio", TRANSPORTE: "Por transporte", RETIRA: "Retira el cliente" };
+
+// Cierre de carga: cada día hábil cierra a las 15:00 del día hábil anterior (misma regla que el backend).
+const CIERRE_MIN = 15 * 60; // 15:00
+const AVISO_MIN = 14 * 60; // 14:00
+const horaArg = (ahora = new Date()) => {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(ahora).filter((x) => x.type !== "literal").map((x) => [x.type, x.value]),
+  );
+  return { fecha: `${p.year}-${p.month}-${p.day}`, min: (Number(p.hour) % 24) * 60 + Number(p.minute) };
+};
+const esHabil = (s) => ![0, 6].includes(aFecha(s).getDay());
+const proximoHabil = (s) => { const d = aFecha(s); do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6); return iso(d); };
+const fechaMinimaDespacho = (ahora = new Date()) => { const { fecha, min } = horaArg(ahora); let c = proximoHabil(fecha); if (!esHabil(fecha) || min >= CIERRE_MIN) c = proximoHabil(c); return c; };
+const diaCorto = (s) => { const d = aFecha(s); return `${DIAS[diaSemana(d)]} ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`; };
+
+// Cartel entre las 14:00 y las 15:00: recuerda que queda hasta las 15:00 para cerrar la ruta del próximo día hábil.
+function AvisoCierre() {
+  const [ahora, setAhora] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setAhora(new Date()), 20000); return () => clearInterval(t); }, []);
+  const { fecha, min } = horaArg(ahora);
+  if (!esHabil(fecha) || min < AVISO_MIN || min >= CIERRE_MIN) return null;
+  const quedan = CIERRE_MIN - min;
+  return (
+    <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.12] to-amber-500/[0.04] px-4 py-3">
+      <span className="shrink-0 mt-0.5 w-9 h-9 grid place-items-center rounded-xl bg-amber-500/15 text-amber-300"><Clock size={18} /></span>
+      <div className="min-w-0">
+        <p className="text-sm font-bold text-amber-200">Cierre de carga en {quedan} min <span className="font-normal text-amber-200/70">· hasta las 15:00</span></p>
+        <p className="text-[13px] text-zinc-300 mt-0.5">Terminá de cargar la ruta de <span className="font-semibold text-white first-letter:uppercase">{diaCorto(proximoHabil(fecha))}</span>. Después de las 15:00 ya se carga para el día hábil siguiente.</p>
+      </div>
+      <span className="ml-auto shrink-0 mt-1 w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" aria-hidden />
+    </div>
+  );
+}
 
 async function pedir(path, opciones) {
   const res = await fetch(`${API_BASE_URL}${path}`, opciones && { ...opciones, headers: { "Content-Type": "application/json" }, body: JSON.stringify(opciones.body) });
@@ -79,7 +113,7 @@ const campo = "w-full bg-[#0d0d0d] border border-zinc-700 rounded-md px-3 py-2 t
 
 function Formulario({ inicial, onCerrar, onGuardado }) {
   const editando = !!inicial?.id;
-  const [f, setF] = useState({ ...VACIO, fecha_despacho: iso(new Date()), ...inicial });
+  const [f, setF] = useState({ ...VACIO, fecha_despacho: fechaMinimaDespacho(), ...inicial });
   const [info, setInfo] = useState(null);
   const [buscando, setBuscando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -245,7 +279,8 @@ function Formulario({ inicial, onCerrar, onGuardado }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Día de despacho</label>
-              <input type="date" className={`${campo} mt-1`} value={f.fecha_despacho} onChange={(e) => set("fecha_despacho", e.target.value)} />
+              <input type="date" className={`${campo} mt-1`} value={f.fecha_despacho} min={editando ? undefined : fechaMinimaDespacho()} onChange={(e) => set("fecha_despacho", e.target.value)} />
+              {!editando && <p className="text-[11px] text-zinc-500 mt-1">Cierra 15:00. Primer día disponible: <span className="text-zinc-300 font-semibold first-letter:uppercase">{diaCorto(fechaMinimaDespacho())}</span>.</p>}
             </div>
             <div>
               <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Prioridad</label>
@@ -449,6 +484,7 @@ export default function HojaRuta({ usuarioActual }) {
         ))}
       </div>
 
+      <AvisoCierre />
       {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
       {vista === "mapa" ? (
         <MapaRuta fechaInicial={diaSel} esAdmin={esAdmin} usuario={usuarioActual?.nombre} />

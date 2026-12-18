@@ -45,6 +45,36 @@ const listarOps = (texto) => [...new Set(String(texto || "").split(/[,;\n]+/).ma
 /** Condición SQL: la OP está dentro de la lista guardada en hoja_ruta.op. */
 const ENTRE_OPS = "FIND_IN_SET(?, REPLACE(op, ' ', '')) > 0";
 
+// Cierre de carga de la hoja de ruta: cada día hábil cierra a las 15:00 del día hábil anterior.
+// Antes de las 15:00 se puede cargar para el próximo día hábil; pasada esa hora, ese día ya cerró
+// y el mínimo pasa al siguiente hábil. (Sábado/domingo: el próximo hábil ya está cerrado.)
+const CIERRE_MIN = 15 * 60; // 15:00
+const AVISO_MIN = 14 * 60; // 14:00 (desde acá se avisa que queda hasta las 15:00)
+const DIAS_NOM = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+// Fecha (YYYY-MM-DD) y minutos del día, en hora de Argentina.
+function horaArg(ahora = new Date()) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(ahora).filter((x) => x.type !== "literal").map((x) => [x.type, x.value]),
+  );
+  return { fecha: `${p.year}-${p.month}-${p.day}`, min: (Number(p.hour) % 24) * 60 + Number(p.minute) };
+}
+const esHabil = (iso) => ![0, 6].includes(new Date(`${iso}T12:00:00`).getDay());
+/** Próximo día hábil (lunes a viernes) después de la fecha dada. */
+function proximoHabil(iso) {
+  const d = new Date(`${iso}T12:00:00`);
+  do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+/** Primer día para el que se puede cargar ruta ahora. */
+function fechaMinimaDespacho(ahora = new Date()) {
+  const { fecha, min } = horaArg(ahora);
+  let candidato = proximoHabil(fecha);
+  if (!esHabil(fecha) || min >= CIERRE_MIN) candidato = proximoHabil(candidato); // el próximo hábil ya cerró
+  return candidato;
+}
+const diaBonito = (iso) => { const d = new Date(`${iso}T12:00:00`); return `${DIAS_NOM[d.getDay()]} ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`; };
+
 /** Valida y limpia lo que carga ventas. Devuelve los campos listos para guardar o lanza un error con el motivo. */
 function validarDespacho(b = {}) {
   const op = listarOps(b.op).join(", ");
@@ -118,6 +148,10 @@ async function listarDespachos(db, { desde, hasta, estado = "TODOS", cargo = "",
 
 async function crearDespacho(db, { datos, usuario }) {
   const d = validarDespacho(datos);
+  const minima = fechaMinimaDespacho();
+  if (d.fecha_despacho < minima) {
+    throw err(400, `La carga de la hoja de ruta cierra a las 15:00. El primer día que podés cargar ahora es el ${diaBonito(minima)}.`);
+  }
   const [r] = await db.query(
     `INSERT INTO hoja_ruta (op, cliente, fecha_despacho, tipo_entrega, direccion, transporte_nombre, prioridad, contacto_nombre, contacto_telefono, observaciones, articulos, creado_por_id, creado_por)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -300,4 +334,4 @@ function registrarRutasHojaRuta(app, db, requirePermiso) {
   });
 }
 
-module.exports = { pedidosPendientes, asegurarTablaHojaRuta, validarDespacho, normalizarOp, listarDespachos, opsDespachadas, crearDespacho, editarDespacho, cambiarEstado, buscarOp, quienesCargaron, registrarRutasHojaRuta, TIPOS, ESTADOS };
+module.exports = { pedidosPendientes, asegurarTablaHojaRuta, validarDespacho, normalizarOp, listarDespachos, opsDespachadas, crearDespacho, editarDespacho, cambiarEstado, buscarOp, quienesCargaron, registrarRutasHojaRuta, fechaMinimaDespacho, proximoHabil, TIPOS, ESTADOS };

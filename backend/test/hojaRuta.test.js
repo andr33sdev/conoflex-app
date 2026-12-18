@@ -121,3 +121,15 @@ test("opsDespachadas: sin OP devuelve set vacío y no consulta", async () => {
   assert.equal(set.size, 0);
   assert.equal(consulto, false);
 });
+
+const { fechaMinimaDespacho } = require("../hojaRuta");
+test("fechaMinimaDespacho: antes de las 15:00 habilita el próximo día hábil; después, el siguiente", () => {
+  // Viernes 18/12/2026
+  assert.equal(fechaMinimaDespacho(new Date("2026-12-18T14:00:00Z")), "2026-12-21"); // 11:00 ARG -> lunes
+  assert.equal(fechaMinimaDespacho(new Date("2026-12-18T18:15:00Z")), "2026-12-22"); // 15:15 ARG -> martes (lunes cerró)
+  // Martes 22/12/2026
+  assert.equal(fechaMinimaDespacho(new Date("2026-12-22T17:40:00Z")), "2026-12-23"); // 14:40 ARG -> miércoles
+  assert.equal(fechaMinimaDespacho(new Date("2026-12-22T18:20:00Z")), "2026-12-24"); // 15:20 ARG -> jueves
+  // Sábado 19/12/2026: el lunes ya está cerrado -> martes
+  assert.equal(fechaMinimaDespacho(new Date("2026-12-19T13:00:00Z")), "2026-12-22");
+});
