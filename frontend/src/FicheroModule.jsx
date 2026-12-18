@@ -625,37 +625,32 @@ export default function FicheroModule() {
     }));
   };
 
+  // Un día cuenta como trabajado si tiene horas (normales o extra). El desglose suma las normales
+  // de los días tildados, así que hay que tildar también los días sin extras (si no, sus normales
+  // no entran: ej. un día de 9 hs justas quedaría afuera).
+  const tieneHoras = (d) => ((d?.horasNormales || 0) + (d?.horasExtrasDiurnas || 0) + (d?.horasExtrasNocturnas || 0)) > 0;
+
   const tildarTodasExtras = (tildar = true) => {
     setDiasTildadosExtras((prev) => {
       const nuevo = { ...prev };
       celdasMes.forEach((celda) => {
-        if (celda?.data) {
-          const hsExt =
-            (celda.data.horasExtrasDiurnas || 0) +
-            (celda.data.horasExtrasNocturnas || 0);
-          if (hsExt > 0) {
-            nuevo[`${operarioSeleccionado}_${celda.fechaISO}`] = tildar;
-          }
-        }
+        if (celda?.data && tieneHoras(celda.data)) nuevo[`${operarioSeleccionado}_${celda.fechaISO}`] = tildar;
       });
       return nuevo;
     });
   };
 
-  // Tilda las extras de una quincena: parte 1 = días 1 al 15, parte 2 = del 16 al último del mes.
-  // Cada botón deja la otra quincena como está: así se puede liquidar una quincena sin pisar la otra.
+  // Tilda una quincena entera: parte 1 = días 1 al 15, parte 2 = del 16 al último del mes.
+  // Toma todos los días trabajados del rango (con o sin extras). Deja la otra quincena como está,
+  // para poder liquidar una quincena sin pisar la otra.
   const tildarQuincena = (parte) => {
     setDiasTildadosExtras((prev) => {
       const nuevo = { ...prev };
       celdasMes.forEach((celda) => {
-        if (!celda?.data) return;
+        if (!celda?.data || !tieneHoras(celda.data)) return;
         const dia = Number(celda.fechaISO.slice(8, 10));
         const enRango = parte === 1 ? dia <= 15 : dia >= 16;
-        if (!enRango) return;
-        const hsExt =
-          (celda.data.horasExtrasDiurnas || 0) +
-          (celda.data.horasExtrasNocturnas || 0);
-        if (hsExt > 0) nuevo[`${operarioSeleccionado}_${celda.fechaISO}`] = true;
+        if (enRango) nuevo[`${operarioSeleccionado}_${celda.fechaISO}`] = true;
       });
       return nuevo;
     });
