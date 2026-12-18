@@ -248,6 +248,23 @@ async function quienesCargaron(db) {
   return rows.map((r) => r.creado_por);
 }
 
+/**
+ * De una lista de OP, cuáles ya tienen un despacho marcado DESPACHADO en la hoja de ruta.
+ * Devuelve un Set de números de OP normalizados. Sirve para que "Despachar pedidos" también
+ * oculte lo despachado por el botón (misma regla que la hoja de ruta), además de lo del Sheets.
+ */
+async function opsDespachadas(db, ops) {
+  const nums = [...new Set((ops || []).map(normalizarOp).filter(Boolean))];
+  if (!nums.length) return new Set();
+  const [rows] = await db.query(
+    `SELECT op FROM hoja_ruta WHERE estado = 'DESPACHADO' AND (${nums.map(() => ENTRE_OPS).join(" OR ")})`,
+    nums,
+  );
+  const set = new Set();
+  for (const r of rows) for (const n of listarOps(r.op)) set.add(n);
+  return set;
+}
+
 function registrarRutasHojaRuta(app, db, requirePermiso) {
   const acceso = requirePermiso("hoja-de-ruta");
   const quien = async (req) => {
@@ -283,4 +300,4 @@ function registrarRutasHojaRuta(app, db, requirePermiso) {
   });
 }
 
-module.exports = { pedidosPendientes, asegurarTablaHojaRuta, validarDespacho, normalizarOp, listarDespachos, crearDespacho, editarDespacho, cambiarEstado, buscarOp, quienesCargaron, registrarRutasHojaRuta, TIPOS, ESTADOS };
+module.exports = { pedidosPendientes, asegurarTablaHojaRuta, validarDespacho, normalizarOp, listarDespachos, opsDespachadas, crearDespacho, editarDespacho, cambiarEstado, buscarOp, quienesCargaron, registrarRutasHojaRuta, TIPOS, ESTADOS };
