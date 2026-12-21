@@ -274,11 +274,13 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     const [asig] = await db.query(
       `SELECT a.id, a.item_id, ${FECHA("a.fecha")} AS fecha, a.turno, a.maquina_id, m.nombre AS maquina, a.cantidad, a.operario,
               a.ingenieria_id, ing.nombre_version AS receta_version, a.receta_confirmada,
-              i.lote, i.semielaborado_codigo, i.semielaborado_nombre, i.notas AS motivo, i.origen
+              COALESCE(ing.tiempo_pieza_seg, inga.tiempo_pieza_seg) AS tiempo_pieza_seg,
+              i.semielaborado_id, i.lote, i.semielaborado_codigo, i.semielaborado_nombre, i.notas AS motivo, i.origen
          FROM prod_asignaciones a
          JOIN prod_plan_items i ON i.id = a.item_id
          LEFT JOIN prod_maquinas m ON m.id = a.maquina_id
          LEFT JOIN ingenierias ing ON ing.id = a.ingenieria_id
+         LEFT JOIN ingenierias inga ON inga.semielaborado_id = i.semielaborado_id AND inga.es_activa = 1
         WHERE a.fecha BETWEEN ? AND ? ORDER BY a.fecha, a.turno, a.id`,
       [lunes, fin],
     );
