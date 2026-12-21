@@ -1,7 +1,7 @@
 // Vista principal del día: una grilla que se lee de un vistazo, MÁQUINA por TURNO.
 // Para cada máquina se ve qué produce de día y de noche, en qué estado, y las acciones
 // (activar en tablet, aprobar lo cargado) quedan a la mano.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
 import { AlertTriangle, Check, Cog, Copy, GripVertical, Moon, Rocket, Sun, User } from "lucide-react";
 import { Boton, Chip, Barra } from "../produccion/ui";
@@ -29,15 +29,18 @@ function Tarjeta({ a, lanzado, onAbrir, onAprobar, onSoltarCard }) {
   const cant = a.real ? a.real.buenas : a.cantidad;
   const pendientes = a.real?.cargas_pendientes?.length ? a.real.cargas_pendientes : null;
   const enMarcha = a.real || lanzado;
+  // Evita que el click abra el panel del turno cuando en realidad se estaba arrastrando la tarjeta.
+  const arrastrado = useRef(false);
   return (
     <motion.div
       drag={!!onSoltarCard} dragSnapToOrigin dragElastic={0.18} dragMomentum={false}
-      onDragEnd={(ev, info) => onSoltarCard && onSoltarCard(a, info.point)}
+      onDragStart={() => { arrastrado.current = true; }}
+      onDragEnd={(ev, info) => { if (onSoltarCard) onSoltarCard(a, info.point); setTimeout(() => { arrastrado.current = false; }, 60); }}
       whileHover={{ y: -2 }} whileDrag={{ scale: 1.04, zIndex: 50, boxShadow: "0 24px 50px -12px rgba(0,0,0,0.9)" }} transition={SPRING}
       className="group relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_6px_20px_-12px_rgba(0,0,0,0.9)]"
       style={{ background: `linear-gradient(135deg, ${e.c}18 0%, #16161b 46%)` }}>
       <span className="absolute inset-y-0 left-0 w-[4px]" style={{ background: e.c, boxShadow: `0 0 14px ${e.c}cc` }} />
-      <button onClick={onAbrir} className="w-full text-left pl-4 pr-3 pt-2.5 pb-2.5 cursor-pointer">
+      <button onClick={() => { if (arrastrado.current) return; onAbrir(); }} className="w-full text-left pl-4 pr-3 pt-2.5 pb-2.5 cursor-pointer">
         <div className="flex items-start justify-between gap-2">
           <p className="text-[14px] font-bold text-white leading-snug min-w-0 truncate">{sinSemi(a.semielaborado_nombre)}</p>
           <span className="shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[10px] font-extrabold uppercase tracking-wide"
