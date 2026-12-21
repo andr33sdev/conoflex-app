@@ -84,6 +84,11 @@ async function asegurarTablasProduccion(db) {
       KEY idx_turno (fecha, turno),
       KEY idx_item (item_id)
     )`);
+  // Hora de arranque dentro del turno (minutos desde el inicio del turno), para mover la barra en el Gantt.
+  const [colI] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'prod_asignaciones' AND column_name = 'inicio_min'");
+  if (!Number(colI[0].n)) {
+    await db.query("ALTER TABLE prod_asignaciones ADD COLUMN inicio_min INT NULL");
+  }
   await db.query(`
     CREATE TABLE IF NOT EXISTS prod_cargas (
       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -272,7 +277,7 @@ function registrarRutasProduccion(app, db, requirePermiso) {
       [lunes, fin],
     );
     const [asig] = await db.query(
-      `SELECT a.id, a.item_id, ${FECHA("a.fecha")} AS fecha, a.turno, a.maquina_id, m.nombre AS maquina, a.cantidad, a.operario,
+      `SELECT a.id, a.item_id, ${FECHA("a.fecha")} AS fecha, a.turno, a.maquina_id, m.nombre AS maquina, a.cantidad, a.operario, a.inicio_min,
               a.ingenieria_id, ing.nombre_version AS receta_version, a.receta_confirmada,
               COALESCE(ing.tiempo_pieza_seg, inga.tiempo_pieza_seg) AS tiempo_pieza_seg,
               i.semielaborado_id, i.lote, i.semielaborado_codigo, i.semielaborado_nombre, i.notas AS motivo, i.origen
@@ -488,6 +493,25 @@ function registrarRutasProduccion(app, db, requirePermiso) {
       sets.push("maquina_id = ?"); vals.push(req.body.maquina_id || null);
     }
     if (req.body.operario !== undefined) { sets.push("operario = ?"); vals.push(String(req.body.operario || "").trim().slice(0, 255) || null); }
+    // Mover la producción a otra hora/turno/día (arrastre en el Gantt).
+    if (req.body.turno !== undefined) {
+      const t = String(req.body.turno || "").toUpperCase();
+      if (!["DIA", "NOCHE"].includes(t)) return res.status(400).json({ error: "Turno inválido." });
+      sets.push("turno = ?"); vals.push(t);
+    }
+    if (req.body.fecha !== undefined) {
+      const f = String(req.body.fecha || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return res.status(400).json({ error: "Fecha inválida." });
+      sets.push("fecha = ?"); vals.push(f);
+    }
+    if (req.body.inicio_min !== undefined) {
+      if (req.body.inicio_min === null) { sets.push("inicio_min = ?"); vals.push(null); }
+      else {
+        const mi = entero(req.body.inicio_min);
+        if (!Number.isInteger(mi) || mi < 0 || mi > 24 * 60) return res.status(400).json({ error: "Hora de inicio inválida." });
+        sets.push("inicio_min = ?"); vals.push(mi);
+      }
+    }
     if (!sets.length) return res.status(400).json({ error: "Nada para actualizar." });
     await db.query(`UPDATE prod_asignaciones SET ${sets.join(", ")} WHERE id = ?`, [...vals, req.params.id]);
     res.json({ ok: true });

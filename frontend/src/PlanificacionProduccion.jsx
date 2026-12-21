@@ -121,7 +121,7 @@ export default function PlanificacionProduccion() {
           <div className="flex items-center justify-center gap-3 py-32 text-zinc-500"><Loader2 className="animate-spin" size={22} /> Cargando el plan…</div>
         ) : vista === "gantt" ? (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: cargando ? 0.55 : 1 }} transition={{ duration: 0.2 }}>
-            <GanttSemana plan={plan.semana === semana ? plan : null} maquinas={maquinas} onAbrirTurno={(fecha, turno) => setTurnoAbierto({ fecha, turno })} />
+            <GanttSemana plan={plan.semana === semana ? plan : null} maquinas={maquinas} onAbrirTurno={(fecha, turno) => setTurnoAbierto({ fecha, turno })} onCambio={recargar} toast={toast} />
           </motion.div>
         ) : (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: cargando ? 0.55 : 1 }} transition={{ duration: 0.2 }}>
