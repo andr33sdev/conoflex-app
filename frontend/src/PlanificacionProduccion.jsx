@@ -130,7 +130,7 @@ export default function PlanificacionProduccion() {
               onAccion={(a) => (a.tipo === "agregar" ? setAgregando(true) : a.tipo === "cargas" ? setVerCargas(true) : setTurnoAbierto({ fecha: a.fecha, turno: a.turno }))}
             />
 
-            <VistaDia plan={plan} maquinas={maquinas} onAbrirTurno={(fecha, turno) => setTurnoAbierto({ fecha, turno })} onCambio={recargar} toast={toast} />
+            <VistaDia plan={plan} maquinas={maquinas} onAbrirTurno={(fecha, turno) => setTurnoAbierto({ fecha, turno })} onCambio={recargar} onMaquinasCambio={() => setVersionMaq((v) => v + 1)} toast={toast} />
             <ListaSemana items={items} onAgregar={() => setAgregando(true)} onCambio={recargar} toast={toast} />
           </motion.div>
         )}

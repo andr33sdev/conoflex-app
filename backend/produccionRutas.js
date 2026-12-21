@@ -222,6 +222,14 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     res.json({ id: r.insertId });
   }));
 
+  // Guarda el orden en que quedaron las máquinas (se arrastran en la grilla del día).
+  app.put("/api/prod/maquinas/orden", PLAN, seguro(async (req, res) => {
+    const ids = Array.isArray(req.body.ids) ? req.body.ids.map(Number).filter(Number.isInteger) : [];
+    if (!ids.length) return res.status(400).json({ error: "Faltan las máquinas a ordenar." });
+    for (let i = 0; i < ids.length; i++) await db.query("UPDATE prod_maquinas SET orden = ? WHERE id = ?", [i, ids[i]]);
+    res.json({ ok: true });
+  }));
+
   app.put("/api/prod/maquinas/:id", PLAN, seguro(async (req, res) => {
     const sets = [];
     const vals = [];
