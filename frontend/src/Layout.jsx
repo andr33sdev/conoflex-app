@@ -8,6 +8,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Ellipsis,
+  ChevronDown,
   Moon,
   Sun,
 } from "lucide-react";
@@ -82,9 +83,29 @@ function NavItem({ item, activo, colapsado, onClick }) {
 }
 
 function MenuCompleto({ items, activeModule, colapsado, onElegir }) {
+  // Grupos que el usuario minimizó (se recuerda entre sesiones).
+  const [cerrados, setCerrados] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("cf_grupos_cerrados") || "[]"));
+    } catch {
+      return new Set();
+    }
+  });
+  const alternarGrupo = (id) =>
+    setCerrados((prev) => {
+      const n = new Set(prev);
+      n.has(id) ? n.delete(id) : n.add(id);
+      try {
+        localStorage.setItem("cf_grupos_cerrados", JSON.stringify([...n]));
+      } catch {
+        /* sin almacenamiento */
+      }
+      return n;
+    });
+
   return (
     <nav
-      className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-4 space-y-5"
+      className="flex-1 overflow-y-auto custom-scrollbar px-3 pb-4 space-y-4"
       aria-label="Módulos"
     >
       <NavItem
@@ -96,24 +117,42 @@ function MenuCompleto({ items, activeModule, colapsado, onElegir }) {
       {GRUPOS.map((g) => {
         const lista = items.filter((i) => i.grupo === g.id);
         if (!lista.length) return null;
+        const tieneActivo = lista.some((i) => i.id === activeModule);
+        // En modo íconos no se colapsa (ya es compacto); el grupo con el módulo activo se mantiene abierto.
+        const cerrado = !colapsado && cerrados.has(g.id) && !tieneActivo;
         return (
           <div key={g.id} className="space-y-0.5">
             {!colapsado ? (
-              <p className="px-3 pb-1.5 text-xs font-semibold text-zinc-500">
-                {g.label}
-              </p>
+              <button
+                onClick={() => alternarGrupo(g.id)}
+                aria-expanded={!cerrado}
+                className="group w-full flex items-center justify-between gap-2 px-3 pb-1.5 pt-0.5 text-xs font-semibold uppercase tracking-wider text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer select-none"
+              >
+                <span className="truncate">{g.label}</span>
+                <ChevronDown
+                  size={14}
+                  className={`shrink-0 text-zinc-600 group-hover:text-zinc-400 transition-transform duration-300 ease-out ${cerrado ? "-rotate-90" : ""}`}
+                />
+              </button>
             ) : (
               <div className="mx-3 mb-2 border-t border-white/[0.06]" />
             )}
-            {lista.map((it) => (
-              <NavItem
-                key={it.id}
-                item={it}
-                activo={activeModule === it.id}
-                colapsado={colapsado}
-                onClick={() => onElegir(it.id)}
-              />
-            ))}
+            <div
+              className="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
+              style={{ gridTemplateRows: cerrado ? "0fr" : "1fr" }}
+            >
+              <div className="overflow-hidden min-h-0 space-y-0.5">
+                {lista.map((it) => (
+                  <NavItem
+                    key={it.id}
+                    item={it}
+                    activo={activeModule === it.id}
+                    colapsado={colapsado}
+                    onClick={() => onElegir(it.id)}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         );
       })}
