@@ -8,6 +8,7 @@ import { useToast } from "./produccion/useToast";
 import { api, hoyISO, lunesDe, rangoSemana, semanaISO, sumarDias } from "./produccion/util";
 import ListaSemana from "./planificacion/ListaSemana";
 import VistaDia from "./planificacion/VistaDia";
+import GanttSemana from "./planificacion/GanttSemana";
 import CalendarioProducido from "./planificacion/CalendarioProducido";
 import Calidad from "./planificacion/Calidad";
 import Trazabilidad from "./planificacion/Trazabilidad";
@@ -82,11 +83,11 @@ export default function PlanificacionProduccion() {
       <div className="max-w-[1700px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-24 lg:pb-8">
         <header className="flex flex-wrap items-center gap-x-3 gap-y-3 mb-4">
           <div role="tablist" aria-label="Vista del módulo" className="flex items-center rounded-xl bg-white/[0.05] border border-white/[0.07] p-1 mr-auto">
-            {[["plan", "Planificar"], ["producido", "Producido"], ["calidad", "Calidad"], ["lote", "Lote"]].map(([id, t]) => (
+            {[["plan", "Planificar"], ["gantt", "Gantt"], ["producido", "Producido"], ["calidad", "Calidad"], ["lote", "Lote"]].map(([id, t]) => (
               <button key={id} role="tab" aria-selected={vista === id} onClick={() => setVista(id)} className={`min-h-[36px] px-4 rounded-lg text-sm font-bold transition-colors cursor-pointer ${vista === id ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>{t}</button>
             ))}
           </div>
-          {vista === "plan" && (
+          {(vista === "plan" || vista === "gantt") && (
             <>
               <div className="flex items-center rounded-xl border border-white/[0.08] bg-[#111114] p-0.5">
                 <button onClick={() => setSemana(sumarDias(semana, -7))} aria-label="Semana anterior" className="w-10 h-10 grid place-items-center rounded-lg text-zinc-300 hover:bg-white/[0.07] cursor-pointer"><ChevronLeft size={18} /></button>
@@ -122,6 +123,10 @@ export default function PlanificacionProduccion() {
           </div>
         ) : !plan ? (
           <div className="flex items-center justify-center gap-3 py-32 text-zinc-500"><Loader2 className="animate-spin" size={22} /> Cargando el plan…</div>
+        ) : vista === "gantt" ? (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: cargando ? 0.55 : 1 }} transition={{ duration: 0.2 }}>
+            <GanttSemana plan={plan.semana === semana ? plan : null} maquinas={maquinas} onAbrirTurno={(fecha, turno) => setTurnoAbierto({ fecha, turno })} />
+          </motion.div>
         ) : (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: cargando ? 0.55 : 1 }} transition={{ duration: 0.2 }}>
             <ProximoPaso
