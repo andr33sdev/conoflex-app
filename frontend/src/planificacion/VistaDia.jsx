@@ -2,61 +2,89 @@
 // Para cada máquina se ve qué produce de día y de noche, en qué estado, y las acciones
 // (activar en tablet, aprobar lo cargado) quedan a la mano.
 import { useState } from "react";
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Moon, Rocket, Sun } from "lucide-react";
-import { Boton, Chip } from "../produccion/ui";
+import { motion } from "framer-motion";
+import { AlertTriangle, Check, Cog, Moon, Rocket, Sun, User } from "lucide-react";
+import { Boton, Chip, Barra } from "../produccion/ui";
 import { api, diaCorto, diaMes, nombreDia, num, sinSemi } from "../produccion/util";
 import { estadoTurno, problemasDeTurno } from "./reglas";
 
 const SIN_MAQUINA = "sin-maquina";
+const EASE = [0.22, 1, 0.36, 1];
+const SPRING = { type: "spring", stiffness: 440, damping: 34 };
+const COLS = "minmax(112px, 176px) 1fr 1fr";
 
-// Estado visual de una asignación (color de borde + etiqueta corta).
+// Estado visual de una asignación (color + etiqueta corta).
 function estadoAsig(a, lanzado) {
-  if (a.real && a.real.estado === "APROBADA") return { borde: "#34d399", tono: "verde", texto: "Aprobado" };
-  if (a.real) return { borde: "#FFD60A", tono: "amarillo", texto: "Cargado · por aprobar" };
-  if (lanzado) return { borde: "#38bdf8", tono: "azul", texto: "En tablet" };
-  if (problemasDeTurno([a]).length) return { borde: "#ff8a4d", tono: "naranja", texto: "Faltan datos" };
-  return { borde: "#FF5A00", tono: "naranja", texto: "Planificado" };
+  if (a.real && a.real.estado === "APROBADA") return { c: "#34d399", texto: "Aprobado" };
+  if (a.real) return { c: "#FFD60A", texto: "Por aprobar" };
+  if (lanzado) return { c: "#38bdf8", texto: "En tablet" };
+  if (problemasDeTurno([a]).length) return { c: "#ff8a4d", texto: "Faltan datos" };
+  return { c: "#FF5A00", texto: "Planificado" };
 }
+
+const iniciales = (n) => (n ? n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() : "");
 
 function Tarjeta({ a, lanzado, onAbrir, onAprobar }) {
   const e = estadoAsig(a, lanzado);
   const cant = a.real ? a.real.buenas : a.cantidad;
   const pendientes = a.real?.cargas_pendientes?.length ? a.real.cargas_pendientes : null;
+  const enMarcha = a.real || lanzado;
   return (
-    <div style={{ borderLeftColor: e.borde }} className="rounded-r-lg border border-white/[0.08] border-l-[3px] bg-[#131317] p-2.5">
-      <button onClick={onAbrir} className="w-full text-left cursor-pointer">
-        <p className="text-[13px] font-semibold text-white leading-snug truncate">{sinSemi(a.semielaborado_nombre)}</p>
-        <p className="text-[12px] text-zinc-500 tabular-nums">
-          {num(cant)} u{a.operario ? ` · ${a.operario}` : " · sin operario"}
-        </p>
-        {a.motivo && <p className="text-[11px] text-zinc-500 truncate" title={a.motivo}>· {a.motivo}</p>}
-      </button>
-      <div className="mt-1.5 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: e.borde }}>
-          <span className="w-1.5 h-1.5 rounded-full" style={{ background: e.borde }} />
-          {e.texto}
-        </span>
-        {pendientes && (
-          <button onClick={() => onAprobar(pendientes)} className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 rounded-md px-2 py-0.5 cursor-pointer">
-            <Check size={12} /> Aprobar
-          </button>
+    <motion.div
+      layout whileHover={{ y: -2 }} transition={SPRING}
+      className="group relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_6px_20px_-12px_rgba(0,0,0,0.9)]"
+      style={{ background: `linear-gradient(135deg, ${e.c}18 0%, #16161b 46%)` }}>
+      <span className="absolute inset-y-0 left-0 w-[4px]" style={{ background: e.c, boxShadow: `0 0 14px ${e.c}cc` }} />
+      <button onClick={onAbrir} className="w-full text-left pl-4 pr-3 pt-2.5 pb-2.5 cursor-pointer">
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-[14px] font-bold text-white leading-snug min-w-0 truncate">{sinSemi(a.semielaborado_nombre)}</p>
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-[3px] text-[10px] font-extrabold uppercase tracking-wide"
+            style={{ background: `${e.c}1f`, color: e.c, border: `1px solid ${e.c}55` }}>
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: e.c }} />{e.texto}
+          </span>
+        </div>
+        <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+          <span className="text-[15px] font-extrabold text-white tabular-nums leading-none">{num(cant)}<span className="text-[11px] font-bold text-zinc-500 ml-0.5">u</span></span>
+          {a.operario ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] pl-0.5 pr-2 py-0.5">
+              <span className="w-4 h-4 rounded-full grid place-items-center text-[8px] font-extrabold bg-gradient-to-br from-[#FF5A00] to-[#ff8a4d] text-black">{iniciales(a.operario)}</span>
+              <span className="text-[11px] font-semibold text-zinc-300 max-w-[110px] truncate">{a.operario}</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500"><User size={11} /> sin operario</span>
+          )}
+        </div>
+        {a.motivo && <p className="mt-1 text-[11.5px] text-zinc-500 truncate" title={a.motivo}>· {a.motivo}</p>}
+        {enMarcha && (
+          <div className="mt-2">
+            <Barra total={a.cantidad} hecho={a.real ? a.real.buenas : 0} asignado={a.cantidad} />
+          </div>
         )}
-      </div>
-    </div>
+      </button>
+      {pendientes && (
+        <div className="px-3 pb-2.5 -mt-0.5">
+          <button onClick={() => onAprobar(pendientes)} className="w-full inline-flex items-center justify-center gap-1.5 text-[12px] font-bold text-emerald-200 bg-emerald-500/15 border border-emerald-500/35 hover:bg-emerald-500/25 rounded-lg py-1.5 cursor-pointer transition-colors">
+            <Check size={14} /> Aprobar carga
+          </button>
+        </div>
+      )}
+    </motion.div>
   );
 }
 
 // Una celda = lo que hace una máquina en un turno. Vacía => "Libre" (abre el turno para asignar).
 function Celda({ asigs, lanzado, sinProd, onAbrir, onAprobar }) {
-  if (sinProd) return <div className="rounded-lg border border-white/[0.05] bg-white/[0.015] p-2.5 grid place-items-center text-[12px] text-zinc-600 min-h-[70px]">No se produce</div>;
+  if (sinProd) return <div className="rounded-2xl border border-white/[0.05] bg-white/[0.015] grid place-items-center text-[12px] text-zinc-600 min-h-[76px]">No se produce</div>;
   if (!asigs.length)
     return (
-      <button onClick={onAbrir} className="w-full rounded-lg border border-dashed border-white/[0.12] hover:border-[#FF5A00]/50 hover:bg-white/[0.03] p-2.5 grid place-items-center text-[12px] text-zinc-600 hover:text-[#FF5A00] min-h-[70px] cursor-pointer transition-colors">
-        Libre
+      <button onClick={onAbrir} className="group w-full h-full min-h-[76px] rounded-2xl border border-dashed border-white/[0.12] hover:border-[#FF5A00]/60 hover:bg-[#FF5A00]/[0.05] grid place-items-center cursor-pointer transition-colors">
+        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-600 group-hover:text-[#ff8a4d] transition-colors">
+          <span className="w-5 h-5 rounded-full grid place-items-center border border-white/[0.14] group-hover:border-[#FF5A00]/60 text-lg leading-none pb-0.5">+</span> Libre
+        </span>
       </button>
     );
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {asigs.map((a) => (
         <Tarjeta key={a.id} a={a} lanzado={lanzado} onAbrir={onAbrir} onAprobar={onAprobar} />
       ))}
@@ -66,24 +94,55 @@ function Celda({ asigs, lanzado, sinProd, onAbrir, onAprobar }) {
 
 // Encabezado de una columna de turno: su estado y el botón de activar en tablet cuando está listo.
 function CabeceraTurno({ turno, info, asigs, ocupado, onActivar }) {
-  const Icono = turno === "NOCHE" ? Moon : Sun;
+  const noche = turno === "NOCHE";
+  const Icono = noche ? Moon : Sun;
   const est = estadoTurno(info, asigs);
   const problemas = problemasDeTurno(asigs);
   const listo = !info?.lanzado && !info?.sin_produccion && asigs.length > 0 && problemas.length === 0;
   const faltan = !info?.lanzado && asigs.length > 0 && problemas.length > 0;
   return (
-    <div className="flex items-center justify-between gap-2 px-1">
-      <span className={`inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider ${turno === "NOCHE" ? "text-sky-300" : "text-[#FFD60A]"}`}>
-        <Icono size={14} /> {turno === "NOCHE" ? "Noche" : "Día"}
+    <div className="flex items-center justify-between gap-2 rounded-2xl border px-3 py-2"
+      style={noche
+        ? { background: "linear-gradient(135deg, rgba(56,189,248,0.14), transparent 70%)", borderColor: "rgba(56,189,248,0.22)" }
+        : { background: "linear-gradient(135deg, rgba(255,214,10,0.14), transparent 70%)", borderColor: "rgba(255,214,10,0.22)" }}>
+      <span className={`inline-flex items-center gap-2 text-[12.5px] font-extrabold uppercase tracking-wider ${noche ? "text-sky-300" : "text-[#FFD60A]"}`}>
+        <span className={`w-6 h-6 rounded-lg grid place-items-center ${noche ? "bg-sky-400/15" : "bg-[#FFD60A]/15"}`}><Icono size={14} /></span>
+        {noche ? "Noche" : "Día"}
       </span>
       {listo ? (
-        <Boton variante="primario" icono={Rocket} onClick={onActivar} disabled={ocupado} className="!min-h-[30px] !px-2.5 !text-[11px]">Activar en tablet</Boton>
+        <Boton variante="naranja" icono={Rocket} onClick={onActivar} disabled={ocupado} className="!min-h-[32px] !px-3 !text-[11.5px]">Activar en tablet</Boton>
       ) : faltan ? (
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FFD60A]"><AlertTriangle size={12} /> faltan datos</span>
       ) : (
         <Chip tono={est.tono}>{est.texto}</Chip>
       )}
     </div>
+  );
+}
+
+// Una fila = una máquina, con su etiqueta y las celdas de Día y Noche.
+function Fila({ maq, i, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar }) {
+  const id = maq === SIN_MAQUINA ? SIN_MAQUINA : maq.id;
+  const nombre = maq === SIN_MAQUINA ? "Sin máquina" : maq.nombre;
+  const sinMaq = maq === SIN_MAQUINA;
+  const cuenta = asigsDia.filter((a) => (sinMaq ? !a.maquina_id : a.maquina_id === id)).length;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE, delay: Math.min(i * 0.035, 0.3) }}
+      className="grid gap-2.5 items-stretch" style={{ gridTemplateColumns: COLS }}>
+      <div className={`flex items-center gap-2.5 rounded-2xl px-3 py-2.5 border ${sinMaq ? "border-[#FFD60A]/25 bg-[#FFD60A]/[0.06]" : "border-white/[0.07] bg-[#131317]"}`}>
+        <span className={`shrink-0 w-9 h-9 rounded-xl grid place-items-center ${sinMaq ? "bg-[#FFD60A]/15 text-[#FFD60A]" : "bg-gradient-to-br from-white/[0.12] to-white/[0.02] text-zinc-300"}`}>
+          <Cog size={17} />
+        </span>
+        <div className="min-w-0">
+          <span className={`block text-[13.5px] font-bold truncate ${sinMaq ? "text-[#FFD60A]" : "text-white"}`}>{nombre}</span>
+          <span className="block text-[11px] text-zinc-500">{cuenta ? `${cuenta} ${cuenta === 1 ? "producción" : "producciones"}` : "libre hoy"}</span>
+        </div>
+      </div>
+      {["DIA", "NOCHE"].map((turno) => (
+        <Celda key={turno} asigs={asigsDe(id, turno)} lanzado={!!infoDe(turno)?.lanzado} sinProd={!!infoDe(turno)?.sin_produccion} onAbrir={() => onAbrirTurno(diaSel, turno)} onAprobar={aprobar} />
+      ))}
+    </motion.div>
   );
 }
 
@@ -122,56 +181,49 @@ export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, toast
   const activar = (turno) => llamar(() => api("/api/prod/turnos/lanzar", { method: "POST", body: { fecha: diaSel, turno } }), "Turno activado: ya aparece en la tablet");
   const aprobar = (ids) => llamar(async () => { for (const id of ids) await api(`/api/prod/cargas/${id}/aprobar`, { method: "PUT" }); }, ids.length > 1 ? "Cargas aprobadas" : "Carga aprobada");
 
-  const Fila = ({ maq }) => {
-    const id = maq === SIN_MAQUINA ? SIN_MAQUINA : maq.id;
-    const nombre = maq === SIN_MAQUINA ? "Sin máquina" : maq.nombre;
-    return (
-      <>
-        <div className={`flex items-center text-[13px] font-semibold rounded-lg px-3 ${maq === SIN_MAQUINA ? "text-[#FFD60A] bg-[#FFD60A]/[0.06]" : "text-white bg-[#131317]"}`}>{nombre}</div>
-        {["DIA", "NOCHE"].map((turno) => (
-          <Celda key={turno} asigs={asigsDe(id, turno)} lanzado={!!infoDe(turno)?.lanzado} sinProd={!!infoDe(turno)?.sin_produccion} onAbrir={() => onAbrirTurno(diaSel, turno)} onAprobar={aprobar} />
-        ))}
-      </>
-    );
-  };
+  const filaProps = { asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar };
 
   return (
     <section aria-label="Producción del día por máquina">
       {/* Selector de día */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-3">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-4">
         {dias.map((fecha) => {
           const sel = fecha === diaSel;
           const conCosas = plan.asignaciones.some((a) => a.fecha === fecha);
           return (
-            <button key={fecha} onClick={() => setElegido(fecha)} className={`relative shrink-0 min-w-[58px] py-2 rounded-xl border text-center cursor-pointer transition-colors ${sel ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]"}`}>
+            <motion.button key={fecha} whileTap={{ scale: 0.95 }} onClick={() => setElegido(fecha)}
+              className={`relative shrink-0 min-w-[62px] py-2.5 rounded-2xl border text-center cursor-pointer transition-colors ${sel ? "bg-gradient-to-b from-[#FF5A00] to-[#e64e00] border-[#FF5A00] text-black shadow-[0_10px_26px_-8px_rgba(255,90,0,0.6)]" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]"}`}>
               <span className="block text-[11px] font-extrabold uppercase">{diaCorto(fecha)}</span>
-              <span className={`block text-lg font-extrabold tabular-nums leading-tight ${sel ? "text-black" : "text-white"}`}>{diaMes(fecha).split(" ")[0]}</span>
+              <span className={`block text-xl font-extrabold tabular-nums leading-tight ${sel ? "text-black" : "text-white"}`}>{diaMes(fecha).split(" ")[0]}</span>
               {fecha === hoy && <span className={`absolute top-1 right-1.5 text-[8px] font-extrabold ${sel ? "text-black/70" : "text-[#FF5A00]"}`}>HOY</span>}
-              {conCosas && !sel && <span className="absolute left-1/2 -translate-x-1/2 bottom-1 w-1 h-1 rounded-full bg-[#FF5A00]" />}
-            </button>
+              {conCosas && !sel && <span className="absolute left-1/2 -translate-x-1/2 bottom-1.5 w-1 h-1 rounded-full bg-[#FF5A00]" />}
+            </motion.button>
           );
         })}
       </div>
 
-      <p className="text-sm font-bold text-white mb-3">{nombreDia(diaSel)} {diaMes(diaSel)}</p>
+      <p className="text-[15px] font-extrabold text-white mb-3 capitalize">{nombreDia(diaSel)} {diaMes(diaSel)}</p>
 
       {filas.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/[0.12] p-6 text-center text-sm text-zinc-500">
           Todavía no hay máquinas cargadas. Agregalas desde el botón “Máquinas”.
         </div>
       ) : (
-        <div className="grid gap-2 items-stretch" style={{ gridTemplateColumns: "minmax(96px, 150px) 1fr 1fr" }}>
-          <div />
-          <CabeceraTurno turno="DIA" info={infoDe("DIA")} asigs={asigsDia.filter((a) => a.turno === "DIA")} ocupado={ocupado} onActivar={() => activar("DIA")} />
-          <CabeceraTurno turno="NOCHE" info={infoDe("NOCHE")} asigs={asigsDia.filter((a) => a.turno === "NOCHE")} ocupado={ocupado} onActivar={() => activar("NOCHE")} />
-          {haySinMaquina && <Fila maq={SIN_MAQUINA} />}
-          {filas.map((m) => (
-            <Fila key={m.id} maq={m} />
+        <div className="flex flex-col gap-2.5">
+          {/* Encabezados de turno */}
+          <div className="grid gap-2.5 items-stretch" style={{ gridTemplateColumns: COLS }}>
+            <div className="flex items-end px-1 pb-1"><span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-zinc-600">Máquina</span></div>
+            <CabeceraTurno turno="DIA" info={infoDe("DIA")} asigs={asigsDia.filter((a) => a.turno === "DIA")} ocupado={ocupado} onActivar={() => activar("DIA")} />
+            <CabeceraTurno turno="NOCHE" info={infoDe("NOCHE")} asigs={asigsDia.filter((a) => a.turno === "NOCHE")} ocupado={ocupado} onActivar={() => activar("NOCHE")} />
+          </div>
+          {haySinMaquina && <Fila maq={SIN_MAQUINA} i={0} {...filaProps} />}
+          {filas.map((m, i) => (
+            <Fila key={m.id} maq={m} i={i + (haySinMaquina ? 1 : 0)} {...filaProps} />
           ))}
         </div>
       )}
 
-      <div className="flex gap-x-4 gap-y-1 flex-wrap mt-4 pt-3 border-t border-white/[0.08] text-[11px] text-zinc-500">
+      <div className="flex gap-x-4 gap-y-1 flex-wrap mt-5 pt-3 border-t border-white/[0.08] text-[11px] text-zinc-500">
         {[["#FF5A00", "Planificado"], ["#38bdf8", "En tablet"], ["#FFD60A", "Cargado · por aprobar"], ["#34d399", "Aprobado"]].map(([c, t]) => (
           <span key={t} className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ background: c }} />{t}</span>
         ))}

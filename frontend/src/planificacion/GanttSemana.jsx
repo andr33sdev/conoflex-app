@@ -1,12 +1,11 @@
 // Gantt de producción con eje de tiempo y zoom (de 1 hora a 1 día).
-// Cada máquina es una fila; dentro de la fila, lo planificado para un turno arranca al inicio del
-// turno (Día 06–18, Noche 18–06). El ancho de cada barra es la duración real = cantidad × tiempo por
-// pieza (de la ingeniería del semielaborado); si no hay tiempo cargado, se reparte la ventana del turno.
-// Las cosas que se pisan en el tiempo se apilan en carriles, así se ven en simultáneo.
-// El zoom cambia la densidad del eje. Tocar una barra abre el panel del turno.
-import { useMemo, useState } from "react";
+// Cada máquina es una fila; dentro de la fila, cada producción arranca a su hora (si se la movió) o al
+// inicio de su turno (Día 06–18, Noche 18–06). El ancho de la barra es la duración real = cantidad ×
+// tiempo por pieza; si no hay tiempo, se reparte la ventana del turno. Lo que se pisa se apila en carriles.
+// Las producciones PLANIFICADAS se pueden arrastrar entre horas (drag & drop) y se reprograman solas.
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { diaMes, nombreDia, num, sinSemi, hoyISO } from "../produccion/util";
+import { api, diaMes, nombreDia, num, sinSemi } from "../produccion/util";
 
 // Ventana horaria de cada turno (horas del día; Noche cruza a la madrugada siguiente).
 const TURNO = { DIA: [6, 18], NOCHE: [18, 30] };
@@ -33,18 +32,21 @@ function estadoDe(a, lanzado) {
 const RULER_H = 52;
 const ROW_H = 48; // alto mínimo de una fila (1 carril)
 const LANE_H = 42; // alto de cada carril apilado
-
+const SNAP = 0.25; // imán cada 15 minutos
 const altoFila = (lanes) => Math.max(ROW_H, lanes * LANE_H + 8);
+const dos = (n) => String(n).padStart(2, "0");
 
-export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
+export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, toast }) {
   const [zoomId, setZoomId] = useState("3h");
+  const [drag, setDrag] = useState(null); // { id, startX, dx, baseH, fecha, turno }
+  const [guardando, setGuardando] = useState(false);
   const zoom = ZOOMS.find((z) => z.id === zoomId) || ZOOMS[1];
   const px = zoom.px;
 
   const dias = useMemo(() => plan?.dias || [], [plan]);
   const asigs = useMemo(() => plan?.asignaciones || [], [plan]);
   const turnos = useMemo(() => plan?.turnos || [], [plan]);
-  const hoy = hoyISO();
+  const hoy = new Date().toISOString().slice(0, 10);
 
   // Máquinas: las activas + cualquiera con asignaciones esta semana (+ "sin máquina" si hace falta).
   const filas = useMemo(() => {
@@ -58,9 +60,8 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
   const ancho = totalHoras * px;
   const lanzadoDe = (fecha, turno) => !!turnos.find((t) => t.fecha === fecha && t.turno === turno)?.lanzado;
 
-  // Barras + alto de cada fila. Cada asignación arranca al inicio de su turno; su ancho es la duración
-  // real (cantidad × tiempo por pieza de la ingeniería). Si no hay tiempo cargado, se reparte la ventana
-  // del turno (∝ cantidad). Lo que se pisa en el tiempo se apila en carriles → se ve en simultáneo.
+  // Barras + alto de cada fila. Cada producción arranca a su inicio_min (si se la movió) o al inicio del
+  // turno; su ancho es la duración real (cantidad × tiempo por pieza) o, sin tiempo, un reparto del turno.
   const porFila = useMemo(() => {
     const calc = (maquinaId) => {
       const raw = [];
@@ -76,8 +77,9 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
             const cant = a.real ? a.real.buenas : a.cantidad || 0;
             const t = Number(a.tiempo_pieza_seg) || 0;
             const durH = t > 0 ? Math.max((cant * t) / 3600, 0.25) : (totCant ? (cant || 1) / totCant : 1 / grupo.length) * dur;
-            const startH = d * 24 + ini;
-            raw.push({ a, startH, endH: startH + durH, estado: estadoDe(a, lanzado), fecha: dias[d], turno });
+            const startH = d * 24 + ini + (a.inicio_min != null ? a.inicio_min / 60 : 0);
+            const estado = estadoDe(a, lanzado);
+            raw.push({ a, startH, endH: startH + durH, estado, fecha: dias[d], turno, movible: estado === "planificado" });
           }
         }
       }
@@ -90,7 +92,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
         b.lane = lane;
       }
       const lanes = Math.max(1, laneEnds.length);
-      const barras = raw.map((b) => ({ a: b.a, estado: b.estado, fecha: b.fecha, turno: b.turno, lane: b.lane, left: b.startH * px, width: Math.max((b.endH - b.startH) * px, 6) }));
+      const barras = raw.map((b) => ({ a: b.a, estado: b.estado, fecha: b.fecha, turno: b.turno, lane: b.lane, movible: b.movible, startH: b.startH, left: b.startH * px, width: Math.max((b.endH - b.startH) * px, 6) }));
       return { barras, lanes };
     };
     return filas.map((m) => {
@@ -99,6 +101,65 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filas, asigs, dias, turnos, px]);
+
+  // Convierte una hora absoluta de la semana en fecha + turno + minutos dentro del turno.
+  const ubicar = (horaAbs) => {
+    const h = Math.max(0, Math.min(totalHoras - SNAP, Math.round(horaAbs / SNAP) * SNAP));
+    let d = Math.floor(h / 24);
+    const hod = h - d * 24;
+    let turno, inicio_min;
+    if (hod >= 6 && hod < 18) { turno = "DIA"; inicio_min = Math.round((hod - 6) * 60); }
+    else if (hod >= 18) { turno = "NOCHE"; inicio_min = Math.round((hod - 18) * 60); }
+    else { turno = "NOCHE"; inicio_min = Math.round((hod + 6) * 60); d -= 1; } // madrugada = noche del día anterior
+    if (d < 0) { d = 0; turno = "DIA"; inicio_min = 0; }
+    return { fecha: dias[d], turno, inicio_min, horaAbs: h };
+  };
+
+  const fmtHora = (h) => {
+    const d = Math.max(0, Math.min(dias.length - 1, Math.floor(((h % totalHoras) + totalHoras) % totalHoras / 24)));
+    const hod = ((h % 24) + 24) % 24;
+    return `${nombreDia(dias[d]).slice(0, 3)} ${dos(Math.floor(hod))}:${dos(Math.round((hod - Math.floor(hod)) * 60))}`;
+  };
+
+  const finalizar = async (clientX) => {
+    const d = drag;
+    setDrag(null);
+    if (!d) return;
+    const dx = clientX - d.startX;
+    // Movimiento chico = fue un toque: abre el panel del turno.
+    if (Math.abs(dx) < 5) { onAbrirTurno(d.fecha, d.turno); return; }
+    const destino = ubicar(d.baseH + dx / px);
+    // Sin cambio real: no molesta al backend.
+    if (destino.fecha === d.fecha && destino.turno === d.turno && destino.inicio_min === d.inicio_min) return;
+    setGuardando(true);
+    try {
+      await api(`/api/prod/asignaciones/${d.id}`, { method: "PUT", body: { fecha: destino.fecha, turno: destino.turno, inicio_min: destino.inicio_min } });
+      if (toast) toast(`Movido a ${fmtHora(destino.horaAbs)}`);
+      if (onCambio) onCambio();
+    } catch (e) {
+      if (toast) toast(e.message, "error");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  // Arrastre: escucha el puntero en toda la ventana para seguir el movimiento aunque salga de la barra.
+  useEffect(() => {
+    if (!drag) return undefined;
+    const mover = (e) => setDrag((d) => (d ? { ...d, dx: e.clientX - d.startX } : d));
+    const soltar = (e) => finalizar(e.clientX);
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+    return () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drag]);
+
+  const empezarDrag = (e, b) => {
+    if (!b.movible || guardando) return;
+    e.preventDefault();
+    const inicio_min = b.a.inicio_min != null ? b.a.inicio_min : (b.turno === "NOCHE" ? 0 : 0);
+    setDrag({ id: b.a.id, startX: e.clientX, dx: 0, baseH: b.startH, fecha: b.fecha, turno: b.turno, inicio_min });
+  };
 
   // Marcas del eje (según el zoom) y líneas divisorias por día.
   const marcas = [];
@@ -115,10 +176,10 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
 
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}
-      className="rounded-2xl border border-white/[0.07] bg-[#0f0f12] overflow-hidden">
+      className="rounded-2xl border border-white/[0.07] bg-[#0f0f12] overflow-hidden select-none">
       {/* Controles de zoom */}
       <div className="flex items-center justify-between gap-3 px-3 py-2.5 border-b border-white/[0.06]">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Gantt de producción</span>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Gantt de producción <span className="text-zinc-600 normal-case font-medium">· arrastrá lo planificado para moverlo</span></span>
         <div className="flex items-center gap-1 rounded-xl bg-white/[0.05] border border-white/[0.07] p-0.5">
           {ZOOMS.map((z) => (
             <button key={z.id} onClick={() => setZoomId(z.id)}
@@ -156,7 +217,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
               {marcas.map((mk, i) => (
                 !mk.finDia && mk.dia && (
                   <div key={i} style={{ left: mk.left }} className="absolute bottom-1 text-[10px] text-zinc-500 tabular-nums -translate-x-1/2">
-                    {String(mk.horaDia).padStart(2, "0")}
+                    {dos(mk.horaDia)}
                   </div>
                 )
               ))}
@@ -172,14 +233,31 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
                 {barras.map((b, k) => {
                   const color = COLOR[b.estado];
                   const cant = b.a.real ? b.a.real.buenas : b.a.cantidad;
+                  const activo = drag?.id === b.a.id;
+                  const extra = activo ? drag.dx : 0;
                   return (
-                    <button key={k} onClick={() => onAbrirTurno(b.fecha, b.turno)}
-                      style={{ left: b.left + 2, width: b.width - 4, top: 5 + b.lane * LANE_H, height: LANE_H - 10, background: `${color}22`, borderColor: `${color}99`, borderLeft: `3px solid ${color}` }}
-                      title={`${sinSemi(b.a.semielaborado_nombre)} · ${num(cant)} u${b.a.operario ? ` · ${b.a.operario}` : ""}`}
-                      className="absolute rounded-md border overflow-hidden px-1.5 text-left hover:brightness-125 transition-all cursor-pointer flex flex-col justify-center">
-                      <span className="block text-[11px] font-semibold text-white leading-[1.15] truncate">{sinSemi(b.a.semielaborado_nombre)}</span>
-                      {b.width > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5">{num(cant)} u</span>}
-                    </button>
+                    <div
+                      key={k}
+                      onPointerDown={(e) => empezarDrag(e, b)}
+                      onClick={() => { if (!b.movible) onAbrirTurno(b.fecha, b.turno); }}
+                      style={{
+                        left: b.left + 2 + extra, width: b.width - 4, top: 5 + b.lane * LANE_H, height: LANE_H - 10,
+                        background: `${color}22`, borderColor: `${color}99`, borderLeft: `3px solid ${color}`,
+                        touchAction: "none", zIndex: activo ? 40 : 1,
+                        transform: activo ? "scale(1.05)" : "none",
+                        boxShadow: activo ? `0 14px 30px -8px ${color}cc` : "none",
+                        transition: activo ? "none" : "left 0.32s cubic-bezier(0.22,1,0.36,1), transform 0.2s, box-shadow 0.2s",
+                        cursor: b.movible ? (activo ? "grabbing" : "grab") : "pointer",
+                      }}
+                      className="absolute rounded-md border overflow-hidden px-1.5 text-left hover:brightness-125 flex flex-col justify-center">
+                      <span className="block text-[11px] font-semibold text-white leading-[1.15] truncate pointer-events-none">{sinSemi(b.a.semielaborado_nombre)}</span>
+                      {b.width > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5 pointer-events-none">{num(cant)} u</span>}
+                      {activo && (
+                        <span className="absolute -top-6 left-0 whitespace-nowrap rounded-md bg-black/90 border border-white/15 px-2 py-0.5 text-[10.5px] font-bold text-white tabular-nums pointer-events-none">
+                          {fmtHora(drag.baseH + drag.dx / px)}
+                        </span>
+                      )}
+                    </div>
                   );
                 })}
               </div>
