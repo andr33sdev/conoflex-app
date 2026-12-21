@@ -2,8 +2,8 @@
 // Para cada máquina se ve qué produce de día y de noche, en qué estado, y las acciones
 // (activar en tablet, aprobar lo cargado) quedan a la mano.
 import { useState } from "react";
-import { motion, Reorder, useDragControls } from "framer-motion";
-import { AlertTriangle, Check, Cog, GripVertical, Moon, Rocket, Sun, User } from "lucide-react";
+import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
+import { AlertTriangle, Check, Cog, Copy, GripVertical, Moon, Rocket, Sun, User } from "lucide-react";
 import { Boton, Chip, Barra } from "../produccion/ui";
 import { api, diaCorto, diaMes, nombreDia, num, sinSemi } from "../produccion/util";
 import { estadoTurno, problemasDeTurno } from "./reglas";
@@ -24,14 +24,16 @@ function estadoAsig(a, lanzado) {
 
 const iniciales = (n) => (n ? n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() : "");
 
-function Tarjeta({ a, lanzado, onAbrir, onAprobar }) {
+function Tarjeta({ a, lanzado, onAbrir, onAprobar, onSoltarCard }) {
   const e = estadoAsig(a, lanzado);
   const cant = a.real ? a.real.buenas : a.cantidad;
   const pendientes = a.real?.cargas_pendientes?.length ? a.real.cargas_pendientes : null;
   const enMarcha = a.real || lanzado;
   return (
     <motion.div
-      layout whileHover={{ y: -2 }} transition={SPRING}
+      drag={!!onSoltarCard} dragSnapToOrigin dragElastic={0.18} dragMomentum={false}
+      onDragEnd={(ev, info) => onSoltarCard && onSoltarCard(a, info.point)}
+      whileHover={{ y: -2 }} whileDrag={{ scale: 1.04, zIndex: 50, boxShadow: "0 24px 50px -12px rgba(0,0,0,0.9)" }} transition={SPRING}
       className="group relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_6px_20px_-12px_rgba(0,0,0,0.9)]"
       style={{ background: `linear-gradient(135deg, ${e.c}18 0%, #16161b 46%)` }}>
       <span className="absolute inset-y-0 left-0 w-[4px]" style={{ background: e.c, boxShadow: `0 0 14px ${e.c}cc` }} />
@@ -73,20 +75,22 @@ function Tarjeta({ a, lanzado, onAbrir, onAprobar }) {
 }
 
 // Una celda = lo que hace una máquina en un turno. Vacía => "Libre" (abre el turno para asignar).
-function Celda({ asigs, lanzado, sinProd, onAbrir, onAprobar }) {
-  if (sinProd) return <div className="rounded-2xl border border-white/[0.05] bg-white/[0.015] grid place-items-center text-[12px] text-zinc-600 min-h-[76px]">No se produce</div>;
+// Los data-attrs permiten detectar sobre qué turno/máquina se suelta una tarjeta arrastrada.
+function Celda({ asigs, lanzado, sinProd, onAbrir, onAprobar, turno, maqId, onSoltarCard }) {
+  const attrs = { "data-celda": "1", "data-turno": turno, "data-maq": String(maqId) };
+  if (sinProd) return <div {...attrs} className="rounded-2xl border border-white/[0.05] bg-white/[0.015] grid place-items-center text-[12px] text-zinc-600 min-h-[76px]">No se produce</div>;
   if (!asigs.length)
     return (
-      <button onClick={onAbrir} className="group w-full h-full min-h-[76px] rounded-2xl border border-dashed border-white/[0.12] hover:border-[#FF5A00]/60 hover:bg-[#FF5A00]/[0.05] grid place-items-center cursor-pointer transition-colors">
+      <button {...attrs} onClick={onAbrir} className="group w-full h-full min-h-[76px] rounded-2xl border border-dashed border-white/[0.12] hover:border-[#FF5A00]/60 hover:bg-[#FF5A00]/[0.05] grid place-items-center cursor-pointer transition-colors">
         <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-600 group-hover:text-[#ff8a4d] transition-colors">
           <span className="w-5 h-5 rounded-full grid place-items-center border border-white/[0.14] group-hover:border-[#FF5A00]/60 text-lg leading-none pb-0.5">+</span> Libre
         </span>
       </button>
     );
   return (
-    <div className="flex flex-col gap-2">
+    <div {...attrs} className="flex flex-col gap-2">
       {asigs.map((a) => (
-        <Tarjeta key={a.id} a={a} lanzado={lanzado} onAbrir={onAbrir} onAprobar={onAprobar} />
+        <Tarjeta key={a.id} a={a} lanzado={lanzado} onAbrir={onAbrir} onAprobar={onAprobar} onSoltarCard={onSoltarCard} />
       ))}
     </div>
   );
@@ -121,7 +125,7 @@ function CabeceraTurno({ turno, info, asigs, ocupado, onActivar }) {
 }
 
 // Una fila = una máquina, con su etiqueta y las celdas de Día y Noche.
-function Fila({ maq, i, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar }) {
+function Fila({ maq, i, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar, onSoltarCard }) {
   const id = maq === SIN_MAQUINA ? SIN_MAQUINA : maq.id;
   const nombre = maq === SIN_MAQUINA ? "Sin máquina" : maq.nombre;
   const sinMaq = maq === SIN_MAQUINA;
@@ -140,7 +144,7 @@ function Fila({ maq, i, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar
         </div>
       </div>
       {["DIA", "NOCHE"].map((turno) => (
-        <Celda key={turno} asigs={asigsDe(id, turno)} lanzado={!!infoDe(turno)?.lanzado} sinProd={!!infoDe(turno)?.sin_produccion} onAbrir={() => onAbrirTurno(diaSel, turno)} onAprobar={aprobar} />
+        <Celda key={turno} turno={turno} maqId={id} onSoltarCard={onSoltarCard} asigs={asigsDe(id, turno)} lanzado={!!infoDe(turno)?.lanzado} sinProd={!!infoDe(turno)?.sin_produccion} onAbrir={() => onAbrirTurno(diaSel, turno)} onAprobar={aprobar} />
       ))}
     </motion.div>
   );
@@ -148,7 +152,7 @@ function Fila({ maq, i, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar
 
 // Fila arrastrable (↕) para reordenar máquinas. Solo el handle (⋮⋮) inicia el arrastre,
 // así los clics en las tarjetas siguen funcionando.
-function FilaReorder({ maq, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar, onSoltar }) {
+function FilaReorder({ maq, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar, onSoltar, onSoltarCard }) {
   const controls = useDragControls();
   const id = maq.id;
   const cuenta = asigsDia.filter((a) => a.maquina_id === id).length;
@@ -168,7 +172,7 @@ function FilaReorder({ maq, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, apr
         </div>
       </div>
       {["DIA", "NOCHE"].map((turno) => (
-        <Celda key={turno} asigs={asigsDe(id, turno)} lanzado={!!infoDe(turno)?.lanzado} sinProd={!!infoDe(turno)?.sin_produccion} onAbrir={() => onAbrirTurno(diaSel, turno)} onAprobar={aprobar} />
+        <Celda key={turno} turno={turno} maqId={id} onSoltarCard={onSoltarCard} asigs={asigsDe(id, turno)} lanzado={!!infoDe(turno)?.lanzado} sinProd={!!infoDe(turno)?.sin_produccion} onAbrir={() => onAbrirTurno(diaSel, turno)} onAprobar={aprobar} />
       ))}
     </Reorder.Item>
   );
@@ -226,7 +230,29 @@ export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, onMaq
   const activar = (turno) => llamar(() => api("/api/prod/turnos/lanzar", { method: "POST", body: { fecha: diaSel, turno } }), "Turno activado: ya aparece en la tablet");
   const aprobar = (ids) => llamar(async () => { for (const id of ids) await api(`/api/prod/cargas/${id}/aprobar`, { method: "PUT" }); }, ids.length > 1 ? "Cargas aprobadas" : "Carga aprobada");
 
-  const filaProps = { asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar };
+  // Arrastrar una tarjeta al otro turno de la MISMA máquina ofrece replicarla (sin operario).
+  const [replica, setReplica] = useState(null); // { a, turnoDestino }
+  const onSoltarCard = (a, point) => {
+    for (const el of document.elementsFromPoint(point.x, point.y)) {
+      const celda = el.closest?.("[data-celda]");
+      if (celda && celda.dataset.turno && celda.dataset.turno !== a.turno) {
+        const maqA = a.maquina_id == null ? SIN_MAQUINA : String(a.maquina_id);
+        if (celda.dataset.maq === maqA) setReplica({ a, turnoDestino: celda.dataset.turno });
+        return;
+      }
+    }
+  };
+  const replicar = async () => {
+    if (!replica) return;
+    const { a, turnoDestino } = replica;
+    setReplica(null);
+    await llamar(
+      () => api("/api/prod/asignaciones", { method: "POST", body: { item_id: a.item_id, fecha: a.fecha, turno: turnoDestino, cantidad: a.cantidad, maquina_id: a.maquina_id } }),
+      `Replicado en el turno ${turnoDestino === "NOCHE" ? "noche" : "día"}`,
+    );
+  };
+
+  const filaProps = { asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar, onSoltarCard };
 
   return (
     <section aria-label="Producción del día por máquina">
@@ -275,6 +301,35 @@ export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, onMaq
           <span key={t} className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ background: c }} />{t}</span>
         ))}
       </div>
+
+      {/* Confirmación de réplica al otro turno */}
+      <AnimatePresence>
+        {replica && (
+          <motion.div className="fixed inset-0 z-[60] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setReplica(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            <motion.div initial={{ scale: 0.92, y: 12, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={SPRING}
+              className="relative w-full max-w-sm rounded-3xl border border-white/[0.1] bg-[#141418] p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+              <div className="flex items-center gap-3 mb-4">
+                <span className={`w-11 h-11 rounded-2xl grid place-items-center ${replica.turnoDestino === "NOCHE" ? "bg-sky-400/15 text-sky-300" : "bg-[#FFD60A]/15 text-[#FFD60A]"}`}>
+                  {replica.turnoDestino === "NOCHE" ? <Moon size={20} /> : <Sun size={20} />}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-[16px] font-extrabold text-white leading-tight">Replicar en el turno {replica.turnoDestino === "NOCHE" ? "noche" : "día"}</h3>
+                  <p className="text-[12px] text-zinc-500">Se copia la misma producción, sin operario.</p>
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3 mb-4">
+                <p className="text-[14px] font-bold text-white truncate">{sinSemi(replica.a.semielaborado_nombre)}</p>
+                <p className="text-[12px] text-zinc-400 mt-0.5 tabular-nums">{num(replica.a.cantidad)} u · misma ingeniería · sin operario</p>
+              </div>
+              <div className="flex gap-2">
+                <Boton variante="suave" onClick={() => setReplica(null)} className="flex-1">No</Boton>
+                <Boton variante="naranja" icono={Copy} onClick={replicar} disabled={ocupado} className="flex-1">Sí, replicar</Boton>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
