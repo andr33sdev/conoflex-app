@@ -121,20 +121,43 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
     return `${nombreDia(dias[d]).slice(0, 3)} ${dos(Math.floor(hod))}:${dos(Math.round((hod - Math.floor(hod)) * 60))}`;
   };
 
+  // Duración en horas de una producción (para detectar si una barra se soltó sobre otra).
+  const durDe = (a) => {
+    const cant = a.real ? a.real.buenas : a.cantidad || 0;
+    const t = Number(a.tiempo_pieza_seg) || 0;
+    return t > 0 ? Math.max((cant * t) / 3600, 0.25) : 2;
+  };
+
   const finalizar = async (clientX) => {
     const d = drag;
     setDrag(null);
     if (!d) return;
     const dx = clientX - d.startX;
     // Movimiento chico = fue un toque: abre el panel del turno.
-    if (Math.abs(dx) < 5) { onAbrirTurno(d.fecha, d.turno); return; }
-    const destino = ubicar(d.baseH + dx / px);
+    if (Math.abs(dx) < 5 && Math.abs(d.dy || 0) < 5) { onAbrirTurno(d.fecha, d.turno); return; }
+    const newH = d.baseH + dx / px;
+    let destino = ubicar(newH);
+    // ¿Se soltó sobre el tiempo de otra producción de la misma máquina? → arranca al mismo tiempo (simultáneo).
+    let simultaneo = false;
+    const dayIdx = dias.indexOf(destino.fecha);
+    if (dayIdx >= 0) {
+      const ini = TURNO[destino.turno][0];
+      const hermanas = asigs.filter((x) => x.id !== d.id && (x.maquina_id || null) === d.maquinaId && x.fecha === destino.fecha && x.turno === destino.turno);
+      for (const x of hermanas) {
+        const xStart = dayIdx * 24 + ini + (x.inicio_min != null ? x.inicio_min / 60 : 0);
+        if (newH >= xStart - 1e-6 && newH < xStart + durDe(x)) {
+          destino = { ...destino, inicio_min: x.inicio_min != null ? x.inicio_min : 0 };
+          simultaneo = true;
+          break;
+        }
+      }
+    }
     // Sin cambio real: no molesta al backend.
     if (destino.fecha === d.fecha && destino.turno === d.turno && destino.inicio_min === d.inicio_min) return;
     setGuardando(true);
     try {
       await api(`/api/prod/asignaciones/${d.id}`, { method: "PUT", body: { fecha: destino.fecha, turno: destino.turno, inicio_min: destino.inicio_min } });
-      if (toast) toast(`Movido a ${fmtHora(destino.horaAbs)}`);
+      if (toast) toast(simultaneo ? "Puesto en simultáneo ⇊" : `Movido a ${fmtHora(destino.horaAbs)}`);
       if (onCambio) onCambio();
     } catch (e) {
       if (toast) toast(e.message, "error");
@@ -146,7 +169,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
   // Arrastre: escucha el puntero en toda la ventana para seguir el movimiento aunque salga de la barra.
   useEffect(() => {
     if (!drag) return undefined;
-    const mover = (e) => setDrag((d) => (d ? { ...d, dx: e.clientX - d.startX } : d));
+    const mover = (e) => setDrag((d) => (d ? { ...d, dx: e.clientX - d.startX, dy: e.clientY - d.startY } : d));
     const soltar = (e) => finalizar(e.clientX);
     window.addEventListener("pointermove", mover);
     window.addEventListener("pointerup", soltar);
@@ -157,8 +180,8 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
   const empezarDrag = (e, b) => {
     if (!b.movible || guardando) return;
     e.preventDefault();
-    const inicio_min = b.a.inicio_min != null ? b.a.inicio_min : (b.turno === "NOCHE" ? 0 : 0);
-    setDrag({ id: b.a.id, startX: e.clientX, dx: 0, baseH: b.startH, fecha: b.fecha, turno: b.turno, inicio_min });
+    const inicio_min = b.a.inicio_min != null ? b.a.inicio_min : 0;
+    setDrag({ id: b.a.id, startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, baseH: b.startH, maquinaId: b.a.maquina_id || null, fecha: b.fecha, turno: b.turno, inicio_min });
   };
 
   // Marcas del eje (según el zoom) y líneas divisorias por día.
@@ -241,7 +264,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
                       onPointerDown={(e) => empezarDrag(e, b)}
                       onClick={() => { if (!b.movible) onAbrirTurno(b.fecha, b.turno); }}
                       style={{
-                        left: b.left + 2 + extra, width: b.width - 4, top: 5 + b.lane * LANE_H, height: LANE_H - 10,
+                        left: b.left + 2 + extra, width: b.width - 4, top: 5 + b.lane * LANE_H + (activo ? drag.dy : 0), height: LANE_H - 10,
                         background: `${color}22`, borderColor: `${color}99`, borderLeft: `3px solid ${color}`,
                         touchAction: "none", zIndex: activo ? 40 : 1,
                         transform: activo ? "scale(1.05)" : "none",
