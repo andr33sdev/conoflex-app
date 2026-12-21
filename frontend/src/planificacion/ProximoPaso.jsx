@@ -4,7 +4,7 @@ import { Boton } from "../produccion/ui";
 const PASOS = ["Lista", "Turnos", "Tablet", "Aprobar"];
 
 /** Una sola tarjeta que dice qué toca hacer ahora y qué pasa si se hace. */
-export default function ProximoPaso({ sugerencia, onAccion, pctHecho }) {
+export default function ProximoPaso({ sugerencia, onAccion }) {
   const { paso, titulo, ayuda, accion } = sugerencia;
   return (
     <section aria-label="Próximo paso" className="rounded-2xl border border-white/[0.07] bg-[#0f0f12] p-4 sm:p-5 mb-4">
@@ -21,7 +21,6 @@ export default function ProximoPaso({ sugerencia, onAccion, pctHecho }) {
             </li>
           );
         })}
-        {pctHecho > 0 && <span className="ml-auto text-zinc-500 font-medium tabular-nums">{pctHecho}% producido</span>}
       </ol>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-[260px]">

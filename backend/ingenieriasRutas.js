@@ -15,6 +15,8 @@ async function agregarColumna(db, tabla, columna, definicion) {
 async function asegurarTablasIngenieria(db) {
   await agregarColumna(db, "ingenierias", "peso_pieza_kg", "DOUBLE NULL");
   await agregarColumna(db, "ingenierias", "proceso", "VARCHAR(20) NULL");
+  // Cuánto tarda en fabricarse una pieza (segundos). Sirve para el Gantt: duración = cantidad × tiempo.
+  await agregarColumna(db, "ingenierias", "tiempo_pieza_seg", "DOUBLE NULL");
   await agregarColumna(db, "ingenierias", "creado_por", "VARCHAR(255) NULL");
   await agregarColumna(db, "ingenierias", "actualizado_por", "VARCHAR(255) NULL");
   await agregarColumna(db, "ingenieria_detalles", "cantidad_tachada", "DOUBLE NULL");
@@ -96,6 +98,7 @@ async function fotoIngenieria(conn, id) {
     nombre_version: ing.nombre_version,
     es_activa: !!ing.es_activa,
     peso_pieza_kg: ing.peso_pieza_kg == null ? null : Number(ing.peso_pieza_kg),
+    tiempo_pieza_seg: ing.tiempo_pieza_seg == null ? null : Number(ing.tiempo_pieza_seg),
     proceso: ing.proceso || null,
     semielaborado_id: ing.semielaborado_id,
     producto_terminado_id: ing.producto_terminado_id,
@@ -118,6 +121,7 @@ function resumenCambios(antes, despues) {
   if (antes.nombre_version !== despues.nombre_version) out.push(`Nombre: "${antes.nombre_version}" → "${despues.nombre_version}"`);
   if ((antes.proceso || null) !== (despues.proceso || null)) out.push(`Se hace en: ${PROCESOS[antes.proceso] || "sin definir"} → ${PROCESOS[despues.proceso] || "sin definir"}`);
   if ((antes.peso_pieza_kg || 0) !== (despues.peso_pieza_kg || 0)) out.push(`Peso de la pieza: ${antes.peso_pieza_kg ?? "—"} → ${despues.peso_pieza_kg ?? "—"} kg`);
+  if ((antes.tiempo_pieza_seg || 0) !== (despues.tiempo_pieza_seg || 0)) out.push(`Tiempo por pieza: ${antes.tiempo_pieza_seg ?? "—"} → ${despues.tiempo_pieza_seg ?? "—"} s`);
   const clave = (i) => `${i.tipo}${i.id}`;
   const valor = (i) => (i.cantidad_tachada != null ? i.cantidad_tachada : i.cantidad);
   const A = new Map(antes.ingredientes.map((i) => [clave(i), i]));
@@ -200,7 +204,10 @@ function prepararReceta(body, { esSE = false } = {}) {
     if (!(c > 0)) return { error: "Todas las cantidades tienen que ser mayores a cero." };
     filas.push({ materia_prima_id: null, semielaborado_id: i.semielaborado_id, cantidad: c, cantidad_tachada: null, unidad_medida: i.unidad_medida || "Unidades" });
   }
-  return { nombre, peso, filas, proceso };
+  // Tiempo que tarda una pieza (segundos). Solo aplica al semielaborado; vacío = sin definir.
+  const t = F.numero(body.tiempo_pieza_seg);
+  const tiempo_pieza_seg = esSE && t > 0 ? t : null;
+  return { nombre, peso, filas, proceso, tiempo_pieza_seg };
 }
 
 /** Compara lo usado en una carga con la receta activa del producto y, si difiere, deja un aviso para el admin. */
@@ -374,7 +381,7 @@ function registrarRutasIngenieria(app, db, requirePermiso, requireAdmin) {
       const esSE = req.query.parent_type !== "PT";
       const campo = esSE ? "semielaborado_id" : "producto_terminado_id";
       const [rows] = await db.query(
-        `SELECT i.${campo} AS parent_id, i.id AS ingenieria_id, i.nombre_version, i.peso_pieza_kg, i.proceso, i.actualizado_por, i.updated_at,
+        `SELECT i.${campo} AS parent_id, i.id AS ingenieria_id, i.nombre_version, i.peso_pieza_kg, i.tiempo_pieza_seg, i.proceso, i.actualizado_por, i.updated_at,
                 (SELECT COUNT(*) FROM ingenieria_detalles d WHERE d.ingenieria_id = i.id) AS n_items,
                 (SELECT COUNT(*) FROM ingenieria_detalles d WHERE d.ingenieria_id = i.id AND d.cantidad_tachada IS NOT NULL) AS n_tachada
            FROM ingenierias i WHERE i.${campo} IS NOT NULL AND i.es_activa = 1`,
@@ -385,7 +392,7 @@ function registrarRutasIngenieria(app, db, requirePermiso, requireAdmin) {
       for (const r of rows) if (!porPadre.has(r.parent_id)) porPadre.set(r.parent_id, r);
       const out = {};
       for (const [id, r] of porPadre) {
-        out[id] = { ingenieria_id: r.ingenieria_id, version: r.nombre_version, peso_pieza_kg: r.peso_pieza_kg == null ? null : Number(r.peso_pieza_kg), proceso: r.proceso || null, items: Number(r.n_items), con_formula: Number(r.n_tachada) > 0, actualizado_por: r.actualizado_por, actualizado_at: r.updated_at, alertas: 0 };
+        out[id] = { ingenieria_id: r.ingenieria_id, version: r.nombre_version, peso_pieza_kg: r.peso_pieza_kg == null ? null : Number(r.peso_pieza_kg), tiempo_pieza_seg: r.tiempo_pieza_seg == null ? null : Number(r.tiempo_pieza_seg), proceso: r.proceso || null, items: Number(r.n_items), con_formula: Number(r.n_tachada) > 0, actualizado_por: r.actualizado_por, actualizado_at: r.updated_at, alertas: 0 };
       }
       for (const a of alertas) {
         out[a.parent_id] = { ...(out[a.parent_id] || { ingenieria_id: null, version: null }), alertas: Number(a.n) };
@@ -425,8 +432,8 @@ function registrarRutasIngenieria(app, db, requirePermiso, requireAdmin) {
       const campoFK = isSE ? "semielaborado_id" : "producto_terminado_id";
       if (req.body.es_activa) await conn.query(`UPDATE ingenierias SET es_activa = 0 WHERE ${campoFK} = ?`, [parent_id]);
       const [info] = await conn.query(
-        "INSERT INTO ingenierias (semielaborado_id, producto_terminado_id, nombre_version, es_activa, peso_pieza_kg, proceso, creado_por, actualizado_por, updated_at) VALUES (?,?,?,?,?,?,?,?,NOW())",
-        [isSE ? parent_id : null, !isSE ? parent_id : null, p.nombre, req.body.es_activa ? 1 : 0, p.peso, p.proceso, usuario, usuario],
+        "INSERT INTO ingenierias (semielaborado_id, producto_terminado_id, nombre_version, es_activa, peso_pieza_kg, tiempo_pieza_seg, proceso, creado_por, actualizado_por, updated_at) VALUES (?,?,?,?,?,?,?,?,?,NOW())",
+        [isSE ? parent_id : null, !isSE ? parent_id : null, p.nombre, req.body.es_activa ? 1 : 0, p.peso, p.tiempo_pieza_seg, p.proceso, usuario, usuario],
       );
       await guardarFilas(conn, info.insertId, p.filas);
       const despues = await fotoIngenieria(conn, info.insertId);
@@ -447,7 +454,7 @@ function registrarRutasIngenieria(app, db, requirePermiso, requireAdmin) {
       const campoFK = antes.semielaborado_id ? "semielaborado_id" : "producto_terminado_id";
       const padre = antes.semielaborado_id || antes.producto_terminado_id;
       if (req.body.es_activa) await conn.query(`UPDATE ingenierias SET es_activa = 0 WHERE ${campoFK} = ?`, [padre]);
-      await conn.query("UPDATE ingenierias SET nombre_version = ?, es_activa = ?, peso_pieza_kg = ?, proceso = ?, actualizado_por = ?, updated_at = NOW() WHERE id = ?", [p.nombre, req.body.es_activa ? 1 : 0, p.peso, p.proceso, usuario, req.params.id]);
+      await conn.query("UPDATE ingenierias SET nombre_version = ?, es_activa = ?, peso_pieza_kg = ?, tiempo_pieza_seg = ?, proceso = ?, actualizado_por = ?, updated_at = NOW() WHERE id = ?", [p.nombre, req.body.es_activa ? 1 : 0, p.peso, p.tiempo_pieza_seg, p.proceso, usuario, req.params.id]);
       await guardarFilas(conn, req.params.id, p.filas);
       const despues = await fotoIngenieria(conn, req.params.id);
       await historial(conn, { id: Number(req.params.id) }, "MODIFICADA", usuario, { antes, despues });

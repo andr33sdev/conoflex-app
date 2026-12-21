@@ -43,6 +43,7 @@ function Estado({ r }) {
         {r.proceso && <span className="text-[#FFD60A] font-bold">{PROCESOS[r.proceso]} · </span>}
         {r.con_formula ? <span className="text-emerald-300 font-bold">Fórmula</span> : <span>Por pieza</span>}
         {r.peso_pieza_kg ? <> · pieza {kgLindo(r.peso_pieza_kg)}</> : null}
+        {r.tiempo_pieza_seg ? <> · {r.tiempo_pieza_seg}s/pieza</> : null}
       </p>
     </div>
   );

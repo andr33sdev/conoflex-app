@@ -30,6 +30,7 @@ function Cuerpo({ parent, receta, cantidadRecetas, materias, semis, procesoSuger
   const [proceso, setProceso] = useState(esSE ? receta?.proceso || procesoSugerido || "" : "");
   const [activa, setActiva] = useState(receta ? !!receta.es_activa : cantidadRecetas === 0);
   const [peso, setPeso] = useState(pesoInicial === "" ? "" : String(pesoInicial));
+  const [tiempoPieza, setTiempoPieza] = useState(receta?.tiempo_pieza_seg != null ? String(receta.tiempo_pieza_seg) : "");
   const [filas, setFilas] = useState(() =>
     ings.map((i) => ({
       tipo: i.item_type,
@@ -93,6 +94,7 @@ function Cuerpo({ parent, receta, cantidadRecetas, materias, semis, procesoSuger
       es_activa: activa,
       proceso: esSE ? proceso : undefined,
       peso_pieza_kg: tachada.length ? pesoNum : esSE && kgPorPieza > 0 ? Math.round(kgPorPieza * 1e6) / 1e6 : undefined,
+      tiempo_pieza_seg: esSE && aNum(tiempoPieza) > 0 ? aNum(tiempoPieza) : undefined,
       ingredientes: filas.map((f) =>
         f.tipo === "MP"
           ? enTachada(f)
@@ -160,6 +162,23 @@ function Cuerpo({ parent, receta, cantidadRecetas, materias, semis, procesoSuger
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-zinc-500">kg</span>
               </div>
               {intento && errores.peso && <p className="mt-1.5 text-sm font-semibold text-rose-300">{errores.peso}</p>}
+            </label>
+          </section>
+        )}
+
+        {esSE && proceso && (
+          <section>
+            <label className="block max-w-xs">
+              <span className="block text-[12px] font-extrabold uppercase tracking-[0.1em] text-zinc-400 mb-2">¿Cuánto tarda una pieza?</span>
+              <div className="relative">
+                <input value={tiempoPieza} onChange={(e) => setTiempoPieza(e.target.value.replace(/[^\d.,]/g, ""))} inputMode="decimal" placeholder="Ej: 45" className={`${campo} pr-28`} />
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-zinc-500">segundos</span>
+              </div>
+              {aNum(tiempoPieza) > 0 ? (
+                <p className="mt-1.5 text-sm font-semibold text-emerald-300">≈ {Math.round(3600 / aNum(tiempoPieza)).toLocaleString("es-AR")} piezas por hora</p>
+              ) : (
+                <p className="mt-1.5 text-xs text-zinc-500">Opcional. Sirve para dibujar la duración real en el Gantt de producción.</p>
+              )}
             </label>
           </section>
         )}

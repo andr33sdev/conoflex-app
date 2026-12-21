@@ -1,7 +1,9 @@
 // Gantt de producción con eje de tiempo y zoom (de 1 hora a 1 día).
-// Cada máquina es una fila (swimlane); las asignaciones se ubican en la ventana de su turno
-// (Día 06–18, Noche 18–06) y se reparten proporcional a la cantidad. El zoom cambia la densidad
-// del eje: más zoom = más detalle por hora. Tocar una barra abre el panel del turno.
+// Cada máquina es una fila; dentro de la fila, lo planificado para un turno arranca al inicio del
+// turno (Día 06–18, Noche 18–06). El ancho de cada barra es la duración real = cantidad × tiempo por
+// pieza (de la ingeniería del semielaborado); si no hay tiempo cargado, se reparte la ventana del turno.
+// Las cosas que se pisan en el tiempo se apilan en carriles, así se ven en simultáneo.
+// El zoom cambia la densidad del eje. Tocar una barra abre el panel del turno.
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { diaMes, nombreDia, num, sinSemi, hoyISO } from "../produccion/util";
@@ -29,16 +31,19 @@ function estadoDe(a, lanzado) {
 }
 
 const RULER_H = 52;
-const ROW_H = 48;
+const ROW_H = 48; // alto mínimo de una fila (1 carril)
+const LANE_H = 42; // alto de cada carril apilado
+
+const altoFila = (lanes) => Math.max(ROW_H, lanes * LANE_H + 8);
 
 export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
   const [zoomId, setZoomId] = useState("3h");
   const zoom = ZOOMS.find((z) => z.id === zoomId) || ZOOMS[1];
   const px = zoom.px;
 
-  const dias = plan?.dias || [];
-  const asigs = plan?.asignaciones || [];
-  const turnos = plan?.turnos || [];
+  const dias = useMemo(() => plan?.dias || [], [plan]);
+  const asigs = useMemo(() => plan?.asignaciones || [], [plan]);
+  const turnos = useMemo(() => plan?.turnos || [], [plan]);
   const hoy = hoyISO();
 
   // Máquinas: las activas + cualquiera con asignaciones esta semana (+ "sin máquina" si hace falta).
@@ -53,29 +58,47 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
   const ancho = totalHoras * px;
   const lanzadoDe = (fecha, turno) => !!turnos.find((t) => t.fecha === fecha && t.turno === turno)?.lanzado;
 
-  // Barras por máquina: cada asignación ocupa una porción de la ventana de su turno (∝ cantidad).
-  const barrasDe = (maquinaId) => {
-    const out = [];
-    for (let d = 0; d < dias.length; d++) {
-      for (const turno of ["DIA", "NOCHE"]) {
-        const [ini, fin] = TURNO[turno];
-        const dur = fin - ini;
-        const grupo = asigs.filter((a) => a.fecha === dias[d] && a.turno === turno && (a.maquina_id || null) === maquinaId);
-        if (!grupo.length) continue;
-        const totCant = grupo.reduce((s, a) => s + (a.real ? a.real.buenas : a.cantidad || 0), 0) || grupo.length;
-        let offset = 0;
-        const lanzado = lanzadoDe(dias[d], turno);
-        for (const a of grupo) {
-          const cant = a.real ? a.real.buenas : a.cantidad || 0;
-          const share = (totCant ? (cant || 1) / totCant : 1 / grupo.length) * dur;
-          const horaIni = d * 24 + ini + offset;
-          out.push({ a, left: horaIni * px, width: Math.max(share * px, 6), estado: estadoDe(a, lanzado), fecha: dias[d], turno });
-          offset += share;
+  // Barras + alto de cada fila. Cada asignación arranca al inicio de su turno; su ancho es la duración
+  // real (cantidad × tiempo por pieza de la ingeniería). Si no hay tiempo cargado, se reparte la ventana
+  // del turno (∝ cantidad). Lo que se pisa en el tiempo se apila en carriles → se ve en simultáneo.
+  const porFila = useMemo(() => {
+    const calc = (maquinaId) => {
+      const raw = [];
+      for (let d = 0; d < dias.length; d++) {
+        for (const turno of ["DIA", "NOCHE"]) {
+          const [ini, fin] = TURNO[turno];
+          const dur = fin - ini;
+          const grupo = asigs.filter((a) => a.fecha === dias[d] && a.turno === turno && (a.maquina_id || null) === maquinaId);
+          if (!grupo.length) continue;
+          const lanzado = lanzadoDe(dias[d], turno);
+          const totCant = grupo.reduce((s, a) => s + (a.real ? a.real.buenas : a.cantidad || 0), 0) || grupo.length;
+          for (const a of grupo) {
+            const cant = a.real ? a.real.buenas : a.cantidad || 0;
+            const t = Number(a.tiempo_pieza_seg) || 0;
+            const durH = t > 0 ? Math.max((cant * t) / 3600, 0.25) : (totCant ? (cant || 1) / totCant : 1 / grupo.length) * dur;
+            const startH = d * 24 + ini;
+            raw.push({ a, startH, endH: startH + durH, estado: estadoDe(a, lanzado), fecha: dias[d], turno });
+          }
         }
       }
-    }
-    return out;
-  };
+      // Reparto en carriles: cada barra va al primer carril libre a esa altura de tiempo.
+      raw.sort((x, y) => x.startH - y.startH || y.endH - x.endH);
+      const laneEnds = [];
+      for (const b of raw) {
+        let lane = laneEnds.findIndex((e) => e <= b.startH + 1e-6);
+        if (lane < 0) { lane = laneEnds.length; laneEnds.push(b.endH); } else laneEnds[lane] = b.endH;
+        b.lane = lane;
+      }
+      const lanes = Math.max(1, laneEnds.length);
+      const barras = raw.map((b) => ({ a: b.a, estado: b.estado, fecha: b.fecha, turno: b.turno, lane: b.lane, left: b.startH * px, width: Math.max((b.endH - b.startH) * px, 6) }));
+      return { barras, lanes };
+    };
+    return filas.map((m) => {
+      const { barras, lanes } = calc(m.id ?? null);
+      return { m, barras, lanes, alto: altoFila(lanes) };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filas, asigs, dias, turnos, px]);
 
   // Marcas del eje (según el zoom) y líneas divisorias por día.
   const marcas = [];
@@ -112,8 +135,8 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
           <div style={{ height: RULER_H }} className="border-b border-white/[0.07] flex items-end px-3 pb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Máquina</span>
           </div>
-          {filas.map((m, i) => (
-            <div key={m.id ?? "sin"} style={{ height: ROW_H }} className={`flex items-center px-3 border-b border-white/[0.04] ${i % 2 ? "bg-white/[0.012]" : ""}`}>
+          {porFila.map(({ m, alto }, i) => (
+            <div key={m.id ?? "sin"} style={{ height: alto }} className={`flex items-center px-3 border-b border-white/[0.04] ${i % 2 ? "bg-white/[0.012]" : ""}`}>
               <span className="text-[13px] font-semibold text-zinc-200 leading-tight truncate">{m.nombre}</span>
             </div>
           ))}
@@ -140,22 +163,22 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno }) {
             </div>
 
             {/* Filas con barras */}
-            {filas.map((m, i) => (
-              <div key={m.id ?? "sin"} style={{ height: ROW_H }} className={`relative border-b border-white/[0.04] ${i % 2 ? "bg-white/[0.012]" : ""}`}>
+            {porFila.map(({ m, barras, alto }, i) => (
+              <div key={m.id ?? "sin"} style={{ height: alto }} className={`relative border-b border-white/[0.04] ${i % 2 ? "bg-white/[0.012]" : ""}`}>
                 {/* líneas verticales de la grilla */}
                 {marcas.map((mk, j) => (
                   <div key={j} style={{ left: mk.left }} className={`absolute top-0 bottom-0 border-l ${mk.finDia ? "border-white/[0.07]" : "border-white/[0.03]"}`} />
                 ))}
-                {barrasDe(m.id ?? null).map((b, k) => {
+                {barras.map((b, k) => {
                   const color = COLOR[b.estado];
                   const cant = b.a.real ? b.a.real.buenas : b.a.cantidad;
                   return (
                     <button key={k} onClick={() => onAbrirTurno(b.fecha, b.turno)}
-                      style={{ left: b.left + 2, width: b.width - 4, background: `${color}22`, borderColor: `${color}99`, borderLeft: `3px solid ${color}` }}
+                      style={{ left: b.left + 2, width: b.width - 4, top: 5 + b.lane * LANE_H, height: LANE_H - 10, background: `${color}22`, borderColor: `${color}99`, borderLeft: `3px solid ${color}` }}
                       title={`${sinSemi(b.a.semielaborado_nombre)} · ${num(cant)} u${b.a.operario ? ` · ${b.a.operario}` : ""}`}
-                      className="absolute top-1.5 bottom-1.5 rounded-md border overflow-hidden px-1.5 text-left hover:brightness-125 transition-all cursor-pointer">
-                      <span className="block text-[11px] font-semibold text-white leading-[1.1] truncate mt-0.5">{sinSemi(b.a.semielaborado_nombre)}</span>
-                      {b.width > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate">{num(cant)} u</span>}
+                      className="absolute rounded-md border overflow-hidden px-1.5 text-left hover:brightness-125 transition-all cursor-pointer flex flex-col justify-center">
+                      <span className="block text-[11px] font-semibold text-white leading-[1.15] truncate">{sinSemi(b.a.semielaborado_nombre)}</span>
+                      {b.width > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5">{num(cant)} u</span>}
                     </button>
                   );
                 })}

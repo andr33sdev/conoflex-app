@@ -17,7 +17,6 @@ import AgregarLote from "./planificacion/AgregarLote";
 import Maquinas from "./planificacion/Maquinas";
 import Cargas from "./planificacion/Cargas";
 import ProximoPaso from "./planificacion/ProximoPaso";
-import Cumplimiento from "./planificacion/Cumplimiento";
 import { proximoPaso } from "./planificacion/reglas";
 
 export default function PlanificacionProduccion() {
@@ -75,9 +74,6 @@ export default function PlanificacionProduccion() {
   const items = plan?.semana === semana ? plan.items : [];
   const hoySemana = lunesDe(hoyISO());
 
-  const tot = items.reduce((a, i) => ({ plan: a.plan + i.cantidad_semana, asig: a.asig + i.asignado, hecho: a.hecho + i.producido }), { plan: 0, asig: 0, hecho: 0 });
-  const pctHecho = tot.plan > 0 ? Math.min(100, Math.round((tot.hecho / tot.plan) * 100)) : 0;
-
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
       <div className="max-w-[1700px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-24 lg:pb-8">
@@ -104,7 +100,7 @@ export default function PlanificacionProduccion() {
                   <span className="hidden sm:inline">Cargas</span>
                   {plan?.cargas_pendientes > 0 && <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-black/80 text-[#FFD60A] text-xs font-extrabold grid place-items-center">{plan.cargas_pendientes}</span>}
                 </Boton>
-                <Boton variante="primario" icono={Plus} onClick={() => setAgregando(true)}><span className="hidden sm:inline">Agregar lote</span><span className="sm:hidden">Lote</span></Boton>
+                <Boton variante="primario" icono={Plus} onClick={() => setAgregando(true)}><span className="hidden sm:inline">Agregar productos</span><span className="sm:hidden">Productos</span></Boton>
               </div>
             </>
           )}
@@ -131,11 +127,9 @@ export default function PlanificacionProduccion() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: cargando ? 0.55 : 1 }} transition={{ duration: 0.2 }}>
             <ProximoPaso
               sugerencia={proximoPaso(plan.semana === semana ? plan : { items: [] }, semana < hoySemana ? "9999-12-31" : semana > hoySemana ? semana : hoyISO())}
-              pctHecho={pctHecho}
               onAccion={(a) => (a.tipo === "agregar" ? setAgregando(true) : a.tipo === "cargas" ? setVerCargas(true) : setTurnoAbierto({ fecha: a.fecha, turno: a.turno }))}
             />
 
-            <Cumplimiento items={items} />
             <VistaDia plan={plan} maquinas={maquinas} onAbrirTurno={(fecha, turno) => setTurnoAbierto({ fecha, turno })} onCambio={recargar} toast={toast} />
             <ListaSemana items={items} onAgregar={() => setAgregando(true)} onCambio={recargar} toast={toast} />
           </motion.div>
