@@ -4,7 +4,9 @@
 // tiempo por pieza; si no hay tiempo, se reparte la ventana del turno. Lo que se pisa se apila en carriles.
 // Las producciones PLANIFICADAS se pueden arrastrar entre horas (drag & drop) y se reprograman solas.
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { MoveHorizontal } from "lucide-react";
+import { Boton } from "../produccion/ui";
 import { api, diaMes, nombreDia, num, sinSemi } from "../produccion/util";
 
 // Ventana horaria de cada turno (horas del día; Noche cruza a la madrugada siguiente).
@@ -39,6 +41,8 @@ const dos = (n) => String(n).padStart(2, "0");
 export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, toast }) {
   const [zoomId, setZoomId] = useState("3h");
   const [drag, setDrag] = useState(null); // { id, startX, dx, baseH, fecha, turno }
+  const [resize, setResize] = useState(null); // { id, startX, dx, baseW, tiempo, cant, nombre }
+  const [confirmCant, setConfirmCant] = useState(null); // { id, cant, newCant, durH, nombre }
   const [guardando, setGuardando] = useState(false);
   const zoom = ZOOMS.find((z) => z.id === zoomId) || ZOOMS[1];
   const px = zoom.px;
@@ -121,13 +125,6 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
     return `${nombreDia(dias[d]).slice(0, 3)} ${dos(Math.floor(hod))}:${dos(Math.round((hod - Math.floor(hod)) * 60))}`;
   };
 
-  // Duración en horas de una producción (para detectar si una barra se soltó sobre otra).
-  const durDe = (a) => {
-    const cant = a.real ? a.real.buenas : a.cantidad || 0;
-    const t = Number(a.tiempo_pieza_seg) || 0;
-    return t > 0 ? Math.max((cant * t) / 3600, 0.25) : 2;
-  };
-
   const finalizar = async (clientX) => {
     const d = drag;
     setDrag(null);
@@ -136,17 +133,18 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
     // Movimiento chico = fue un toque: abre el panel del turno.
     if (Math.abs(dx) < 5 && Math.abs(d.dy || 0) < 5) { onAbrirTurno(d.fecha, d.turno); return; }
     const newH = d.baseH + dx / px;
-    let destino = ubicar(newH);
-    // ¿Se soltó sobre el tiempo de otra producción de la misma máquina? → arranca al mismo tiempo (simultáneo).
-    let simultaneo = false;
+    const destino = ubicar(newH);
+    // Imán suave: solo si cae muy cerca (±15 min) del arranque de otra producción de la misma máquina,
+    // se alinea para que queden en simultáneo. Si no, va a la hora soltada (no traba moverla).
     const dayIdx = dias.indexOf(destino.fecha);
+    let simultaneo = false;
     if (dayIdx >= 0) {
       const ini = TURNO[destino.turno][0];
       const hermanas = asigs.filter((x) => x.id !== d.id && (x.maquina_id || null) === d.maquinaId && x.fecha === destino.fecha && x.turno === destino.turno);
       for (const x of hermanas) {
         const xStart = dayIdx * 24 + ini + (x.inicio_min != null ? x.inicio_min / 60 : 0);
-        if (newH >= xStart - 1e-6 && newH < xStart + durDe(x)) {
-          destino = { ...destino, inicio_min: x.inicio_min != null ? x.inicio_min : 0 };
+        if (Math.abs(newH - xStart) <= SNAP + 1e-6) {
+          destino.inicio_min = x.inicio_min != null ? x.inicio_min : 0;
           simultaneo = true;
           break;
         }
@@ -182,6 +180,54 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
     e.preventDefault();
     const inicio_min = b.a.inicio_min != null ? b.a.inicio_min : 0;
     setDrag({ id: b.a.id, startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, baseH: b.startH, maquinaId: b.a.maquina_id || null, fecha: b.fecha, turno: b.turno, inicio_min });
+  };
+
+  // Estirar/achicar una barra cambia la duración → la cantidad a producir (cantidad = duración / tiempo pieza).
+  const cantDeDur = (durH, tiempo) => Math.max(1, Math.round((durH * 3600) / tiempo));
+  const finalizarResize = (clientX) => {
+    const r = resize;
+    setResize(null);
+    if (!r) return;
+    const dx = clientX - r.startX;
+    if (Math.abs(dx) < 6) return;
+    const newDurH = Math.max(0.25, (r.baseW + dx) / px);
+    const newCant = cantDeDur(newDurH, r.tiempo);
+    if (newCant === r.cant) return;
+    setConfirmCant({ id: r.id, cant: r.cant, newCant, durH: newDurH, nombre: r.nombre });
+  };
+
+  useEffect(() => {
+    if (!resize) return undefined;
+    const mover = (e) => setResize((r) => (r ? { ...r, dx: e.clientX - r.startX } : r));
+    const soltar = (e) => finalizarResize(e.clientX);
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+    return () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resize]);
+
+  const empezarResize = (e, b) => {
+    const t = Number(b.a.tiempo_pieza_seg) || 0;
+    if (!b.movible || !t || guardando) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setResize({ id: b.a.id, startX: e.clientX, dx: 0, baseW: b.width, tiempo: t, cant: b.a.cantidad, nombre: sinSemi(b.a.semielaborado_nombre) });
+  };
+
+  const aplicarCant = async () => {
+    const c = confirmCant;
+    setConfirmCant(null);
+    if (!c) return;
+    setGuardando(true);
+    try {
+      await api(`/api/prod/asignaciones/${c.id}`, { method: "PUT", body: { cantidad: c.newCant } });
+      if (toast) toast(`Cantidad actualizada a ${num(c.newCant)} u`);
+      if (onCambio) onCambio();
+    } catch (e) {
+      if (toast) toast(e.message, "error");
+    } finally {
+      setGuardando(false);
+    }
   };
 
   // Marcas del eje (según el zoom) y líneas divisorias por día.
@@ -257,27 +303,44 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
                   const color = COLOR[b.estado];
                   const cant = b.a.real ? b.a.real.buenas : b.a.cantidad;
                   const activo = drag?.id === b.a.id;
+                  const activoR = resize?.id === b.a.id;
                   const extra = activo ? drag.dx : 0;
+                  const resizable = b.movible && Number(b.a.tiempo_pieza_seg) > 0;
+                  const ancho = activoR ? Math.max(px * 0.25, b.width - 4 + resize.dx) : b.width - 4;
+                  const liveCant = activoR ? cantDeDur(ancho / px, resize.tiempo) : cant;
+                  const activoAny = activo || activoR;
                   return (
                     <div
                       key={k}
                       onPointerDown={(e) => empezarDrag(e, b)}
                       onClick={() => { if (!b.movible) onAbrirTurno(b.fecha, b.turno); }}
                       style={{
-                        left: b.left + 2 + extra, width: b.width - 4, top: 5 + b.lane * LANE_H + (activo ? drag.dy : 0), height: LANE_H - 10,
+                        left: b.left + 2 + extra, width: ancho, top: 5 + b.lane * LANE_H + (activo ? drag.dy : 0), height: LANE_H - 10,
                         background: `${color}22`, borderColor: `${color}99`, borderLeft: `3px solid ${color}`,
-                        touchAction: "none", zIndex: activo ? 40 : 1,
+                        touchAction: "none", zIndex: activoAny ? 40 : 1,
                         transform: activo ? "scale(1.05)" : "none",
-                        boxShadow: activo ? `0 14px 30px -8px ${color}cc` : "none",
-                        transition: activo ? "none" : "left 0.32s cubic-bezier(0.22,1,0.36,1), transform 0.2s, box-shadow 0.2s",
+                        boxShadow: activoAny ? `0 14px 30px -8px ${color}cc` : "none",
+                        transition: activoAny ? "none" : "left 0.32s cubic-bezier(0.22,1,0.36,1), width 0.25s, transform 0.2s, box-shadow 0.2s",
                         cursor: b.movible ? (activo ? "grabbing" : "grab") : "pointer",
                       }}
-                      className="absolute rounded-md border overflow-hidden px-1.5 text-left hover:brightness-125 flex flex-col justify-center">
+                      className="group/barra absolute rounded-md border pl-1.5 pr-1 text-left hover:brightness-125 flex flex-col justify-center">
                       <span className="block text-[11px] font-semibold text-white leading-[1.15] truncate pointer-events-none">{sinSemi(b.a.semielaborado_nombre)}</span>
-                      {b.width > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5 pointer-events-none">{num(cant)} u</span>}
+                      {ancho > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5 pointer-events-none">{num(liveCant)} u</span>}
                       {activo && (
-                        <span className="absolute -top-6 left-0 whitespace-nowrap rounded-md bg-black/90 border border-white/15 px-2 py-0.5 text-[10.5px] font-bold text-white tabular-nums pointer-events-none">
+                        <span className="absolute -top-6 left-0 whitespace-nowrap rounded-md bg-black/90 border border-white/15 px-2 py-0.5 text-[10.5px] font-bold text-white tabular-nums pointer-events-none z-10">
                           {fmtHora(drag.baseH + drag.dx / px)}
+                        </span>
+                      )}
+                      {activoR && (
+                        <span className="absolute -top-6 right-0 whitespace-nowrap rounded-md bg-black/90 border border-emerald-400/40 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-300 tabular-nums pointer-events-none z-10">
+                          ≈ {num(liveCant)} u
+                        </span>
+                      )}
+                      {resizable && (
+                        <span onPointerDown={(e) => empezarResize(e, b)} style={{ touchAction: "none" }}
+                          title="Estirar para cambiar la cantidad"
+                          className="absolute right-0 inset-y-0 w-3 flex items-center justify-center cursor-ew-resize opacity-30 hover:opacity-100 group-hover/barra:opacity-80 transition-opacity">
+                          <span className="w-[3px] h-4 rounded-full bg-white/80" />
                         </span>
                       )}
                     </div>
@@ -303,6 +366,38 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
         ))}
         <span className="inline-flex items-center gap-1.5 ml-auto text-zinc-500"><span className="w-2.5 h-2.5 rounded-full bg-[#FF5A00]" /> Ahora</span>
       </div>
+
+      {/* Confirmación de cambio de cantidad al estirar/achicar una barra */}
+      <AnimatePresence>
+        {confirmCant && (
+          <motion.div className="fixed inset-0 z-[60] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setConfirmCant(null)} />
+            <motion.div initial={{ scale: 0.92, y: 12, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ type: "spring", stiffness: 440, damping: 34 }}
+              className="relative w-full max-w-sm rounded-3xl border border-white/[0.1] bg-[#141418] p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="w-11 h-11 rounded-2xl grid place-items-center bg-[#FF5A00]/15 text-[#FF5A00]"><MoveHorizontal size={20} /></span>
+                <div className="min-w-0">
+                  <h3 className="text-[16px] font-extrabold text-white leading-tight">{confirmCant.newCant > confirmCant.cant ? "Estirar la producción" : "Achicar la producción"}</h3>
+                  <p className="text-[12px] text-zinc-500">Cantidad según el tiempo por pieza de la receta.</p>
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3.5 mb-4">
+                <p className="text-[14px] font-bold text-white truncate">{confirmCant.nombre}</p>
+                <div className="mt-2 flex items-center gap-2.5 tabular-nums">
+                  <span className="text-[14px] text-zinc-500 line-through">{num(confirmCant.cant)} u</span>
+                  <span className="text-zinc-500">→</span>
+                  <span className="text-[20px] font-extrabold text-emerald-300">{num(confirmCant.newCant)} u</span>
+                </div>
+                <p className="text-[11.5px] text-zinc-500 mt-1.5">≈ {confirmCant.durH.toFixed(1)} h de producción en esta máquina</p>
+              </div>
+              <div className="flex gap-2">
+                <Boton variante="suave" onClick={() => setConfirmCant(null)} className="flex-1">No</Boton>
+                <Boton variante="naranja" onClick={aplicarCant} disabled={guardando} className="flex-1">Actualizar cantidad</Boton>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
