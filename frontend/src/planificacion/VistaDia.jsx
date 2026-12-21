@@ -2,8 +2,8 @@
 // Para cada máquina se ve qué produce de día y de noche, en qué estado, y las acciones
 // (activar en tablet, aprobar lo cargado) quedan a la mano.
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { AlertTriangle, Check, Cog, Moon, Rocket, Sun, User } from "lucide-react";
+import { motion, Reorder, useDragControls } from "framer-motion";
+import { AlertTriangle, Check, Cog, GripVertical, Moon, Rocket, Sun, User } from "lucide-react";
 import { Boton, Chip, Barra } from "../produccion/ui";
 import { api, diaCorto, diaMes, nombreDia, num, sinSemi } from "../produccion/util";
 import { estadoTurno, problemasDeTurno } from "./reglas";
@@ -146,7 +146,35 @@ function Fila({ maq, i, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar
   );
 }
 
-export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, toast }) {
+// Fila arrastrable (↕) para reordenar máquinas. Solo el handle (⋮⋮) inicia el arrastre,
+// así los clics en las tarjetas siguen funcionando.
+function FilaReorder({ maq, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar, onSoltar }) {
+  const controls = useDragControls();
+  const id = maq.id;
+  const cuenta = asigsDia.filter((a) => a.maquina_id === id).length;
+  return (
+    <Reorder.Item value={maq} dragListener={false} dragControls={controls} onDragEnd={onSoltar}
+      whileDrag={{ scale: 1.012, boxShadow: "0 18px 40px -12px rgba(0,0,0,0.85)", zIndex: 30 }}
+      className="grid gap-2.5 items-stretch list-none" style={{ gridTemplateColumns: COLS }}>
+      <div className="flex items-center gap-2 rounded-2xl pl-2 pr-3 py-2.5 border border-white/[0.07] bg-[#131317]">
+        <button onPointerDown={(e) => { e.preventDefault(); controls.start(e); }} style={{ touchAction: "none" }}
+          className="shrink-0 text-zinc-600 hover:text-zinc-300 cursor-grab active:cursor-grabbing transition-colors" aria-label="Arrastrar para reordenar">
+          <GripVertical size={16} />
+        </button>
+        <span className="shrink-0 w-9 h-9 rounded-xl grid place-items-center bg-gradient-to-br from-white/[0.12] to-white/[0.02] text-zinc-300"><Cog size={16} /></span>
+        <div className="min-w-0">
+          <span className="block text-[13.5px] font-bold truncate text-white">{maq.nombre}</span>
+          <span className="block text-[11px] text-zinc-500">{cuenta ? `${cuenta} ${cuenta === 1 ? "producción" : "producciones"}` : "libre hoy"}</span>
+        </div>
+      </div>
+      {["DIA", "NOCHE"].map((turno) => (
+        <Celda key={turno} asigs={asigsDe(id, turno)} lanzado={!!infoDe(turno)?.lanzado} sinProd={!!infoDe(turno)?.sin_produccion} onAbrir={() => onAbrirTurno(diaSel, turno)} onAprobar={aprobar} />
+      ))}
+    </Reorder.Item>
+  );
+}
+
+export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, onMaquinasCambio, toast }) {
   const [elegido, setElegido] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const hoy = new Date().toISOString().slice(0, 10);
@@ -162,6 +190,23 @@ export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, toast
   const extras = maquinas.filter((m) => !m.activa && idsConAsig.has(m.id));
   const filas = [...activas, ...extras];
   const haySinMaquina = asigsDia.some((a) => !a.maquina_id);
+
+  // Orden local de las máquinas (se arrastran ↕). Se guarda como una lista de ids; las máquinas nuevas
+  // o las que no estén en esa lista se agregan al final, respetando el orden del servidor.
+  const [idsManual, setIdsManual] = useState(null);
+  const orden = idsManual
+    ? [...idsManual.map((id) => filas.find((m) => m.id === id)).filter(Boolean), ...filas.filter((m) => !idsManual.includes(m.id))]
+    : filas;
+  const reordenar = (nuevo) => setIdsManual(nuevo.map((m) => m.id));
+  const guardarOrden = async () => {
+    const ids = (idsManual || filas.map((m) => m.id)).filter(Boolean);
+    try {
+      await api("/api/prod/maquinas/orden", { method: "PUT", body: { ids } });
+      if (onMaquinasCambio) onMaquinasCambio();
+    } catch (e) {
+      toast(e.message, "error");
+    }
+  };
 
   const asigsDe = (maqId, turno) =>
     asigsDia.filter((a) => a.turno === turno && (maqId === SIN_MAQUINA ? !a.maquina_id : a.maquina_id === maqId));
@@ -217,9 +262,11 @@ export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, toast
             <CabeceraTurno turno="NOCHE" info={infoDe("NOCHE")} asigs={asigsDia.filter((a) => a.turno === "NOCHE")} ocupado={ocupado} onActivar={() => activar("NOCHE")} />
           </div>
           {haySinMaquina && <Fila maq={SIN_MAQUINA} i={0} {...filaProps} />}
-          {filas.map((m, i) => (
-            <Fila key={m.id} maq={m} i={i + (haySinMaquina ? 1 : 0)} {...filaProps} />
-          ))}
+          <Reorder.Group axis="y" values={orden} onReorder={reordenar} className="flex flex-col gap-2.5 m-0 p-0">
+            {orden.map((m) => (
+              <FilaReorder key={m.id} maq={m} {...filaProps} onSoltar={guardarOrden} />
+            ))}
+          </Reorder.Group>
         </div>
       )}
 
