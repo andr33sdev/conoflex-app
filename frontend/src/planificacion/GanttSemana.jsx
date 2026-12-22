@@ -5,7 +5,7 @@
 // Las producciones PLANIFICADAS se pueden arrastrar entre horas (drag & drop) y se reprograman solas.
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MoveHorizontal } from "lucide-react";
+import { MoveHorizontal, Timer } from "lucide-react";
 import { Boton } from "../produccion/ui";
 import { api, diaMes, nombreDia, num, sinSemi } from "../produccion/util";
 
@@ -43,6 +43,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
   const [drag, setDrag] = useState(null); // { id, startX, dx, baseH, fecha, turno }
   const [resize, setResize] = useState(null); // { id, startX, dx, baseW, tiempo, cant, nombre }
   const [confirmCant, setConfirmCant] = useState(null); // { id, cant, newCant, durH, nombre }
+  const [confirmTiempo, setConfirmTiempo] = useState(null); // { id, buenas, durH, seg, porHora, nombre, segAntes }
   const [guardando, setGuardando] = useState(false);
   const zoom = ZOOMS.find((z) => z.id === zoomId) || ZOOMS[1];
   const px = zoom.px;
@@ -83,7 +84,8 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
             const durH = t > 0 ? Math.max((cant * t) / 3600, 0.25) : (totCant ? (cant || 1) / totCant : 1 / grupo.length) * dur;
             const startH = d * 24 + ini + (a.inicio_min != null ? a.inicio_min / 60 : 0);
             const estado = estadoDe(a, lanzado);
-            raw.push({ a, startH, endH: startH + durH, estado, fecha: dias[d], turno, movible: estado === "planificado" });
+            // Movibles: planificadas y las que ya tienen producción cargada/aprobada (no las que están en tablet).
+            raw.push({ a, startH, endH: startH + durH, estado, fecha: dias[d], turno, movible: estado !== "tablet", esReal: !!a.real });
           }
         }
       }
@@ -96,7 +98,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
         b.lane = lane;
       }
       const lanes = Math.max(1, laneEnds.length);
-      const barras = raw.map((b) => ({ a: b.a, estado: b.estado, fecha: b.fecha, turno: b.turno, lane: b.lane, movible: b.movible, startH: b.startH, left: b.startH * px, width: Math.max((b.endH - b.startH) * px, 6) }));
+      const barras = raw.map((b) => ({ a: b.a, estado: b.estado, fecha: b.fecha, turno: b.turno, lane: b.lane, movible: b.movible, esReal: b.esReal, startH: b.startH, left: b.startH * px, width: Math.max((b.endH - b.startH) * px, 6) }));
       return { barras, lanes };
     };
     return filas.map((m) => {
@@ -191,6 +193,12 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
     const dx = clientX - r.startX;
     if (Math.abs(dx) < 6) return;
     const newDurH = Math.max(0.25, (r.baseW + dx) / px);
+    if (r.esReal) {
+      // Barra cargada: la duración real → seg/pieza real = horas × 3600 / unidades producidas.
+      const seg = Math.max(1, Math.round((newDurH * 3600) / r.buenas));
+      setConfirmTiempo({ id: r.id, buenas: r.buenas, durH: newDurH, seg, porHora: Math.max(1, Math.round(r.buenas / newDurH)), nombre: r.nombre, segAntes: r.tiempo });
+      return;
+    }
     const newCant = cantDeDur(newDurH, r.tiempo);
     if (newCant === r.cant) return;
     setConfirmCant({ id: r.id, cant: r.cant, newCant, durH: newDurH, nombre: r.nombre });
@@ -207,11 +215,14 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
   }, [resize]);
 
   const empezarResize = (e, b) => {
-    const t = Number(b.a.tiempo_pieza_seg) || 0;
-    if (!b.movible || !t || guardando) return;
+    const tiempo = Number(b.a.tiempo_pieza_seg) || 0;
+    const buenas = b.a.real?.buenas || 0;
+    if (!b.movible || guardando) return;
+    // Planificada: necesita tiempo por pieza. Cargada: necesita unidades producidas.
+    if (b.esReal ? !(buenas > 0) : !(tiempo > 0)) return;
     e.preventDefault();
     e.stopPropagation();
-    setResize({ id: b.a.id, startX: e.clientX, dx: 0, baseW: b.width, tiempo: t, cant: b.a.cantidad, nombre: sinSemi(b.a.semielaborado_nombre) });
+    setResize({ id: b.a.id, startX: e.clientX, dx: 0, baseW: b.width, tiempo, buenas, esReal: b.esReal, cant: b.a.cantidad, nombre: sinSemi(b.a.semielaborado_nombre) });
   };
 
   const aplicarCant = async () => {
@@ -222,6 +233,22 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
     try {
       await api(`/api/prod/asignaciones/${c.id}`, { method: "PUT", body: { cantidad: c.newCant } });
       if (toast) toast(`Cantidad actualizada a ${num(c.newCant)} u`);
+      if (onCambio) onCambio();
+    } catch (e) {
+      if (toast) toast(e.message, "error");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const aplicarTiempo = async () => {
+    const c = confirmTiempo;
+    setConfirmTiempo(null);
+    if (!c) return;
+    setGuardando(true);
+    try {
+      await api(`/api/prod/asignaciones/${c.id}/tiempo-real`, { method: "PUT", body: { tiempo_pieza_seg: c.seg } });
+      if (toast) toast(`Tiempo por pieza actualizado a ${c.seg} s/u`);
       if (onCambio) onCambio();
     } catch (e) {
       if (toast) toast(e.message, "error");
@@ -305,9 +332,15 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
                   const activo = drag?.id === b.a.id;
                   const activoR = resize?.id === b.a.id;
                   const extra = activo ? drag.dx : 0;
-                  const resizable = b.movible && Number(b.a.tiempo_pieza_seg) > 0;
+                  const resizable = b.movible && (b.esReal ? b.a.real?.buenas > 0 : Number(b.a.tiempo_pieza_seg) > 0);
                   const ancho = activoR ? Math.max(px * 0.25, b.width - 4 + resize.dx) : b.width - 4;
-                  const liveCant = activoR ? cantDeDur(ancho / px, resize.tiempo) : cant;
+                  const liveDurH = ancho / px;
+                  let barCount = cant;
+                  let topResize = null;
+                  if (activoR) {
+                    if (resize.esReal) topResize = `≈ ${Math.max(1, Math.round((liveDurH * 3600) / resize.buenas))} s/u`;
+                    else { barCount = cantDeDur(liveDurH, resize.tiempo); topResize = `≈ ${num(barCount)} u`; }
+                  }
                   const activoAny = activo || activoR;
                   return (
                     <div
@@ -325,20 +358,20 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
                       }}
                       className="group/barra absolute rounded-md border pl-1.5 pr-1 text-left hover:brightness-125 flex flex-col justify-center">
                       <span className="block text-[11px] font-semibold text-white leading-[1.15] truncate pointer-events-none">{sinSemi(b.a.semielaborado_nombre)}</span>
-                      {ancho > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5 pointer-events-none">{num(liveCant)} u</span>}
+                      {ancho > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5 pointer-events-none">{num(barCount)} u</span>}
                       {activo && (
                         <span className="absolute -top-6 left-0 whitespace-nowrap rounded-md bg-black/90 border border-white/15 px-2 py-0.5 text-[10.5px] font-bold text-white tabular-nums pointer-events-none z-10">
                           {fmtHora(drag.baseH + drag.dx / px)}
                         </span>
                       )}
-                      {activoR && (
+                      {activoR && topResize && (
                         <span className="absolute -top-6 right-0 whitespace-nowrap rounded-md bg-black/90 border border-emerald-400/40 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-300 tabular-nums pointer-events-none z-10">
-                          ≈ {num(liveCant)} u
+                          {topResize}
                         </span>
                       )}
                       {resizable && (
                         <span onPointerDown={(e) => empezarResize(e, b)} style={{ touchAction: "none" }}
-                          title="Estirar para cambiar la cantidad"
+                          title={b.esReal ? "Estirar a la duración real para recalcular el tiempo por pieza" : "Estirar para cambiar la cantidad"}
                           className="absolute right-0 inset-y-0 w-3 flex items-center justify-center cursor-ew-resize opacity-30 hover:opacity-100 group-hover/barra:opacity-80 transition-opacity">
                           <span className="w-[3px] h-4 rounded-full bg-white/80" />
                         </span>
@@ -393,6 +426,39 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
               <div className="flex gap-2">
                 <Boton variante="suave" onClick={() => setConfirmCant(null)} className="flex-1">No</Boton>
                 <Boton variante="naranja" onClick={aplicarCant} disabled={guardando} className="flex-1">Actualizar cantidad</Boton>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Confirmación de recalibrar el tiempo por pieza según lo realmente producido */}
+      <AnimatePresence>
+        {confirmTiempo && (
+          <motion.div className="fixed inset-0 z-[60] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setConfirmTiempo(null)} />
+            <motion.div initial={{ scale: 0.92, y: 12, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ type: "spring", stiffness: 440, damping: 34 }}
+              className="relative w-full max-w-sm rounded-3xl border border-white/[0.1] bg-[#141418] p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="w-11 h-11 rounded-2xl grid place-items-center bg-emerald-500/15 text-emerald-300"><Timer size={20} /></span>
+                <div className="min-w-0">
+                  <h3 className="text-[16px] font-extrabold text-white leading-tight">Actualizar tiempo por pieza</h3>
+                  <p className="text-[12px] text-zinc-500">Según lo que se produjo en la receta.</p>
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3.5 mb-4">
+                <p className="text-[14px] font-bold text-white truncate">{confirmTiempo.nombre}</p>
+                <p className="text-[13px] text-zinc-300 mt-1.5 tabular-nums">Se produjeron <b className="text-white">{num(confirmTiempo.buenas)} u</b> en <b className="text-white">{confirmTiempo.durH.toFixed(1)} h</b> → <b className="text-emerald-300">{num(confirmTiempo.porHora)} u/h</b></p>
+                <div className="mt-2.5 flex items-center gap-2.5 tabular-nums">
+                  {confirmTiempo.segAntes > 0 && <span className="text-[14px] text-zinc-500 line-through">{confirmTiempo.segAntes} s/u</span>}
+                  {confirmTiempo.segAntes > 0 && <span className="text-zinc-500">→</span>}
+                  <span className="text-[20px] font-extrabold text-emerald-300">{confirmTiempo.seg} s/u</span>
+                </div>
+                <p className="text-[11px] text-zinc-500 mt-1.5">Es el nuevo tiempo por pieza de la ingeniería activa.</p>
+              </div>
+              <div className="flex gap-2">
+                <Boton variante="suave" onClick={() => setConfirmTiempo(null)} className="flex-1">No</Boton>
+                <Boton variante="naranja" onClick={aplicarTiempo} disabled={guardando} className="flex-1">Actualizar receta</Boton>
               </div>
             </motion.div>
           </motion.div>
