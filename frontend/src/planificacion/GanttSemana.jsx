@@ -94,7 +94,10 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
           for (const a of grupo) {
             const cant = a.real ? a.real.buenas : a.cantidad || 0;
             const t = Number(a.tiempo_pieza_seg) || 0;
-            const durH = t > 0 ? Math.max((cant * t) / 3600, 0.25) : (totCant ? (cant || 1) / totCant : 1 / grupo.length) * dur;
+            // Si la producción tiene tiempo real cargado (operario más lento/rápido), la barra ocupa ese tiempo.
+            const durH = (a.real && a.dur_real_min != null)
+              ? Math.max(0.25, a.dur_real_min / 60)
+              : t > 0 ? Math.max((cant * t) / 3600, 0.25) : (totCant ? (cant || 1) / totCant : 1 / grupo.length) * dur;
             const startH = d * 24 + ini + (a.inicio_min != null ? a.inicio_min / 60 : 0);
             const estado = estadoDe(a, lanzado);
             // Movibles: planificadas y las que ya tienen producción cargada/aprobada (no las que están en tablet).
@@ -232,9 +235,10 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
       return;
     }
     if (r.esReal) {
-      // Barra cargada: la duración real → seg/pieza real = horas × 3600 / unidades producidas.
+      // Barra cargada: el ancho = el tiempo real que ocupó la máquina. De ahí el ritmo real (u/h) y, si se
+      // quiere, el seg/pieza real (para actualizar la receta aparte).
       const seg = Math.max(1, Math.round((newDurH * 3600) / r.buenas));
-      setConfirmTiempo({ id: r.id, buenas: r.buenas, durH: newDurH, seg, porHora: Math.max(1, Math.round(r.buenas / newDurH)), nombre: r.nombre, segAntes: r.tiempo });
+      setConfirmTiempo({ id: r.id, buenas: r.buenas, durH: newDurH, durMin: Math.round(newDurH * 60), seg, porHora: Math.max(1, Math.round(r.buenas / newDurH)), nombre: r.nombre, segAntes: r.tiempo });
       return;
     }
     const newCant = cantDeDur(newDurH, r.tiempo);
@@ -279,6 +283,23 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
     }
   };
 
+  // Guarda el tiempo real que ocupó ESTA producción (no toca la receta).
+  const aplicarTiempoReal = async () => {
+    const c = confirmTiempo;
+    setConfirmTiempo(null);
+    if (!c) return;
+    setGuardando(true);
+    try {
+      await api(`/api/prod/asignaciones/${c.id}`, { method: "PUT", body: { dur_real_min: c.durMin } });
+      if (toast) toast(`Tiempo real guardado · ${num(c.porHora)} u/h`);
+      if (onCambio) onCambio();
+    } catch (e) {
+      if (toast) toast(e.message, "error");
+    } finally {
+      setGuardando(false);
+    }
+  };
+  // Opcional: usar el ritmo real como estándar de la receta (sí cambia la ingeniería).
   const aplicarTiempo = async () => {
     const c = confirmTiempo;
     setConfirmTiempo(null);
@@ -286,7 +307,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
     setGuardando(true);
     try {
       await api(`/api/prod/asignaciones/${c.id}/tiempo-real`, { method: "PUT", body: { tiempo_pieza_seg: c.seg } });
-      if (toast) toast(`Tiempo por pieza actualizado a ${c.seg} s/u`);
+      if (toast) toast(`Tiempo por pieza de la receta: ${c.seg} s/u`);
       if (onCambio) onCambio();
     } catch (e) {
       if (toast) toast(e.message, "error");
@@ -307,7 +328,6 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
     if (!dd) return;
     const bar = dd.bar;
     const tiempo = Number(bar.a.tiempo_pieza_seg) || 0;
-    const buenas = bar.a.real?.buenas || 0;
     setGuardando(true);
     try {
       if (bar.esEvento) {
@@ -315,7 +335,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
       } else {
         await api(`/api/prod/asignaciones/${bar.a.id}`, { method: "PUT", body: { inicio_min: Math.round(dd.inicioMin), carril: bar.a.carril != null ? bar.a.carril : bar.lane } });
         if (Math.abs(dd.durH - bar.durH) > 0.01) {
-          if (bar.esReal && buenas > 0) await api(`/api/prod/asignaciones/${bar.a.id}/tiempo-real`, { method: "PUT", body: { tiempo_pieza_seg: Math.max(1, Math.round((dd.durH * 3600) / buenas)) } });
+          if (bar.esReal) await api(`/api/prod/asignaciones/${bar.a.id}`, { method: "PUT", body: { dur_real_min: Math.max(1, Math.round(dd.durH * 60)) } });
           else if (tiempo > 0) await api(`/api/prod/asignaciones/${bar.a.id}`, { method: "PUT", body: { cantidad: Math.max(1, Math.round((dd.durH * 3600) / tiempo)) } });
         }
       }
@@ -521,9 +541,11 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                   let barCount = cant;
                   let topResize = null;
                   if (activoR) {
-                    if (resize.esReal) topResize = `≈ ${Math.max(1, Math.round((liveDurH * 3600) / resize.buenas))} s/u`;
+                    if (resize.esReal) topResize = `${liveDurH.toFixed(1)} h · ${num(Math.max(1, Math.round(resize.buenas / liveDurH)))} u/h`;
                     else { barCount = cantDeDur(liveDurH, resize.tiempo); topResize = `≈ ${num(barCount)} u`; }
                   }
+                  // Ritmo real (u/h) de una producción cargada con tiempo real guardado.
+                  const uPorHora = b.esReal && b.a.dur_real_min ? Math.max(1, Math.round((b.a.real?.buenas || 0) / (b.a.dur_real_min / 60))) : null;
                   const activoAny = activo || activoR;
                   return (
                     <div
@@ -547,7 +569,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                       ) : (
                         <>
                           <span className="block text-[11px] font-semibold text-white leading-[1.15] truncate pointer-events-none">{sinSemi(b.a.semielaborado_nombre)}</span>
-                          {ancho > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5 pointer-events-none">{num(barCount)} u</span>}
+                          {ancho > 64 && <span className="block text-[10px] text-zinc-300/80 tabular-nums leading-none truncate mt-0.5 pointer-events-none">{num(barCount)} u{uPorHora ? ` · ${num(uPorHora)} u/h` : ""}</span>}
                         </>
                       )}
                       {activo && (
@@ -562,7 +584,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                       )}
                       {resizable && (
                         <span onPointerDown={(e) => empezarResize(e, b)} style={{ touchAction: "none" }}
-                          title={b.esReal ? "Estirar a la duración real para recalcular el tiempo por pieza" : "Estirar para cambiar la cantidad"}
+                          title={b.esReal ? "Estirar hasta la hora real que terminó" : "Estirar para cambiar la cantidad"}
                           className="absolute right-0 inset-y-0 w-3 flex items-center justify-center cursor-ew-resize opacity-30 hover:opacity-100 group-hover/barra:opacity-80 transition-opacity">
                           <span className="w-[3px] h-4 rounded-full bg-white/80" />
                         </span>
@@ -633,24 +655,23 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
               <div className="flex items-center gap-3 mb-4">
                 <span className="w-11 h-11 rounded-2xl grid place-items-center bg-emerald-500/15 text-emerald-300"><Timer size={20} /></span>
                 <div className="min-w-0">
-                  <h3 className="text-[16px] font-extrabold text-white leading-tight">Actualizar tiempo por pieza</h3>
-                  <p className="text-[12px] text-zinc-500">Según lo que se produjo en la receta.</p>
+                  <h3 className="text-[16px] font-extrabold text-white leading-tight">Tiempo real de esta producción</h3>
+                  <p className="text-[12px] text-zinc-500">La barra ocupa lo que tardó de verdad. No cambia la receta.</p>
                 </div>
               </div>
               <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] p-3.5 mb-4">
                 <p className="text-[14px] font-bold text-white truncate">{confirmTiempo.nombre}</p>
-                <p className="text-[13px] text-zinc-300 mt-1.5 tabular-nums">Se produjeron <b className="text-white">{num(confirmTiempo.buenas)} u</b> en <b className="text-white">{confirmTiempo.durH.toFixed(1)} h</b> → <b className="text-emerald-300">{num(confirmTiempo.porHora)} u/h</b></p>
-                <div className="mt-2.5 flex items-center gap-2.5 tabular-nums">
-                  {confirmTiempo.segAntes > 0 && <span className="text-[14px] text-zinc-500 line-through">{confirmTiempo.segAntes} s/u</span>}
-                  {confirmTiempo.segAntes > 0 && <span className="text-zinc-500">→</span>}
-                  <span className="text-[20px] font-extrabold text-emerald-300">{confirmTiempo.seg} s/u</span>
-                </div>
-                <p className="text-[11px] text-zinc-500 mt-1.5">Es el nuevo tiempo por pieza de la ingeniería activa.</p>
+                <p className="text-[13px] text-zinc-300 mt-1.5 tabular-nums">Se produjeron <b className="text-white">{num(confirmTiempo.buenas)} u</b> en <b className="text-white">{confirmTiempo.durH.toFixed(1)} h</b></p>
+                <p className="mt-2 text-[22px] font-extrabold text-emerald-300 tabular-nums leading-none">{num(confirmTiempo.porHora)} <span className="text-[14px] font-bold text-emerald-300/80">u/h</span></p>
+                <p className="text-[11px] text-zinc-500 mt-1.5">Ritmo real de esta producción (p. ej. operario nuevo).</p>
               </div>
               <div className="flex gap-2">
                 <Boton variante="suave" onClick={() => setConfirmTiempo(null)} className="flex-1">No</Boton>
-                <Boton variante="naranja" onClick={aplicarTiempo} disabled={guardando} className="flex-1">Actualizar receta</Boton>
+                <Boton variante="naranja" onClick={aplicarTiempoReal} disabled={guardando} className="flex-1">Guardar tiempo real</Boton>
               </div>
+              <button onClick={aplicarTiempo} disabled={guardando} className="w-full mt-2 text-[12px] font-semibold text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
+                o usar este ritmo como estándar de la receta ({confirmTiempo.seg} s/u)
+              </button>
             </motion.div>
           </motion.div>
         )}
@@ -665,7 +686,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
           const col = COLOR[bar.estado];
           const puedeDur = bar.esEvento || (bar.esReal ? buenas > 0 : tiempo > 0);
           const derivado = bar.esEvento ? null : bar.esReal
-            ? (buenas > 0 ? `${Math.max(1, Math.round((detalle.durH * 3600) / buenas))} s/u` : null)
+            ? (buenas > 0 ? `${num(Math.max(1, Math.round(buenas / detalle.durH)))} u/h` : null)
             : (tiempo > 0 ? `${num(Math.max(1, Math.round((detalle.durH * 3600) / tiempo)))} u` : null);
           const btnStep = "w-9 h-9 grid place-items-center rounded-xl bg-white/[0.06] border border-white/[0.08] text-zinc-200 hover:bg-white/[0.12] disabled:opacity-40 cursor-pointer transition-colors";
           return (
@@ -714,7 +735,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                       <div className="min-w-0">
                         <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Duración</p>
                         <p className="text-[15px] font-extrabold text-white tabular-nums mt-0.5">{detalle.durH.toFixed(2)} h <span className="text-[12px] font-medium text-zinc-500">· termina {relojDe(bar.turno, detalle.inicioMin + detalle.durH * 60)}</span></p>
-                        {derivado && <p className="text-[12px] font-bold text-emerald-300 mt-0.5">→ {bar.esReal ? `tiempo por pieza ${derivado}` : `${derivado} a producir`}</p>}
+                        {derivado && <p className="text-[12px] font-bold text-emerald-300 mt-0.5">→ {bar.esReal ? `ritmo ${derivado}` : `${derivado} a producir`}</p>}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button className={btnStep} onClick={() => setDetalle((d) => ({ ...d, durH: Math.max(0.25, +(d.durH - 0.25).toFixed(2)) }))}><Minus size={16} /></button>
