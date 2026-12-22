@@ -1,7 +1,7 @@
 // Despacho ML · Cargar — la usan los de MercadoLibre: arrastran las hojas de venta (PDF)
 // y se generan los ítems para expedición. Pantalla simple, sin tablero de marcado.
 import { useRef, useState } from "react";
-import { UploadCloud, FileText, Check, Loader2, AlertTriangle, CopyCheck } from "lucide-react";
+import { UploadCloud, FileText, Check, Loader2, AlertTriangle, CopyCheck, RefreshCw, Sparkles } from "lucide-react";
 import { getApiUrl } from "./apiConfig";
 
 export default function DespachoMLCargar({ usuarioActual }) {
@@ -31,6 +31,21 @@ export default function DespachoMLCargar({ usuarioActual }) {
     pdfs.forEach((f, idx) => subirUno(f, base + idx));
   };
 
+  const [repro, setRepro] = useState(null); // null | "run" | {fotos,skus,revisados,fallidos}
+  const reprocesar = async () => {
+    setRepro("run");
+    try {
+      const res = await fetch(getApiUrl("/api/despacho-ml/reprocesar"), {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "No se pudo reprocesar.");
+      setRepro(d);
+    } catch (e) {
+      setRepro({ error: e.message });
+    }
+  };
+
   const cargando = items.some((i) => i.estado === "cargando");
   const ok = items.filter((i) => i.estado === "ok").length;
 
@@ -55,6 +70,34 @@ export default function DespachoMLCargar({ usuarioActual }) {
         <div className="text-sm text-zinc-500 mt-1">o tocá para elegirlos · podés soltar varios a la vez</div>
         <input ref={inputRef} type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => { recibir(e.target.files); e.target.value = ""; }} />
       </div>
+
+      {/* Arreglar los pedidos que se cargaron sin foto (p. ej. desde la tablet), sin volver a subir nada */}
+      <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 py-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.07]">
+        <div className="min-w-0 flex items-start gap-2.5">
+          <span className="w-8 h-8 grid place-items-center rounded-lg bg-white/[0.06] text-zinc-300 shrink-0"><Sparkles size={16} /></span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-zinc-100">Arreglar los ya cargados</p>
+            <p className="text-[12px] text-zinc-500">Recupera la foto y el SKU de los pedidos que quedaron sin foto. No hace falta volver a subir nada.</p>
+          </div>
+        </div>
+        <button
+          onClick={reprocesar}
+          disabled={repro === "run"}
+          className="shrink-0 inline-flex items-center justify-center gap-2 px-4 min-h-[40px] rounded-xl text-sm font-bold bg-white/[0.06] border border-white/[0.09] text-zinc-100 hover:bg-white/[0.12] disabled:opacity-50 transition-colors"
+        >
+          {repro === "run" ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+          {repro === "run" ? "Reprocesando…" : "Reprocesar"}
+        </button>
+      </div>
+      {repro && repro !== "run" && (
+        <p className={`mt-2 text-center text-[13px] font-semibold ${repro.error ? "text-rose-300" : "text-emerald-400"}`}>
+          {repro.error
+            ? repro.error
+            : (repro.fotos || repro.skus)
+              ? `Listo · ${repro.fotos} foto${repro.fotos === 1 ? "" : "s"} recuperada${repro.fotos === 1 ? "" : "s"}${repro.skus ? ` · ${repro.skus} SKU corregido${repro.skus === 1 ? "" : "s"}` : ""}`
+              : "Ya estaban todos bien ✓"}
+        </p>
+      )}
 
       {items.length > 0 && (
         <div className="mt-5 flex flex-col gap-2">
