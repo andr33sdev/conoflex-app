@@ -125,6 +125,22 @@ async function asegurarTablasProduccion(db) {
       KEY idx_estado (estado),
       KEY idx_asig (asignacion_id)
     )`);
+  // Eventos de máquina en el Gantt: paradas, reparaciones, mantenimiento. No son producción, pero ocupan
+  // tiempo real de la máquina (para que no quede un hueco sin explicar).
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS prod_eventos (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      maquina_id INT NULL,
+      fecha DATE NOT NULL,
+      turno VARCHAR(5) NOT NULL,
+      inicio_min INT NOT NULL DEFAULT 0,
+      dur_min INT NOT NULL DEFAULT 120,
+      carril INT NULL,
+      titulo VARCHAR(120) NOT NULL,
+      creado_por VARCHAR(255),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_fecha (fecha)
+    )`);
 
   const [colF] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'prod_cargas' AND column_name = 'formula_usada'");
   if (!Number(colF[0].n)) await db.query("ALTER TABLE prod_cargas ADD COLUMN formula_usada LONGTEXT NULL");
@@ -327,12 +343,17 @@ function registrarRutasProduccion(app, db, requirePermiso) {
         }
       }
     }
+    const [evs] = await db.query(
+      `SELECT id, maquina_id, ${FECHA("fecha")} AS fecha, turno, inicio_min, dur_min, carril, titulo FROM prod_eventos WHERE fecha BETWEEN ? AND ? ORDER BY id`,
+      [lunes, P.sumarDias(lunes, 6)],
+    );
     return {
       semana: lunes,
       dias: Array.from({ length: 7 }, (_, i) => P.sumarDias(lunes, i)),
       items: items.map((i) => ({ ...i, asignado: Number(i.asignado), producido: Number(i.producido), por_aprobar: Number(i.por_aprobar) })),
       turnos: turnos.map((t) => ({ ...t, sin_produccion: !!t.sin_produccion, lanzado: !!t.lanzado })),
       asignaciones: asig.map((a) => ({ ...a, receta_confirmada: !!a.receta_confirmada, real: realPorAsig.get(a.id) || null })),
+      eventos: evs,
       cargas_pendientes: Number(pend),
     };
   }
@@ -550,6 +571,42 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     if (!it?.semielaborado_id) return res.status(400).json({ error: "Esta producción no tiene semielaborado." });
     const [r] = await db.query("UPDATE ingenierias SET tiempo_pieza_seg = ?, updated_at = NOW() WHERE semielaborado_id = ? AND es_activa = 1", [Math.round(t), it.semielaborado_id]);
     if (!r.affectedRows) return res.status(404).json({ error: "El semielaborado no tiene una receta activa para actualizar." });
+    res.json({ ok: true });
+  }));
+
+  // --- Eventos de máquina en el Gantt (paradas, reparaciones, mantenimiento) ---
+  app.post("/api/prod/eventos", PLAN, seguro(async (req, res) => {
+    const b = req.body || {};
+    const turno = String(b.turno || "").toUpperCase();
+    if (!["DIA", "NOCHE"].includes(turno)) return res.status(400).json({ error: "Turno inválido." });
+    if (!esISO(b.fecha)) return res.status(400).json({ error: "Fecha inválida." });
+    const titulo = String(b.titulo || "").trim().slice(0, 120) || "Parada";
+    const inicio_min = Math.max(0, Math.min(720, entero(b.inicio_min) || 0));
+    const dur_min = Math.max(15, Math.min(1440, entero(b.dur_min) || 120));
+    const carril = b.carril == null ? null : Math.max(0, Math.min(20, entero(b.carril)));
+    const [r] = await db.query(
+      "INSERT INTO prod_eventos (maquina_id, fecha, turno, inicio_min, dur_min, carril, titulo, creado_por) VALUES (?,?,?,?,?,?,?,?)",
+      [b.maquina_id || null, b.fecha, turno, inicio_min, dur_min, carril, titulo, await quien(req)],
+    );
+    res.json({ ok: true, id: r.insertId });
+  }));
+
+  app.put("/api/prod/eventos/:id", PLAN, seguro(async (req, res) => {
+    const b = req.body || {};
+    const sets = [], vals = [];
+    if (b.titulo !== undefined) { sets.push("titulo = ?"); vals.push(String(b.titulo || "").trim().slice(0, 120) || "Parada"); }
+    if (b.turno !== undefined) { const t = String(b.turno).toUpperCase(); if (!["DIA", "NOCHE"].includes(t)) return res.status(400).json({ error: "Turno inválido." }); sets.push("turno = ?"); vals.push(t); }
+    if (b.fecha !== undefined) { if (!esISO(b.fecha)) return res.status(400).json({ error: "Fecha inválida." }); sets.push("fecha = ?"); vals.push(b.fecha); }
+    if (b.inicio_min !== undefined) { sets.push("inicio_min = ?"); vals.push(Math.max(0, Math.min(720, entero(b.inicio_min) || 0))); }
+    if (b.dur_min !== undefined) { sets.push("dur_min = ?"); vals.push(Math.max(15, Math.min(1440, entero(b.dur_min) || 120))); }
+    if (b.carril !== undefined) { sets.push("carril = ?"); vals.push(b.carril == null ? null : Math.max(0, Math.min(20, entero(b.carril)))); }
+    if (!sets.length) return res.status(400).json({ error: "Nada para actualizar." });
+    await db.query(`UPDATE prod_eventos SET ${sets.join(", ")} WHERE id = ?`, [...vals, req.params.id]);
+    res.json({ ok: true });
+  }));
+
+  app.delete("/api/prod/eventos/:id", PLAN, seguro(async (req, res) => {
+    await db.query("DELETE FROM prod_eventos WHERE id = ?", [req.params.id]);
     res.json({ ok: true });
   }));
 
