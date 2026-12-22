@@ -909,7 +909,7 @@ async function initDB() {
     }
 
     // Cada módulo crea sus tablas por separado: si uno falla, los demás igual quedan listos (antes un error cortaba todo lo que venía después).
-    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML };
+    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML, asegurarProveedorDirecciones };
     const fallaron = [];
     for (const [nombre, paso] of Object.entries(pasos)) {
       try {
@@ -2848,14 +2848,108 @@ app.post("/api/semielaborados/bulk-enlazar-pegado", async (req, res) => {
 // 1. NUEVO ENDPOINT: OBTENER PROVEEDORES
 // ==========================================
 // OBTENER TODOS LOS PROVEEDORES
+// Direcciones de entrega por proveedor: un proveedor puede tener varias (planta, depósito,
+// obra…) para elegir al cargarlo en la hoja de ruta. Se siembra con la dirección que ya tenía
+// cada proveedor, marcada como principal.
+async function asegurarProveedorDirecciones(db) {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS proveedor_direcciones (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      proveedor_id INT NOT NULL,
+      etiqueta VARCHAR(80) NULL,
+      direccion VARCHAR(300) NOT NULL,
+      contacto_nombre VARCHAR(120) NULL,
+      contacto_telefono VARCHAR(60) NULL,
+      principal TINYINT(1) NOT NULL DEFAULT 0,
+      creado_en DATETIME DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_prov (proveedor_id)
+    )`);
+  await db.query(`
+    INSERT INTO proveedor_direcciones (proveedor_id, etiqueta, direccion, principal)
+    SELECT p.id, 'Principal', p.direccion, 1
+      FROM proveedores p
+     WHERE p.direccion IS NOT NULL AND TRIM(p.direccion) <> ''
+       AND NOT EXISTS (SELECT 1 FROM proveedor_direcciones d WHERE d.proveedor_id = p.id)`);
+}
+
 app.get("/api/proveedores", async (req, res) => {
   try {
     const [rows] = await db.query(
       "SELECT * FROM proveedores ORDER BY nombre ASC",
     );
-    res.json(rows);
+    let porProv = {};
+    try {
+      const [dirs] = await db.query(
+        "SELECT id, proveedor_id, etiqueta, direccion, contacto_nombre, contacto_telefono, principal FROM proveedor_direcciones ORDER BY principal DESC, id ASC",
+      );
+      for (const d of dirs) (porProv[d.proveedor_id] = porProv[d.proveedor_id] || []).push(d);
+    } catch { porProv = {}; }
+    res.json(rows.map((p) => ({ ...p, direcciones: porProv[p.id] || [] })));
   } catch (err) {
     res.status(500).json({ error: "Error al obtener proveedores" });
+  }
+});
+
+// Listar las direcciones de un proveedor
+app.get("/api/proveedores/:id/direcciones", async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      "SELECT id, proveedor_id, etiqueta, direccion, contacto_nombre, contacto_telefono, principal FROM proveedor_direcciones WHERE proveedor_id = ? ORDER BY principal DESC, id ASC",
+      [Number(req.params.id)],
+    );
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: "Error al obtener direcciones" });
+  }
+});
+
+// Agregar una dirección a un proveedor
+app.post("/api/proveedores/:id/direcciones", async (req, res) => {
+  const proveedorId = Number(req.params.id);
+  const { etiqueta, direccion, contacto_nombre, contacto_telefono, principal } = req.body || {};
+  if (!direccion || !String(direccion).trim()) return res.status(400).json({ error: "Falta la dirección." });
+  try {
+    if (principal) await db.query("UPDATE proveedor_direcciones SET principal = 0 WHERE proveedor_id = ?", [proveedorId]);
+    const [r] = await db.query(
+      "INSERT INTO proveedor_direcciones (proveedor_id, etiqueta, direccion, contacto_nombre, contacto_telefono, principal) VALUES (?, ?, ?, ?, ?, ?)",
+      [proveedorId, (etiqueta || "").slice(0, 80) || null, String(direccion).slice(0, 300), (contacto_nombre || "").slice(0, 120) || null, (contacto_telefono || "").slice(0, 60) || null, principal ? 1 : 0],
+    );
+    res.json({ id: r.insertId, proveedor_id: proveedorId, etiqueta: etiqueta || null, direccion, contacto_nombre: contacto_nombre || null, contacto_telefono: contacto_telefono || null, principal: principal ? 1 : 0 });
+  } catch (err) {
+    console.error("Error ALTA DIRECCION PROVEEDOR:", err);
+    res.status(500).json({ error: "Error al agregar la dirección" });
+  }
+});
+
+// Editar una dirección
+app.put("/api/proveedores/direcciones/:dirId", async (req, res) => {
+  const dirId = Number(req.params.dirId);
+  const { etiqueta, direccion, contacto_nombre, contacto_telefono, principal } = req.body || {};
+  if (!direccion || !String(direccion).trim()) return res.status(400).json({ error: "Falta la dirección." });
+  try {
+    if (principal) {
+      const [[d]] = await db.query("SELECT proveedor_id FROM proveedor_direcciones WHERE id = ?", [dirId]);
+      if (d) await db.query("UPDATE proveedor_direcciones SET principal = 0 WHERE proveedor_id = ?", [d.proveedor_id]);
+    }
+    await db.query(
+      "UPDATE proveedor_direcciones SET etiqueta = ?, direccion = ?, contacto_nombre = ?, contacto_telefono = ?, principal = ? WHERE id = ?",
+      [(etiqueta || "").slice(0, 80) || null, String(direccion).slice(0, 300), (contacto_nombre || "").slice(0, 120) || null, (contacto_telefono || "").slice(0, 60) || null, principal ? 1 : 0, dirId],
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Error EDITAR DIRECCION PROVEEDOR:", err);
+    res.status(500).json({ error: "Error al editar la dirección" });
+  }
+});
+
+// Eliminar una dirección
+app.delete("/api/proveedores/direcciones/:dirId", async (req, res) => {
+  try {
+    await db.query("DELETE FROM proveedor_direcciones WHERE id = ?", [Number(req.params.dirId)]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Error BORRAR DIRECCION PROVEEDOR:", err);
+    res.status(500).json({ error: "Error al eliminar la dirección" });
   }
 });
 
@@ -2865,10 +2959,20 @@ app.post("/api/proveedores", async (req, res) => {
     req.body;
   try {
     const [result] = await db.query(
-      `INSERT INTO proveedores (nombre, cuit, contacto, telefono, email, direccion, estado) 
+      `INSERT INTO proveedores (nombre, cuit, contacto, telefono, email, direccion, estado)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [nombre, cuit, contacto, telefono, email, direccion, estado || "ACTIVO"],
     );
+    // La dirección que se carga al crear el proveedor queda también como su dirección de
+    // entrega principal, lista para elegir en la hoja de ruta.
+    if (direccion && String(direccion).trim()) {
+      try {
+        await db.query(
+          "INSERT INTO proveedor_direcciones (proveedor_id, etiqueta, direccion, principal) VALUES (?, 'Principal', ?, 1)",
+          [result.insertId, String(direccion).trim().slice(0, 300)],
+        );
+      } catch { /* la tabla puede no existir todavía en una instalación vieja */ }
+    }
     res.json({ id: result.insertId, ...req.body });
   } catch (err) {
     console.error("Error CREAR PROVEEDOR:", err);
