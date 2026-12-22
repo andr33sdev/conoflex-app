@@ -17,7 +17,8 @@ export default function DespachoMLCargar({ usuarioActual }) {
       const res = await fetch(getApiUrl("/api/despacho-ml"), { method: "POST", body: fd });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "No se pudo cargar.");
-      setItems((prev) => prev.map((it, k) => k === i ? { ...it, estado: d.duplicado ? "dup" : "ok", detalle: d.producto || d.sku || "" } : it));
+      const extra = d.paquetes > 1 ? ` · ${d.paquetes} paquetes` : "";
+      setItems((prev) => prev.map((it, k) => k === i ? { ...it, estado: d.duplicado ? "dup" : "ok", detalle: (d.producto || d.sku || "") + extra } : it));
     } catch (e) {
       setItems((prev) => prev.map((it, k) => k === i ? { ...it, estado: "error", detalle: e.message } : it));
     }
@@ -93,8 +94,8 @@ export default function DespachoMLCargar({ usuarioActual }) {
         <p className={`mt-2 text-center text-[13px] font-semibold ${repro.error ? "text-rose-300" : "text-emerald-400"}`}>
           {repro.error
             ? repro.error
-            : (repro.fotos || repro.skus)
-              ? `Listo · ${repro.fotos} foto${repro.fotos === 1 ? "" : "s"} recuperada${repro.fotos === 1 ? "" : "s"}${repro.skus ? ` · ${repro.skus} SKU corregido${repro.skus === 1 ? "" : "s"}` : ""}`
+            : (repro.fotos || repro.skus || repro.nuevos)
+              ? `Listo${repro.fotos ? ` · ${repro.fotos} foto${repro.fotos === 1 ? "" : "s"}` : ""}${repro.skus ? ` · ${repro.skus} SKU` : ""}${repro.nuevos ? ` · ${repro.nuevos} paquete${repro.nuevos === 1 ? "" : "s"} separado${repro.nuevos === 1 ? "" : "s"}` : ""}`
               : "Ya estaban todos bien ✓"}
         </p>
       )}
