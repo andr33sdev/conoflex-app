@@ -89,6 +89,11 @@ async function asegurarTablasProduccion(db) {
   if (!Number(colI[0].n)) {
     await db.query("ALTER TABLE prod_asignaciones ADD COLUMN inicio_min INT NULL");
   }
+  // Carril (fila vertical) dentro de la máquina en el Gantt, para ordenar y apilar a gusto.
+  const [colCar] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'prod_asignaciones' AND column_name = 'carril'");
+  if (!Number(colCar[0].n)) {
+    await db.query("ALTER TABLE prod_asignaciones ADD COLUMN carril INT NULL");
+  }
   await db.query(`
     CREATE TABLE IF NOT EXISTS prod_cargas (
       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -285,7 +290,7 @@ function registrarRutasProduccion(app, db, requirePermiso) {
       [lunes, fin],
     );
     const [asig] = await db.query(
-      `SELECT a.id, a.item_id, ${FECHA("a.fecha")} AS fecha, a.turno, a.maquina_id, m.nombre AS maquina, a.cantidad, a.operario, a.inicio_min,
+      `SELECT a.id, a.item_id, ${FECHA("a.fecha")} AS fecha, a.turno, a.maquina_id, m.nombre AS maquina, a.cantidad, a.operario, a.inicio_min, a.carril,
               a.ingenieria_id, ing.nombre_version AS receta_version, a.receta_confirmada,
               COALESCE(ing.tiempo_pieza_seg, inga.tiempo_pieza_seg) AS tiempo_pieza_seg,
               i.semielaborado_id, i.lote, i.semielaborado_codigo, i.semielaborado_nombre, i.notas AS motivo, i.origen
@@ -518,6 +523,15 @@ function registrarRutasProduccion(app, db, requirePermiso) {
         const mi = entero(req.body.inicio_min);
         if (!Number.isInteger(mi) || mi < 0 || mi > 24 * 60) return res.status(400).json({ error: "Hora de inicio inválida." });
         sets.push("inicio_min = ?"); vals.push(mi);
+      }
+    }
+    // Carril (fila vertical) en el Gantt.
+    if (req.body.carril !== undefined) {
+      if (req.body.carril === null) { sets.push("carril = ?"); vals.push(null); }
+      else {
+        const ca = entero(req.body.carril);
+        if (!Number.isInteger(ca) || ca < 0 || ca > 20) return res.status(400).json({ error: "Carril inválido." });
+        sets.push("carril = ?"); vals.push(ca);
       }
     }
     if (!sets.length) return res.status(400).json({ error: "Nada para actualizar." });
