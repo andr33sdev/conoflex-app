@@ -359,9 +359,12 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
   app.post("/api/despacho-ml/reprocesar", PERM_CARGA, async (req, res) => {
     try {
       const todos = req.body?.todos === true;
+      // rehacerFotos: rehace la foto de TODOS (sobreescribe la que haya), para corregir las que
+      // habían tomado la cara del comprador. Sin esto, solo se completan las que faltan.
+      const rehacer = req.body?.rehacerFotos === true;
       const [rows] = await db.query(
         `SELECT id, pdf_archivo, foto_archivo, sku, envio_id FROM despacho_ml
-         WHERE pdf_archivo IS NOT NULL${todos ? "" : " AND (foto_archivo IS NULL OR sku IS NULL OR sku = '' OR sku = 'o #')"}
+         WHERE pdf_archivo IS NOT NULL${todos || rehacer ? "" : " AND (foto_archivo IS NULL OR sku IS NULL OR sku = '' OR sku = 'o #')"}
          ORDER BY id DESC`
       );
       let fotos = 0, skus = 0, nuevos = 0, fallidos = 0;
@@ -378,7 +381,9 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
         const mine = paqs[idx];
 
         const sets = [], vals = [];
-        if (mine.fotoBuffer && !row.foto_archivo) {
+        if (mine.fotoBuffer && (!row.foto_archivo || rehacer)) {
+          // Al rehacer, borramos la foto anterior (p. ej. la cara del comprador) y escribimos la nueva.
+          if (row.foto_archivo && rehacer) { try { fs.unlinkSync(path.join(IMAGENES_DIR, row.foto_archivo)); } catch { /* ya no está */ } }
           const nombre = `ml_${row.id}_${Date.now()}.jpg`;
           fs.writeFileSync(path.join(IMAGENES_DIR, nombre), mine.fotoBuffer);
           sets.push("foto_archivo = ?"); vals.push(nombre); fotos++;

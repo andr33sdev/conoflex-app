@@ -37,7 +37,7 @@ export default function DespachoMLCargar({ usuarioActual }) {
     setRepro("run");
     try {
       const res = await fetch(getApiUrl("/api/despacho-ml/reprocesar"), {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rehacerFotos: true }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "No se pudo reprocesar.");
@@ -78,7 +78,7 @@ export default function DespachoMLCargar({ usuarioActual }) {
           <span className="w-8 h-8 grid place-items-center rounded-lg bg-white/[0.06] text-zinc-300 shrink-0"><Sparkles size={16} /></span>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-zinc-100">Arreglar los ya cargados</p>
-            <p className="text-[12px] text-zinc-500">Recupera la foto y el SKU de los pedidos que quedaron sin foto. No hace falta volver a subir nada.</p>
+            <p className="text-[12px] text-zinc-500">Rehace las fotos (también las que tomaron la cara del comprador), corrige el SKU y separa los multi-paquete. No hace falta volver a subir nada.</p>
           </div>
         </div>
         <button
