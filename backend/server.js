@@ -43,6 +43,7 @@ const { asegurarTablasFichasPdf, registrarRutasFichasPdf } = require("./comercia
 const importarFichas = require("./comercial/importarFichas");
 const { asegurarColumnasGestion, registrarRutasGestion } = require("./comprasGestion");
 const { asegurarTablasOC, registrarRutasOrdenesCompra } = require("./ordenesCompra");
+const { asegurarOCAldana } = require("./ordenesCompraAldana");
 const { asegurarSemis, registrarRutasSemis } = require("./semisGestion");
 const { calcularSemis, prepararFilas, semisPdf, semisExcel } = require("./semisExport");
 const { asegurarMovimientos, registrarRutasMovimientos, sincronizarHojas, iniciarEspejo33, estadoEspejo33, descontarDeposito } = require("./semiMovimientos");
@@ -911,7 +912,7 @@ async function initDB() {
     }
 
     // Cada módulo crea sus tablas por separado: si uno falla, los demás igual quedan listos (antes un error cortaba todo lo que venía después).
-    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML, asegurarProveedorDirecciones, asegurarTablasOC };
+    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML, asegurarProveedorDirecciones, asegurarTablasOC, asegurarOCAldana };
     const fallaron = [];
     for (const [nombre, paso] of Object.entries(pasos)) {
       try {

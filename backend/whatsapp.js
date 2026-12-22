@@ -21,6 +21,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const fotos = require("./fotosCatalogo");
+const aldanaOC = require("./ordenesCompraAldana");
 const { leerPrecios } = require("./comercial/catalogo");
 const { presupuestoPdf } = require("./comercial/presupuestoPdf");
 // vozLlamada se carga de forma diferida (dentro de la función) para no crear dependencia circular:
@@ -823,6 +824,12 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
       const hasta = ultimoSinResponder(mensajes, conv.ultimo_in_respondido);
       if (!hasta) return; // ya se respondió todo
       await db.query("UPDATE wa_conversaciones SET ultimo_in_respondido = ? WHERE id = ?", [hasta, conversacionId]);
+      // ¿Es un proveedor con una orden de compra en gestión? Entonces responde Aldana-compras
+      // (precio y disponibilidad), no la vendedora. No afecta a ningún cliente.
+      try {
+        const ocProv = await aldanaOC.ocActivaDeTelefono(db, conv.telefono);
+        if (ocProv) { await aldanaOC.responderProveedor(ocProv, conv, mensajes); return; }
+      } catch (e) { console.error("[whatsapp] OC proveedor:", e.message); }
       // ¿Ya lo saludamos hoy? (para que no salude dos veces en el día)
       const hoy = new Date().toISOString().slice(0, 10);
       const saludoGuardado = conv.ultimo_saludo_en ? new Date(conv.ultimo_saludo_en).toISOString().slice(0, 10) : null;
@@ -924,6 +931,10 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
     await db.query("UPDATE wa_conversaciones SET ultimo_in_respondido = (SELECT MAX(id) FROM wa_mensajes WHERE conversacion_id = ? AND direccion = 'IN') WHERE id = ?", [conversacionId, conversacionId]);
     await db.query(`UPDATE wa_conversaciones SET pausado_hasta = NOW() + INTERVAL ${PAUSA_HORAS} HOUR, derivada = 0, motivo_derivacion = NULL WHERE id = ?`, [conversacionId]);
   }
+
+  // Aldana también gestiona órdenes de compra con proveedores: le damos la misma infraestructura
+  // de envío y de conversación (sin afectar en nada el flujo de clientes).
+  aldanaOC.configurar({ db, enviarTexto, enviarPlantilla: enviarPlantillaDocumento, guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO });
 
   return { recibir, pensar, enviarPersona, botGlobal, responder, contexto, guardarMensaje, asegurarConversacion, derivar, fotosDir };
 }

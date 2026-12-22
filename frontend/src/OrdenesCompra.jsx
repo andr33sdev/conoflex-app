@@ -398,8 +398,9 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
           {(oc.precio_acordado != null || oc.disponibilidad_acordada) && (
             <div className="rounded-xl border border-sky-800/40 bg-sky-950/20 p-4">
               <p className="text-[11px] font-bold uppercase tracking-widest text-sky-300 mb-1.5">Acordado con el proveedor</p>
-              {oc.precio_acordado != null && <p className="text-sm text-white">Precio: <b>{money(oc.precio_acordado)}</b></p>}
+              {oc.precio_acordado != null && <p className="text-sm text-white">Precio: <b>{money(oc.precio_acordado)}</b>{oc.precio_variacion ? <span className="text-sky-300/80 text-xs ml-1.5">({oc.precio_variacion})</span> : null}</p>}
               {oc.disponibilidad_acordada && <p className="text-sm text-white">Disponibilidad: <b>{oc.disponibilidad_acordada}</b></p>}
+              <p className="text-[11px] text-sky-300/70 mt-1.5">Dale el visto bueno para que Aldana envíe la OC y pida la factura.</p>
             </div>
           )}
         </div>
