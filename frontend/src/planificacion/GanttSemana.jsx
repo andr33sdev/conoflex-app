@@ -5,7 +5,7 @@
 // Las producciones PLANIFICADAS se pueden arrastrar entre horas (drag & drop) y se reprograman solas.
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MoveHorizontal, Timer } from "lucide-react";
+import { ChevronDown, ChevronUp, Clock, Minus, MoveHorizontal, Plus, Timer, Trash2, X } from "lucide-react";
 import { Boton } from "../produccion/ui";
 import { api, diaMes, nombreDia, num, sinSemi } from "../produccion/util";
 
@@ -38,12 +38,13 @@ const SNAP = 0.25; // imán cada 15 minutos
 const altoFila = (lanes) => Math.max(ROW_H, lanes * LANE_H + 8);
 const dos = (n) => String(n).padStart(2, "0");
 
-export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, toast }) {
+export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
   const [zoomId, setZoomId] = useState("3h");
   const [drag, setDrag] = useState(null); // { id, startX, dx, baseH, fecha, turno }
   const [resize, setResize] = useState(null); // { id, startX, dx, baseW, tiempo, cant, nombre }
   const [confirmCant, setConfirmCant] = useState(null); // { id, cant, newCant, durH, nombre }
   const [confirmTiempo, setConfirmTiempo] = useState(null); // { id, buenas, durH, seg, porHora, nombre, segAntes }
+  const [detalle, setDetalle] = useState(null); // { bar, inicioMin, durH, confirmarBorrar }
   const [guardando, setGuardando] = useState(false);
   const zoom = ZOOMS.find((z) => z.id === zoomId) || ZOOMS[1];
   const px = zoom.px;
@@ -89,16 +90,15 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
           }
         }
       }
-      // Reparto en carriles: cada barra va al primer carril libre a esa altura de tiempo.
+      // Reparto en carriles: respeta el carril que el usuario fijó; el resto va al primer carril libre.
       raw.sort((x, y) => x.startH - y.startH || y.endH - x.endH);
-      const laneEnds = [];
-      for (const b of raw) {
-        let lane = laneEnds.findIndex((e) => e <= b.startH + 1e-6);
-        if (lane < 0) { lane = laneEnds.length; laneEnds.push(b.endH); } else laneEnds[lane] = b.endH;
-        b.lane = lane;
-      }
-      const lanes = Math.max(1, laneEnds.length);
-      const barras = raw.map((b) => ({ a: b.a, estado: b.estado, fecha: b.fecha, turno: b.turno, lane: b.lane, movible: b.movible, esReal: b.esReal, startH: b.startH, left: b.startH * px, width: Math.max((b.endH - b.startH) * px, 6) }));
+      const laneInts = [];
+      const seOcupa = (lane, b) => (laneInts[lane] || []).some(([s, e]) => b.startH < e - 1e-6 && b.endH > s + 1e-6);
+      const poner = (lane, b) => { (laneInts[lane] ||= []).push([b.startH, b.endH]); b.lane = lane; };
+      for (const b of raw.filter((x) => x.a.carril != null)) poner(Math.min(20, Math.max(0, b.a.carril)), b);
+      for (const b of raw.filter((x) => x.a.carril == null)) { let lane = 0; while (seOcupa(lane, b)) lane++; poner(lane, b); }
+      const lanes = Math.max(1, laneInts.length);
+      const barras = raw.map((b) => ({ a: b.a, estado: b.estado, fecha: b.fecha, turno: b.turno, lane: b.lane, movible: b.movible, esReal: b.esReal, startH: b.startH, durH: b.endH - b.startH, left: b.startH * px, width: Math.max((b.endH - b.startH) * px, 6) }));
       return { barras, lanes };
     };
     return filas.map((m) => {
@@ -127,37 +127,51 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
     return `${nombreDia(dias[d]).slice(0, 3)} ${dos(Math.floor(hod))}:${dos(Math.round((hod - Math.floor(hod)) * 60))}`;
   };
 
-  const finalizar = async (clientX) => {
+  // Duración en horas de una producción (para el imán a los bordes de otras barras).
+  const durDe = (a) => {
+    const cant = a.real ? a.real.buenas : a.cantidad || 0;
+    const t = Number(a.tiempo_pieza_seg) || 0;
+    return t > 0 ? Math.max((cant * t) / 3600, 0.25) : 2;
+  };
+
+  const abrirDetalle = (b) => setDetalle({ bar: b, inicioMin: b.a.inicio_min != null ? b.a.inicio_min : 0, durH: b.durH, confirmarBorrar: false });
+
+  const finalizar = async (clientX, clientY) => {
     const d = drag;
     setDrag(null);
     if (!d) return;
     const dx = clientX - d.startX;
-    // Movimiento chico = fue un toque: abre el panel del turno.
-    if (Math.abs(dx) < 5 && Math.abs(d.dy || 0) < 5) { onAbrirTurno(d.fecha, d.turno); return; }
+    const dy = (clientY ?? d.startY) - d.startY;
+    // Movimiento chico = fue un toque: abre el panel de detalle del Gantt.
+    if (Math.abs(dx) < 5 && Math.abs(dy) < 5) { abrirDetalle(d.bar); return; }
     const newH = d.baseH + dx / px;
     const destino = ubicar(newH);
-    // Imán suave: solo si cae muy cerca (±15 min) del arranque de otra producción de la misma máquina,
-    // se alinea para que queden en simultáneo. Si no, va a la hora soltada (no traba moverla).
+    // Imán ±15 min a los INICIOS y FINES de otras producciones de la misma máquina ("apenas termina X").
     const dayIdx = dias.indexOf(destino.fecha);
-    let simultaneo = false;
+    let pegado = false;
     if (dayIdx >= 0) {
       const ini = TURNO[destino.turno][0];
+      const hod = newH - dayIdx * 24; // horas dentro del día
       const hermanas = asigs.filter((x) => x.id !== d.id && (x.maquina_id || null) === d.maquinaId && x.fecha === destino.fecha && x.turno === destino.turno);
+      let best = null, bestDist = SNAP + 1e-6;
       for (const x of hermanas) {
-        const xStart = dayIdx * 24 + ini + (x.inicio_min != null ? x.inicio_min / 60 : 0);
-        if (Math.abs(newH - xStart) <= SNAP + 1e-6) {
-          destino.inicio_min = x.inicio_min != null ? x.inicio_min : 0;
-          simultaneo = true;
-          break;
+        const xStart = ini + (x.inicio_min != null ? x.inicio_min / 60 : 0);
+        for (const edge of [xStart, xStart + durDe(x)]) {
+          const dist = Math.abs(hod - edge);
+          if (dist < bestDist) { bestDist = dist; best = edge; }
         }
       }
+      if (best != null) { destino.inicio_min = Math.max(0, Math.round((best - ini) * 60)); pegado = true; }
     }
-    // Sin cambio real: no molesta al backend.
-    if (destino.fecha === d.fecha && destino.turno === d.turno && destino.inicio_min === d.inicio_min) return;
+    // Carril (fila vertical) según cuánto se arrastró para arriba/abajo.
+    const nuevoCarril = Math.max(0, Math.min(20, d.baseLane + Math.round(dy / LANE_H)));
+    const carrilActual = d.a.carril != null ? d.a.carril : d.baseLane;
+    const cambia = destino.fecha !== d.fecha || destino.turno !== d.turno || destino.inicio_min !== d.inicio_min || nuevoCarril !== carrilActual;
+    if (!cambia) return;
     setGuardando(true);
     try {
-      await api(`/api/prod/asignaciones/${d.id}`, { method: "PUT", body: { fecha: destino.fecha, turno: destino.turno, inicio_min: destino.inicio_min } });
-      if (toast) toast(simultaneo ? "Puesto en simultáneo ⇊" : `Movido a ${fmtHora(destino.horaAbs)}`);
+      await api(`/api/prod/asignaciones/${d.id}`, { method: "PUT", body: { fecha: destino.fecha, turno: destino.turno, inicio_min: destino.inicio_min, carril: nuevoCarril } });
+      if (toast) toast(pegado ? "Alineado ⇥" : "Movido");
       if (onCambio) onCambio();
     } catch (e) {
       if (toast) toast(e.message, "error");
@@ -170,7 +184,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
   useEffect(() => {
     if (!drag) return undefined;
     const mover = (e) => setDrag((d) => (d ? { ...d, dx: e.clientX - d.startX, dy: e.clientY - d.startY } : d));
-    const soltar = (e) => finalizar(e.clientX);
+    const soltar = (e) => finalizar(e.clientX, e.clientY);
     window.addEventListener("pointermove", mover);
     window.addEventListener("pointerup", soltar);
     return () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); };
@@ -181,7 +195,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
     if (!b.movible || guardando) return;
     e.preventDefault();
     const inicio_min = b.a.inicio_min != null ? b.a.inicio_min : 0;
-    setDrag({ id: b.a.id, startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, baseH: b.startH, maquinaId: b.a.maquina_id || null, fecha: b.fecha, turno: b.turno, inicio_min });
+    setDrag({ id: b.a.id, a: b.a, bar: b, baseLane: b.lane, startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, baseH: b.startH, maquinaId: b.a.maquina_id || null, fecha: b.fecha, turno: b.turno, inicio_min });
   };
 
   // Estirar/achicar una barra cambia la duración → la cantidad a producir (cantidad = duración / tiempo pieza).
@@ -250,6 +264,67 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
       await api(`/api/prod/asignaciones/${c.id}/tiempo-real`, { method: "PUT", body: { tiempo_pieza_seg: c.seg } });
       if (toast) toast(`Tiempo por pieza actualizado a ${c.seg} s/u`);
       if (onCambio) onCambio();
+    } catch (e) {
+      if (toast) toast(e.message, "error");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  // Reloj (HH:MM) de un minuto-dentro-del-turno.
+  const relojDe = (turno, min) => {
+    const h = ((TURNO[turno][0] + min / 60) % 24 + 24) % 24;
+    return `${dos(Math.floor(h))}:${dos(Math.round((h - Math.floor(h)) * 60))}`;
+  };
+
+  // Panel de detalle: guardar inicio + (si cambió) duración → cantidad (planificada) o tiempo (cargada).
+  const guardarDetalle = async () => {
+    const dd = detalle;
+    if (!dd) return;
+    const bar = dd.bar;
+    const tiempo = Number(bar.a.tiempo_pieza_seg) || 0;
+    const buenas = bar.a.real?.buenas || 0;
+    setGuardando(true);
+    try {
+      await api(`/api/prod/asignaciones/${bar.a.id}`, { method: "PUT", body: { inicio_min: Math.round(dd.inicioMin), carril: bar.a.carril != null ? bar.a.carril : bar.lane } });
+      if (Math.abs(dd.durH - bar.durH) > 0.01) {
+        if (bar.esReal && buenas > 0) await api(`/api/prod/asignaciones/${bar.a.id}/tiempo-real`, { method: "PUT", body: { tiempo_pieza_seg: Math.max(1, Math.round((dd.durH * 3600) / buenas)) } });
+        else if (tiempo > 0) await api(`/api/prod/asignaciones/${bar.a.id}`, { method: "PUT", body: { cantidad: Math.max(1, Math.round((dd.durH * 3600) / tiempo)) } });
+      }
+      if (toast) toast("Guardado");
+      if (onCambio) onCambio();
+      setDetalle(null);
+    } catch (e) {
+      if (toast) toast(e.message, "error");
+    } finally {
+      setGuardando(false);
+    }
+  };
+  const quitarDetalle = async (forzar) => {
+    const bar = detalle?.bar;
+    if (!bar) return;
+    setGuardando(true);
+    try {
+      await api(`/api/prod/asignaciones/${bar.a.id}${forzar ? "?con_cargas=1" : ""}`, { method: "DELETE" });
+      if (toast) toast("Quitado del turno");
+      if (onCambio) onCambio();
+      setDetalle(null);
+    } catch (e) {
+      if (e.status === 409) setDetalle((d) => (d ? { ...d, confirmarBorrar: true } : d));
+      else if (toast) toast(e.message, "error");
+    } finally {
+      setGuardando(false);
+    }
+  };
+  const moverCarril = async (delta) => {
+    const bar = detalle?.bar;
+    if (!bar) return;
+    const nuevo = Math.max(0, (bar.a.carril != null ? bar.a.carril : bar.lane) + delta);
+    setGuardando(true);
+    try {
+      await api(`/api/prod/asignaciones/${bar.a.id}`, { method: "PUT", body: { carril: nuevo } });
+      if (onCambio) onCambio();
+      setDetalle(null);
     } catch (e) {
       if (toast) toast(e.message, "error");
     } finally {
@@ -346,7 +421,7 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
                     <div
                       key={k}
                       onPointerDown={(e) => empezarDrag(e, b)}
-                      onClick={() => { if (!b.movible) onAbrirTurno(b.fecha, b.turno); }}
+                      onClick={() => { if (!b.movible) abrirDetalle(b); }}
                       style={{
                         left: b.left + 2 + extra, width: ancho, top: 5 + b.lane * LANE_H + (activo ? drag.dy : 0), height: LANE_H - 10,
                         background: `${color}22`, borderColor: `${color}99`, borderLeft: `3px solid ${color}`,
@@ -463,6 +538,86 @@ export default function GanttSemana({ plan, maquinas, onAbrirTurno, onCambio, to
             </motion.div>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      {/* Panel de detalle del Gantt: ajustar inicio, duración, posición y quitar. */}
+      <AnimatePresence>
+        {detalle && (() => {
+          const bar = detalle.bar;
+          const tiempo = Number(bar.a.tiempo_pieza_seg) || 0;
+          const buenas = bar.a.real?.buenas || 0;
+          const col = COLOR[bar.estado];
+          const puedeDur = bar.esReal ? buenas > 0 : tiempo > 0;
+          const derivado = bar.esReal
+            ? (buenas > 0 ? `${Math.max(1, Math.round((detalle.durH * 3600) / buenas))} s/u` : null)
+            : (tiempo > 0 ? `${num(Math.max(1, Math.round((detalle.durH * 3600) / tiempo)))} u` : null);
+          const btnStep = "w-9 h-9 grid place-items-center rounded-xl bg-white/[0.06] border border-white/[0.08] text-zinc-200 hover:bg-white/[0.12] disabled:opacity-40 cursor-pointer transition-colors";
+          return (
+            <motion.div className="fixed inset-0 z-[60] flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setDetalle(null)} />
+              <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                className="relative h-full w-full max-w-[380px] bg-[#111114] border-l border-white/[0.08] shadow-[0_0_80px_rgba(0,0,0,0.6)] flex flex-col">
+                <div className="flex items-start gap-3 p-5 border-b border-white/[0.07]">
+                  <span className="mt-1 w-2.5 h-2.5 rounded-full shrink-0" style={{ background: col, boxShadow: `0 0 10px ${col}` }} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[16px] font-extrabold text-white leading-tight">{sinSemi(bar.a.semielaborado_nombre)}</h3>
+                    <p className="text-[12px] text-zinc-500 mt-0.5 truncate">{bar.a.maquina || "Sin máquina"}{bar.a.operario ? ` · ${bar.a.operario}` : ""}</p>
+                  </div>
+                  <button onClick={() => setDetalle(null)} className="w-8 h-8 grid place-items-center rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] cursor-pointer"><X size={18} /></button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-3">
+                  <div className="flex items-center justify-between rounded-2xl bg-white/[0.04] border border-white/[0.07] px-3.5 py-3">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500 flex items-center gap-1.5"><Clock size={12} /> Inicio</p>
+                      <p className="text-[19px] font-extrabold text-white tabular-nums mt-0.5">{relojDe(bar.turno, detalle.inicioMin)}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button className={btnStep} onClick={() => setDetalle((d) => ({ ...d, inicioMin: Math.max(0, d.inicioMin - 15) }))}><Minus size={16} /></button>
+                      <button className={btnStep} onClick={() => setDetalle((d) => ({ ...d, inicioMin: Math.min(720, d.inicioMin + 15) }))}><Plus size={16} /></button>
+                    </div>
+                  </div>
+
+                  {puedeDur && (
+                    <div className="flex items-center justify-between rounded-2xl bg-white/[0.04] border border-white/[0.07] px-3.5 py-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Duración</p>
+                        <p className="text-[15px] font-extrabold text-white tabular-nums mt-0.5">{detalle.durH.toFixed(2)} h <span className="text-[12px] font-medium text-zinc-500">· termina {relojDe(bar.turno, detalle.inicioMin + detalle.durH * 60)}</span></p>
+                        {derivado && <p className="text-[12px] font-bold text-emerald-300 mt-0.5">→ {bar.esReal ? `tiempo por pieza ${derivado}` : `${derivado} a producir`}</p>}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button className={btnStep} onClick={() => setDetalle((d) => ({ ...d, durH: Math.max(0.25, +(d.durH - 0.25).toFixed(2)) }))}><Minus size={16} /></button>
+                        <button className={btnStep} onClick={() => setDetalle((d) => ({ ...d, durH: +(d.durH + 0.25).toFixed(2) }))}><Plus size={16} /></button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between rounded-2xl bg-white/[0.04] border border-white/[0.07] px-3.5 py-3">
+                    <div><p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Posición</p><p className="text-[12px] text-zinc-500 mt-0.5">Subí o bajá la barra</p></div>
+                    <div className="flex items-center gap-1.5">
+                      <button className={btnStep} onClick={() => moverCarril(-1)} disabled={guardando}><ChevronUp size={16} /></button>
+                      <button className={btnStep} onClick={() => moverCarril(1)} disabled={guardando}><ChevronDown size={16} /></button>
+                    </div>
+                  </div>
+
+                  {detalle.confirmarBorrar && (
+                    <p className="text-[12.5px] text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3 py-2">Esta producción ya tiene carga: al quitarla se borra también lo cargado (stock y métricas). Tocá “Borrar igual” para confirmar.</p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 p-4 border-t border-white/[0.07]">
+                  <button onClick={() => quitarDetalle(!!detalle.confirmarBorrar)} disabled={guardando}
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl text-[13px] font-bold text-rose-300 bg-rose-500/10 border border-rose-500/25 hover:bg-rose-500/20 cursor-pointer transition-colors">
+                    <Trash2 size={15} /> {detalle.confirmarBorrar ? "Borrar igual" : "Quitar"}
+                  </button>
+                  <div className="flex-1" />
+                  <Boton variante="suave" onClick={() => setDetalle(null)}>Cerrar</Boton>
+                  <Boton variante="naranja" onClick={guardarDetalle} disabled={guardando}>Guardar</Boton>
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
       </AnimatePresence>
     </motion.div>
   );
