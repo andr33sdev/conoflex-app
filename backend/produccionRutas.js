@@ -303,7 +303,7 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     const realPorAsig = new Map();
     if (ids.length) {
       const [cs] = await db.query(
-        "SELECT asignacion_id, estado, operario, total_producido, fallas FROM prod_cargas WHERE asignacion_id IN (?) AND estado <> 'RECHAZADA' ORDER BY id",
+        "SELECT id, asignacion_id, estado, operario, total_producido, fallas FROM prod_cargas WHERE asignacion_id IN (?) AND estado <> 'RECHAZADA' ORDER BY id",
         [ids],
       );
       // Una producción puede tener varias partes (otro operario la continúa): se suman.
@@ -522,6 +522,20 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     }
     if (!sets.length) return res.status(400).json({ error: "Nada para actualizar." });
     await db.query(`UPDATE prod_asignaciones SET ${sets.join(", ")} WHERE id = ?`, [...vals, req.params.id]);
+    res.json({ ok: true });
+  }));
+
+  // Recalibra el tiempo por pieza de la ingeniería activa del semielaborado, según lo realmente producido
+  // (se estira la barra cargada en el Gantt a la duración real: seg/pieza = horas × 3600 / unidades buenas).
+  app.put("/api/prod/asignaciones/:id/tiempo-real", PLAN, seguro(async (req, res) => {
+    const t = Number(req.body.tiempo_pieza_seg);
+    if (!(t > 0)) return res.status(400).json({ error: "Tiempo inválido." });
+    const [[a]] = await db.query("SELECT item_id FROM prod_asignaciones WHERE id = ?", [req.params.id]);
+    if (!a) return res.status(404).json({ error: "Producción no encontrada." });
+    const [[it]] = await db.query("SELECT semielaborado_id FROM prod_plan_items WHERE id = ?", [a.item_id]);
+    if (!it?.semielaborado_id) return res.status(400).json({ error: "Esta producción no tiene semielaborado." });
+    const [r] = await db.query("UPDATE ingenierias SET tiempo_pieza_seg = ?, updated_at = NOW() WHERE semielaborado_id = ? AND es_activa = 1", [Math.round(t), it.semielaborado_id]);
+    if (!r.affectedRows) return res.status(404).json({ error: "El semielaborado no tiene una receta activa para actualizar." });
     res.json({ ok: true });
   }));
 
