@@ -84,7 +84,18 @@ async function parsearPdfML(buffer) {
   const campos = {
     producto: producto || null,
     color: m(/Color:\s*([^\n|]+)/),
-    sku: m(/\bSKU\s+(.+?)(?:\s+(?:Bonificaci|Venta por|Cobro)|\n|$)/),
+    // Hay dos "SKU" en la hoja: el del buscador del nav ("...por título, SKU o #") y el real
+    // del producto ("Color: ... | SKU 2071LE-2R NA"). Tomamos el primero que parezca un código
+    // real (tiene al menos un dígito), así ignoramos el "o #" del buscador.
+    sku: (() => {
+      const re = /SKU\s+([^\n|]+?)(?:\s*(?:Bonificaci|Venta por|Cobro|\$)|\n|$)/gi;
+      let x;
+      while ((x = re.exec(T))) {
+        const v = x[1].trim().replace(/\s{2,}/g, " ");
+        if (/\d/.test(v) && /[A-Za-z0-9]{3,}/.test(v) && !/^o\b/i.test(v)) return v.slice(0, 118);
+      }
+      return null;
+    })(),
     cantidad: Number(m(/(\d+)\s+unidad(?:es)?/)) || 1,
     comprador,
     recibe,
@@ -114,15 +125,25 @@ async function parsearPdfML(buffer) {
       if (fn === OPS.save) stack.push(ctm.slice());
       else if (fn === OPS.restore) ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
       else if (fn === OPS.transform) ctm = mul(ctm, a);
-      else if (fn === OPS.paintImageXObject) imgs.push({ name: a[0], x: ctm[4], w: Math.abs(ctm[0]) });
+      else if (fn === OPS.paintImageXObject) imgs.push({ name: a[0], x: ctm[4], y: ctm[5], w: Math.abs(ctm[0]) || Math.abs(ctm[2]), h: Math.abs(ctm[3]) || Math.abs(ctm[1]) });
     }
-    const cand = imgs.find((f) => f.x > 50 && f.x < 72 && f.w > 14 && f.w < 32);
+    // La foto del producto es una imagen chica y casi cuadrada en la columna de contenido
+    // (izquierda). En los PDF de escritorio cae en x≈59; en los de la tablet (iOS "Guardar
+    // como PDF") la página se rasteriza distinto y la foto queda en x≈119. Por eso no fijamos
+    // un x exacto: buscamos la imagen chica más cuadrada del área de contenido y, si hay
+    // varias, la de mayor tamaño (los iconos de la interfaz son más chicos que la foto).
+    const cand = imgs
+      .filter((f) => {
+        const ar = f.w > 0 ? f.h / f.w : 0;
+        return f.w >= 12 && f.w <= 44 && ar >= 0.6 && ar <= 1.7 && f.x >= 40 && f.x <= 320;
+      })
+      .sort((a, b) => b.w * b.h - a.w * a.h)[0];
     if (cand && sharp) {
       const raw = await new Promise((res) => {
         const t = setTimeout(() => res(null), 8000);
         try { page.objs.get(cand.name, (o) => { clearTimeout(t); res(o); }); } catch { res(null); }
       });
-      if (raw && raw.data) {
+      if (raw && raw.data && raw.width >= 40 && raw.height >= 40) {
         const ch = raw.kind === 3 ? 4 : raw.kind === 2 ? 3 : 1;
         fotoBuffer = await sharp(Buffer.from(raw.data), { raw: { width: raw.width, height: raw.height, channels: ch } })
           .resize(300, 300, { fit: "contain", background: "#ffffff" }).jpeg({ quality: 86 }).toBuffer();
@@ -224,6 +245,39 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
       );
       res.json({ id: r.insertId, producto: c.producto, sku: c.sku, foto: fotoNombre ? `/imagenes/${fotoNombre}` : null });
     } catch (e) { console.error("despacho-ml POST", e); res.status(500).json({ error: "No se pudo cargar el PDF." }); }
+  });
+
+  // Reprocesar PDFs ya cargados: regenera la foto que faltaba y corrige el SKU que había
+  // quedado mal, sin volver a subir nada. Por defecto toca solo los que lo necesitan.
+  app.post("/api/despacho-ml/reprocesar", PERM_CARGA, async (req, res) => {
+    try {
+      const todos = req.body?.todos === true;
+      const [rows] = await db.query(
+        `SELECT id, pdf_archivo, foto_archivo, sku FROM despacho_ml
+         WHERE pdf_archivo IS NOT NULL${todos ? "" : " AND (foto_archivo IS NULL OR sku IS NULL OR sku = '' OR sku = 'o #')"}
+         ORDER BY id DESC`
+      );
+      let fotos = 0, skus = 0, fallidos = 0;
+      for (const row of rows) {
+        const p = path.join(PDF_DIR, row.pdf_archivo);
+        if (!fs.existsSync(p)) { fallidos++; continue; }
+        let parsed;
+        try { parsed = await parsearPdfML(fs.readFileSync(p)); }
+        catch { fallidos++; continue; }
+        const sets = [], vals = [];
+        if (parsed.fotoBuffer && !row.foto_archivo) {
+          const nombre = `ml_${row.id}_${Date.now()}.jpg`;
+          fs.writeFileSync(path.join(IMAGENES_DIR, nombre), parsed.fotoBuffer);
+          sets.push("foto_archivo = ?"); vals.push(nombre); fotos++;
+        }
+        const skuNuevo = parsed.campos.sku;
+        if (skuNuevo && skuNuevo !== row.sku && (!row.sku || row.sku === "o #")) {
+          sets.push("sku = ?"); vals.push(skuNuevo); skus++;
+        }
+        if (sets.length) { vals.push(row.id); await db.query(`UPDATE despacho_ml SET ${sets.join(", ")} WHERE id = ?`, vals); }
+      }
+      res.json({ ok: true, revisados: rows.length, fotos, skus, fallidos });
+    } catch (e) { console.error("despacho-ml reprocesar", e); res.status(500).json({ error: "No se pudo reprocesar." }); }
   });
 
   // Abrir el PDF original

@@ -1,7 +1,7 @@
 // Despacho ML · Expedición — tabla prolija para armar y despachar sin papel.
 // Vista por estado (Por preparar / Por despachar / Despachados) y acciones en lote.
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Package, Truck, FileText, Trash2, ImageOff, Search, Tag, ListChecks, Check, MoreVertical, ArrowUp } from "lucide-react";
+import { Loader2, Package, Truck, FileText, Trash2, Search, Tag, ListChecks, Check, MoreVertical, ArrowUp } from "lucide-react";
 import { api } from "./produccion/util";
 import { getApiUrl } from "./apiConfig";
 import VisorPdf from "./VisorPdf";
@@ -31,7 +31,7 @@ const TABS = [
 function Foto({ src, alt }) {
   const [err, setErr] = useState(false);
   if (!src || err) return (
-    <div className="w-full h-full grid place-items-center bg-white/[0.04] text-zinc-600"><ImageOff size={18} /></div>
+    <div className="w-full h-full grid place-items-center bg-gradient-to-br from-white/[0.06] to-white/[0.02] text-zinc-500"><Package size={18} /></div>
   );
   return <img src={getApiUrl(src)} alt={alt} onError={() => setErr(true)} className="w-full h-full object-contain bg-white" />;
 }
