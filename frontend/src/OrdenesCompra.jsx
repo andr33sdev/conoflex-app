@@ -313,9 +313,28 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
 }
 
 // ---------------- Detalle OC ----------------
+const PRESETS_ALDANA = [
+  { chip: "Fecha exacta", txt: "Preguntale qué día exacto puede tener la entrega lista." },
+  { chip: "Precio elevado", txt: "Decile con tacto y respeto que el precio nos quedó algo elevado, a ver si puede mejorarlo." },
+  { chip: "No nos alcanza", txt: "Decile cordialmente que esa disponibilidad no nos alcanza para la fecha que necesitamos." },
+];
+
 function DetalleOC({ oc, onCerrar, onCambio }) {
   const [acc, setAcc] = useState("");
+  const [instr, setInstr] = useState("");
+  const [instrMsg, setInstrMsg] = useState("");
   const e = ESTADO[oc.estado] || ESTADO.BORRADOR;
+  const enGestion = oc.estado === "NEGOCIANDO" || oc.estado === "ACORDADO";
+
+  const pedirAldana = async () => {
+    if (!instr.trim()) return;
+    setAcc("instruir"); setInstrMsg("");
+    try {
+      const d = await pedir(`/api/ordenes-compra/${oc.id}/instruir`, { method: "POST", body: { instruccion: instr.trim() } });
+      setInstr(""); setInstrMsg(d.enviado ? "Aldana se lo transmitió al proveedor ✓" : "Enviado ✓");
+      await onCambio();
+    } catch (e2) { setInstrMsg(e2.message); } finally { setAcc(""); }
+  };
 
   const accion = async (path, label) => {
     setAcc(label);
@@ -401,6 +420,23 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
               {oc.precio_acordado != null && <p className="text-sm text-white">Precio: <b>{money(oc.precio_acordado)}</b>{oc.precio_variacion ? <span className="text-sky-300/80 text-xs ml-1.5">({oc.precio_variacion})</span> : null}</p>}
               {oc.disponibilidad_acordada && <p className="text-sm text-white">Disponibilidad: <b>{oc.disponibilidad_acordada}</b></p>}
               <p className="text-[11px] text-sky-300/70 mt-1.5">Dale el visto bueno para que Aldana envíe la OC y pida la factura.</p>
+            </div>
+          )}
+          {enGestion && (
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Pedirle algo a Aldana</p>
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {PRESETS_ALDANA.map((p) => (
+                  <button key={p.chip} onClick={() => setInstr(p.txt)} className="text-[11px] px-2.5 py-1 rounded-md bg-white/[0.05] border border-white/[0.08] text-zinc-300 hover:bg-white/[0.1] transition-colors">{p.chip}</button>
+                ))}
+              </div>
+              <textarea rows={2} value={instr} onChange={(ev) => setInstr(ev.target.value)} placeholder="Ej: preguntale qué día exacto puede entregar…" className={`${campo} resize-none`} />
+              <div className="flex items-center justify-between gap-2 mt-2">
+                <span className={`text-[11px] ${/no se|error|escribí|cargado|gestionando/i.test(instrMsg) ? "text-rose-300" : "text-emerald-400"}`}>{instrMsg}</span>
+                <button onClick={pedirAldana} disabled={acc === "instruir" || !instr.trim()} className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] text-white text-sm font-bold disabled:opacity-50">
+                  {acc === "instruir" ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />} Pedir a Aldana
+                </button>
+              </div>
             </div>
           )}
         </div>

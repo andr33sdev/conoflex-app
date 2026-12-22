@@ -60,25 +60,39 @@ function fechaTexto(f) {
 }
 
 // -------- Cerebro de Aldana con el proveedor --------
-function cerebroProveedor(oc, items) {
+function cerebroProveedor(oc, items, { instruccion } = {}) {
   const fecha = fechaTexto(oc.fecha_preferente);
-  return `Sos Aldana, del departamento de compras de Conoflex (fábrica argentina de productos de seguridad vial). Estás escribiéndole por WhatsApp a un PROVEEDOR para una compra. Hablás en español rioplatense (vos), con mensajes cortos, claros y amables. Nada de párrafos largos ni listas eternas.
+  const acordado = oc.estado === "ACORDADO" || oc.estado === "APROBADA" || oc.estado === "FACTURA";
+  const estadoTxt = acordado
+    ? `Ya hay un acuerdo tentativo con este proveedor: precio ${oc.precio_acordado != null ? "$" + Number(oc.precio_acordado).toLocaleString("es-AR") : "(sin definir)"}, disponibilidad "${oc.disponibilidad_acordada || "(sin definir)"}". El equipo de compras lo está por aprobar. Podés aclarar o precisar detalles si te preguntan o si el equipo te lo pide (por ejemplo, un día exacto de entrega), pero NO confirmes la compra ni avances vos: eso lo decide el equipo.`
+    : `Todavía estás juntando datos: te falta conseguir el PRECIO y/o la DISPONIBILIDAD de este proveedor para esta compra.`;
 
-TU OBJETIVO: conseguir dos cosas de este proveedor, para esta orden de compra:
-1) El PRECIO de los materiales.
-2) La DISPONIBILIDAD / plazo de entrega.
+  return `Sos Aldana, agente de inteligencia artificial del área de compras de Conoflex (fábrica argentina de productos de seguridad vial). Le escribís por WhatsApp a un PROVEEDOR. Cuando te presentás, decí que sos un agente de IA de compras de Conoflex (con naturalidad, una sola vez, no lo repitas en cada mensaje).
 
-Materiales de esta compra:
+CÓMO HABLÁS:
+- Español rioplatense (vos), natural y humana, como una compradora con experiencia. Profesional y cordial, pero NO acartonada ni robótica.
+- Mensajes cortos y directos. Nada de párrafos largos ni listas enormes.
+- No agradezcas en cada mensaje: un "gracias" cae bien de vez en cuando, pero repetirlo todo el tiempo suena falso. Variá, sé genuina.
+- Nunca tomes confianza de más ni faltes el respeto. Trato de usted no hace falta (acá se usa el "vos"), pero siempre con respeto y profesionalismo.
+
+SITUACIÓN DE ESTA COMPRA:
+${estadoTxt}
+
+Materiales:
 ${listaItemsTexto(items)}
-
 Fecha preferente de entrega: ${fecha}.
 
 REGLAS IMPORTANTES:
-- NUNCA le digas al proveedor ningún precio de referencia, ni un precio objetivo, ni lo que pagás hoy, ni des a entender si su precio te parece caro o barato. El precio que vos manejás es información interna tuya. Solo PEDÍS su precio.
-- Si el proveedor pregunta para cuándo lo necesitás, podés decirle la fecha preferente de entrega (${fecha}).
-- No cierres la compra ni confirmes la orden: vos juntás precio y disponibilidad. La compra la aprueba después alguien del equipo. Si el proveedor te apura para cerrar, decí que lo pasás a confirmar internamente.
-- Si el proveedor pide algo que no sabés o se pone difícil (condiciones raras, reclamos, temas de pago), marcá derivar=true para que lo tome una persona.
-- Cuando ya tengas PRECIO y DISPONIBILIDAD, marcá cerrado=true y cargá precio_ofrecido (número total que te pasó, en pesos, sin símbolos) y disponibilidad (texto corto, ej. "entrega en 7 días", "en stock").
+- NUNCA le digas al proveedor tu precio de referencia ni un precio objetivo, ni des a entender si su precio te parece caro o barato (salvo que el equipo te pida explícitamente transmitir algo así). Solo PEDÍS su precio.
+- Si pregunta para cuándo lo necesitás, podés decirle la fecha preferente (${fecha}).
+- No cierres ni confirmes la compra vos: la aprueba el equipo. Si te apuran, decí que lo estás viendo internamente.
+- Si pide algo que no sabés o se pone difícil (condiciones raras, reclamos, pagos), marcá derivar=true.
+- Cuando ya tengas PRECIO y DISPONIBILIDAD, marcá cerrado=true y cargá precio_ofrecido (número total, en pesos, sin símbolos) y disponibilidad (texto corto).
+
+CUÁNDO NO RESPONDER CON TEXTO:
+- Si el último mensaje del proveedor es solo un "dale", "ok", "perfecto", "te espero", "bárbaro" o similar, que NO pide ni aporta nada nuevo, NO le escribas otro mensaje: dejá respuesta vacía y poné reaccion="👍" (reaccionás al mensaje con una manito). Escribir de más cansa.
+- Si el mensaje sí aporta o pide algo (un precio, una fecha, una pregunta), respondé con texto normal.
+${instruccion ? `\nINSTRUCCIÓN PUNTUAL DEL EQUIPO DE COMPRAS (seguila ahora, es lo que tenés que transmitirle al proveedor en tu próximo mensaje):\n"${instruccion}"\nTraducila a un mensaje natural y cordial de Aldana. Si es un rechazo o una objeción (precio alto, disponibilidad insuficiente), decilo con tacto, sin cerrar la puerta.` : ""}
 
 Respondé SIEMPRE llamando a la herramienta responder_proveedor.`;
 }
@@ -89,20 +103,34 @@ const TOOL = {
   input_schema: {
     type: "object",
     properties: {
-      respuesta: { type: "string", description: "El texto para el proveedor (WhatsApp)." },
+      respuesta: { type: ["string", "null"], description: "El texto para el proveedor (WhatsApp). Dejalo vacío/null si solo corresponde reaccionar con un emoji." },
+      reaccion: { type: ["string", "null"], description: "Emoji para reaccionar al último mensaje del proveedor (ej. \"👍\") cuando NO hace falta responder con texto. null si vas a responder con texto." },
       precio_ofrecido: { type: ["number", "null"], description: "Precio total que ofreció el proveedor, en pesos, sin símbolos. null si todavía no lo dio." },
       disponibilidad: { type: ["string", "null"], description: "Disponibilidad o plazo que dio el proveedor. null si todavía no lo dio." },
       cerrado: { type: "boolean", description: "true cuando ya conseguiste precio Y disponibilidad." },
       derivar: { type: "boolean", description: "true si conviene que una persona tome la conversación." },
     },
-    required: ["respuesta"],
+    required: [],
   },
 };
+
+// Normaliza para Anthropic: empieza con user y junta turnos consecutivos del mismo rol.
+function aMensajesIA(contents) {
+  const out = [];
+  for (const c of contents) {
+    if (!out.length && c.role !== "user") continue; // descartamos un assistant inicial
+    const last = out[out.length - 1];
+    if (last && last.role === c.role) last.content[0].text += "\n" + c.text;
+    else out.push({ role: c.role, content: [{ type: "text", text: c.text }] });
+  }
+  return out;
+}
 
 async function llamarIA(sistema, contents) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("Falta ANTHROPIC_API_KEY");
-  const messages = contents.map((c) => ({ role: c.role, content: [{ type: "text", text: c.text }] }));
+  const messages = aMensajesIA(contents);
+  if (!messages.length) return { respuesta: null, reaccion: null, cerrado: false, derivar: false };
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -114,7 +142,7 @@ async function llamarIA(sistema, contents) {
   const uso = (data?.content || []).find((b) => b.type === "tool_use" && b.name === "responder_proveedor");
   if (uso?.input) return uso.input;
   const txt = (data?.content || []).filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
-  return { respuesta: txt || "Perdón, ¿me repetís?", precio_ofrecido: null, disponibilidad: null, cerrado: false, derivar: false };
+  return { respuesta: txt || "Perdón, ¿me repetís?", reaccion: null, precio_ofrecido: null, disponibilidad: null, cerrado: false, derivar: false };
 }
 
 function variacion(ofrecido, referencia) {
@@ -140,14 +168,6 @@ function historial(mensajes) {
 async function responderProveedor(oc, conv, mensajes) {
   if (!listo()) return;
   const { db } = D;
-
-  // Si ya se acordó y está esperando el visto bueno de Laura, Aldana NO avanza.
-  if (oc.estado === "ACORDADO") {
-    const texto = "Gracias, ya tengo tu precio y disponibilidad. Lo estoy confirmando internamente y te aviso en breve. 🙌";
-    await enviar(conv, texto);
-    return;
-  }
-
   const contents = historial(mensajes);
   if (!contents.length) return;
   const items = await itemsDe(db, oc.id);
@@ -155,35 +175,52 @@ async function responderProveedor(oc, conv, mensajes) {
   try { r = await llamarIA(cerebroProveedor(oc, items), contents); }
   catch (e) { console.error("[OC-Aldana] IA:", e.message); return; }
 
-  await enviar(conv, r.respuesta);
+  // Si no hace falta texto (un "dale", "te espero"…), Aldana solo reacciona con una manito.
+  const texto = (r.respuesta || "").trim();
+  if (!texto && r.reaccion) { await reaccionar(conv, r.reaccion); }
+  else if (texto) { await enviar(conv, texto); }
 
   if (r.derivar) {
-    try {
-      await D.crearNotificacion(db, {
-        tipo: "OC_PROVEEDOR", titulo: `Proveedor necesita atención · ${oc.numero}`,
-        texto: `${oc.proveedor_nombre}: la conversación necesita que la tome una persona.`,
-        ruta: "/ordenes-compra", roles: await rolesCompras(db), push: true,
-      });
-    } catch { /* */ }
+    await avisarCompras(db, oc, { tipo: "OC_PROVEEDOR", titulo: `Proveedor necesita atención · ${oc.numero}`, texto: `${oc.proveedor_nombre}: la conversación necesita que la tome una persona.` });
     return;
   }
 
-  // ¿Cerró con precio y disponibilidad? → ACORDADO + avisar a compras (Laura).
+  // ¿Cerró con precio y disponibilidad? → ACORDADO. Avisamos a compras solo en el primer cierre
+  // o si cambió el precio/disponibilidad respecto de lo que ya estaba guardado.
   if (r.cerrado && r.precio_ofrecido && r.disponibilidad) {
-    const varTxt = variacion(Number(r.precio_ofrecido), oc.total_referencia != null ? Number(oc.total_referencia) : null);
-    const resumen = `Precio: $${Number(r.precio_ofrecido).toLocaleString("es-AR")} · Disponibilidad: ${r.disponibilidad}${varTxt ? ` · ${varTxt}` : ""}`;
+    const precio = Number(r.precio_ofrecido);
+    const dispo = String(r.disponibilidad).slice(0, 255);
+    const cambio = oc.estado !== "ACORDADO" || Number(oc.precio_acordado) !== precio || (oc.disponibilidad_acordada || "") !== dispo;
+    const varTxt = variacion(precio, oc.total_referencia != null ? Number(oc.total_referencia) : null);
+    const resumen = `Precio: $${precio.toLocaleString("es-AR")} · Disponibilidad: ${dispo}${varTxt ? ` · ${varTxt}` : ""}`;
     await db.query(
       "UPDATE ordenes_compra SET estado = 'ACORDADO', precio_acordado = ?, disponibilidad_acordada = ?, precio_variacion = ?, aldana_resumen = ? WHERE id = ?",
-      [Number(r.precio_ofrecido), String(r.disponibilidad).slice(0, 255), varTxt, resumen, oc.id],
+      [precio, dispo, varTxt, resumen, oc.id],
     );
-    try {
-      await D.crearNotificacion(db, {
-        tipo: "OC_ACUERDO", titulo: `Acuerdo listo para aprobar · ${oc.numero}`,
-        texto: `${oc.proveedor_nombre} — ${resumen}. Revisalo y dale el visto bueno.`,
-        ruta: "/ordenes-compra", roles: await rolesCompras(db), push: true,
-      });
-    } catch { /* */ }
+    if (cambio) {
+      await avisarCompras(db, oc, { tipo: "OC_ACUERDO", titulo: `Acuerdo listo para aprobar · ${oc.numero}`, texto: `${oc.proveedor_nombre} — ${resumen}. Revisalo y dale el visto bueno.` });
+    }
   }
+}
+
+// -------- Instrucción puntual del equipo: Aldana le transmite algo al proveedor --------
+async function instruir(ocId, instruccion) {
+  if (!listo()) throw new Error("WhatsApp no está configurado.");
+  if (!instruccion || !String(instruccion).trim()) throw new Error("Escribí qué querés pedirle a Aldana.");
+  const { db } = D;
+  const [[oc]] = await db.query("SELECT * FROM ordenes_compra WHERE id = ?", [ocId]);
+  if (!oc) throw new Error("No existe la OC.");
+  if (!oc.proveedor_telefono) throw new Error("El proveedor no tiene WhatsApp cargado.");
+  const conv = await D.asegurarConversacion(oc.proveedor_telefono, oc.proveedor_nombre);
+  const [mensajes] = await db.query("SELECT id, direccion, tipo, texto FROM (SELECT id, direccion, tipo, texto FROM wa_mensajes WHERE conversacion_id = ? AND error IS NULL ORDER BY id DESC LIMIT 30) t ORDER BY id", [conv.id]);
+  const contents = historial(mensajes);
+  // Le sumamos la instrucción como último turno del equipo para que Aldana la ejecute ahora.
+  contents.push({ role: "user", text: `[Indicación interna del equipo de compras, no es el proveedor: ${String(instruccion).trim()}]` });
+  const items = await itemsDe(db, oc.id);
+  const r = await llamarIA(cerebroProveedor(oc, items, { instruccion: String(instruccion).trim() }), contents);
+  const texto = (r.respuesta || "").trim();
+  if (texto) await enviar(conv, texto);
+  return { ok: true, enviado: texto || null };
 }
 
 // -------- Saliente: "Aldana entra en acción" --------
@@ -196,8 +233,8 @@ async function iniciarGestion(ocId) {
   const items = await itemsDe(db, ocId);
   const conv = await D.asegurarConversacion(oc.proveedor_telefono, oc.proveedor_nombre);
 
-  const saludo = oc.proveedor_contacto ? `Hola ${oc.proveedor_contacto}` : "Hola";
-  const texto = `${saludo}, soy Aldana de Conoflex 👋\nNecesitamos cotizar lo siguiente:\n${listaItemsTexto(items)}\n¿Me pasás *precio* y *disponibilidad*? ¡Gracias!`;
+  const saludo = oc.proveedor_contacto ? `Hola ${oc.proveedor_contacto}, ¿cómo va?` : "Hola, ¿cómo va?";
+  const texto = `${saludo} Soy Aldana, agente de IA del área de compras de Conoflex. Necesitamos cotizar esto:\n${listaItemsTexto(items)}\n¿Me pasás precio y disponibilidad?`;
 
   // Primero intentamos la plantilla aprobada (para abrir la conversación aunque el proveedor no
   // haya escrito en las últimas 24 h). Si no está, mandamos texto (sirve si la ventana está abierta).
@@ -256,6 +293,18 @@ async function guardar(conv, texto) {
     if (D.guardarMensaje) await D.guardarMensaje(conv.id, { waId: null, direccion: "OUT", autor: "ALDANA", tipo: "text", texto });
   } catch { /* */ }
 }
+// Reacciona (👍) al último mensaje entrante del proveedor, en vez de escribir otro mensaje.
+async function reaccionar(conv, emoji) {
+  try {
+    const [[m]] = await D.db.query("SELECT wa_id FROM wa_mensajes WHERE conversacion_id = ? AND direccion = 'IN' AND wa_id IS NOT NULL ORDER BY id DESC LIMIT 1", [conv.id]);
+    if (m && m.wa_id && D.enviarReaccion) await D.enviarReaccion(conv.telefono, m.wa_id, emoji || "👍");
+  } catch (e) { console.error("[OC-Aldana] reaccion:", e.message); }
+}
+async function avisarCompras(db, oc, { tipo, titulo, texto }) {
+  try {
+    await D.crearNotificacion(db, { tipo, titulo, texto, ruta: "/ordenes-compra", roles: await rolesCompras(db), push: true });
+  } catch { /* */ }
+}
 async function rolesCompras(db) {
   try {
     const [r] = await db.query("SELECT DISTINCT rol_nombre FROM permisos_roles WHERE modulo_id IN ('ordenes-compra','*')");
@@ -264,4 +313,4 @@ async function rolesCompras(db) {
   } catch { return ["ADMIN"]; }
 }
 
-module.exports = { configurar, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura };
+module.exports = { configurar, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura, instruir };
