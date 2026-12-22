@@ -16,6 +16,8 @@
 // (En este primer entregable se manejan BORRADOR → NEGOCIANDO y la aprobación; la conversación
 //  real de Aldana con el proveedor se conecta en el paso siguiente.)
 
+const aldanaOC = require("./ordenesCompraAldana");
+
 const EMPRESAS = {
   CONOPLAS: { nombre: "Conoplas", cuit: "30-71497140-5", prefijo: "CONO" },
   SERENPLAS: { nombre: "Serenplas", cuit: "30-71059949-8", prefijo: "SEREN" },
@@ -116,6 +118,7 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
     total_referencia: r.total_referencia != null ? Number(r.total_referencia) : null,
     precio_acordado: r.precio_acordado != null ? Number(r.precio_acordado) : null,
     disponibilidad_acordada: r.disponibilidad_acordada,
+    precio_variacion: r.precio_variacion || null,
     observaciones: r.observaciones,
     aldana_en: r.aldana_en, aprobada_por: r.aprobada_por, aprobada_en: r.aprobada_en,
     creado_por: r.creado_por, creado_en: r.creado_en,
@@ -225,8 +228,8 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
       if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
       if (!["BORRADOR", "NEGOCIANDO"].includes(o.estado)) return res.status(409).json({ error: `La OC ya está en estado ${o.estado}.` });
       if (!o.proveedor_telefono) return res.status(400).json({ error: "El proveedor no tiene WhatsApp cargado en el módulo Proveedores." });
-      await db.query("UPDATE ordenes_compra SET estado = 'NEGOCIANDO', aldana_en = NOW() WHERE id = ?", [o.id]);
-      res.json({ ok: true, estado: "NEGOCIANDO" });
+      const r = await aldanaOC.iniciarGestion(o.id);
+      res.json({ ok: true, estado: "NEGOCIANDO", via: r.via });
     } catch (e) { console.error("OC aldana", e); res.status(500).json({ error: "No se pudo iniciar la gestión." }); }
   });
 
@@ -237,7 +240,9 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
       if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
       if (o.estado !== "ACORDADO") return res.status(409).json({ error: "Solo se puede aprobar una OC con precio y disponibilidad ya acordados." });
       await db.query("UPDATE ordenes_compra SET estado = 'APROBADA', aprobada_por = ?, aprobada_en = NOW() WHERE id = ?", [quien(req), o.id]);
-      res.json({ ok: true, estado: "APROBADA" });
+      // Con el visto bueno, Aldana le manda la OC al proveedor y le pide la factura.
+      try { await aldanaOC.pedirFactura(o.id); } catch (e) { console.error("OC pedirFactura", e.message); }
+      res.json({ ok: true, estado: "FACTURA" });
     } catch (e) { console.error("OC aprobar", e); res.status(500).json({ error: "No se pudo aprobar." }); }
   });
 
