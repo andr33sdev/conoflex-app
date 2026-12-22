@@ -13,7 +13,9 @@
 //  - Sin el visto bueno de Laura, Aldana NO avanza con ese proveedor.
 //  - Con el visto bueno, pide la factura y envía la OC.
 
-let D = null; // deps inyectadas por whatsapp.js: { db, enviarTexto, enviarPlantilla, guardarMensaje, asegurarConversacion, crearNotificacion, modelo }
+const { ordenCompraPdf } = require("./ordenCompraPdf");
+
+let D = null; // deps inyectadas por whatsapp.js: { db, enviarTexto, enviarDocumento, enviarPlantilla, guardarMensaje, asegurarConversacion, crearNotificacion, modelo }
 function configurar(deps) { D = { ...D, ...deps }; }
 function listo() { return !!(D && D.enviarTexto); }
 
@@ -219,12 +221,29 @@ async function pedirFactura(ocId) {
   const { db } = D;
   const [[oc]] = await db.query("SELECT * FROM ordenes_compra WHERE id = ?", [ocId]);
   if (!oc || !oc.proveedor_telefono) return { ok: false };
+  oc.empresa_nombre = oc.empresa === "SERENPLAS" ? "Serenplas" : oc.empresa === "CONOPLAS" ? "Conoplas" : oc.empresa;
+  const items = await itemsDe(db, ocId);
   const conv = await D.asegurarConversacion(oc.proveedor_telefono, oc.proveedor_nombre);
-  const texto = `¡Perfecto! Confirmamos la compra ✅\nTe pasamos la orden de compra ${oc.numero}. Cuando puedas, mandanos la *factura* así avanzamos. ¡Gracias!`;
+
+  // 1) Adjuntar la orden de compra en PDF (de verdad, no solo decir "te la pasamos").
+  let adjunto = false;
+  if (D.enviarDocumento) {
+    try {
+      const pdf = ordenCompraPdf({ oc, items });
+      await D.enviarDocumento(oc.proveedor_telefono, pdf);
+      await guardar(conv, `📎 Orden de compra ${oc.numero} (PDF)`);
+      adjunto = true;
+    } catch (e) { console.error("[OC-Aldana] enviar OC PDF:", e.message); }
+  }
+
+  // 2) Confirmar y pedir la factura.
+  const texto = adjunto
+    ? `¡Perfecto! Confirmamos la compra ✅\nAcá va la orden de compra ${oc.numero} 👆\nCuando puedas, mandanos la *factura* así avanzamos. ¡Gracias!`
+    : `¡Perfecto! Confirmamos la compra ✅\nOrden de compra ${oc.numero}. Cuando puedas, mandanos la *factura* así avanzamos. ¡Gracias!`;
   await D.enviarTexto(oc.proveedor_telefono, texto);
   await guardar(conv, texto);
   await db.query("UPDATE ordenes_compra SET estado = 'FACTURA', factura_pedida_en = NOW() WHERE id = ?", [ocId]);
-  return { ok: true };
+  return { ok: true, adjunto };
 }
 
 // -------- helpers de envío + log --------

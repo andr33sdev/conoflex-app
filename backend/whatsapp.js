@@ -934,7 +934,7 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
 
   // Aldana también gestiona órdenes de compra con proveedores: le damos la misma infraestructura
   // de envío y de conversación (sin afectar en nada el flujo de clientes).
-  aldanaOC.configurar({ db, enviarTexto, enviarPlantilla: enviarPlantillaDocumento, guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO });
+  aldanaOC.configurar({ db, enviarTexto, enviarDocumento, enviarPlantilla: enviarPlantillaDocumento, guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO });
 
   return { recibir, pensar, enviarPersona, botGlobal, responder, contexto, guardarMensaje, asegurarConversacion, derivar, fotosDir };
 }
