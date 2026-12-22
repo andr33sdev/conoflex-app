@@ -3,7 +3,7 @@
 // inicio de su turno (Día 06–18, Noche 18–06). El ancho de la barra es la duración real = cantidad ×
 // tiempo por pieza; si no hay tiempo, se reparte la ventana del turno. Lo que se pisa se apila en carriles.
 // Las producciones PLANIFICADAS se pueden arrastrar entre horas (drag & drop) y se reprograman solas.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronUp, Clock, Minus, MoveHorizontal, Plus, Timer, Trash2, Wrench, X } from "lucide-react";
 import { Boton } from "../produccion/ui";
@@ -22,6 +22,13 @@ const ZOOMS = [
 ];
 
 const COLOR = { planificado: "#FF5A00", tablet: "#38bdf8", cargado: "#FFD60A", aprobado: "#34d399", evento: "#94a3b8" };
+// Tipos de evento de máquina, cada uno con su color.
+const TIPOS = [
+  { id: "parada", label: "Parada de máquina", c: "#94a3b8" },
+  { id: "matriz", label: "Cambio de matriz", c: "#a78bfa" },
+  { id: "reparacion", label: "Reparación", c: "#fb7185" },
+];
+const tipoDe = (id) => TIPOS.find((t) => t.id === id) || TIPOS[0];
 const LEYENDA = [["planificado", "Planificado"], ["tablet", "En tablet"], ["cargado", "Cargado"], ["aprobado", "Aprobado"]];
 
 function estadoDe(a, lanzado) {
@@ -46,6 +53,9 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
   const [confirmTiempo, setConfirmTiempo] = useState(null); // { id, buenas, durH, seg, porHora, nombre, segAntes }
   const [detalle, setDetalle] = useState(null); // { bar, inicioMin, durH, titulo, confirmarBorrar }
   const [nuevoEvento, setNuevoEvento] = useState(null); // { titulo, maquina_id, fecha, turno, inicio_min, dur_min }
+  const [crear, setCrear] = useState(null); // arrastre sobre espacio vacío { maquinaId, startH, curH }
+  const [popup, setPopup] = useState(null); // formulario flotante { maquina_id, fecha, turno, inicio_min, dur_min, titulo, tipo, x, y }
+  const contenidoRef = useRef(null);
   const [guardando, setGuardando] = useState(false);
   const zoom = ZOOMS.find((z) => z.id === zoomId) || ZOOMS[1];
   const px = zoom.px;
@@ -98,7 +108,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
         if (d < 0) continue;
         const startH = d * 24 + TURNO[ev.turno][0] + (ev.inicio_min || 0) / 60;
         const durH = Math.max(0.25, (ev.dur_min || 120) / 60);
-        const a = { id: ev.id, maquina_id: ev.maquina_id, inicio_min: ev.inicio_min, carril: ev.carril, titulo: ev.titulo, dur_min: ev.dur_min, semielaborado_nombre: ev.titulo, cantidad: 0 };
+        const a = { id: ev.id, maquina_id: ev.maquina_id, inicio_min: ev.inicio_min, carril: ev.carril, titulo: ev.titulo, tipo: ev.tipo || "parada", dur_min: ev.dur_min, semielaborado_nombre: ev.titulo, cantidad: 0 };
         raw.push({ a, startH, endH: startH + durH, estado: "evento", fecha: ev.fecha, turno: ev.turno, movible: true, esReal: false, esEvento: true });
       }
       // Reparto en carriles: respeta el carril que el usuario fijó; el resto va al primer carril libre.
@@ -145,7 +155,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
     return t > 0 ? Math.max((cant * t) / 3600, 0.25) : 2;
   };
 
-  const abrirDetalle = (b) => setDetalle({ bar: b, inicioMin: b.a.inicio_min != null ? b.a.inicio_min : 0, durH: b.durH, titulo: b.a.titulo || "", confirmarBorrar: false });
+  const abrirDetalle = (b) => setDetalle({ bar: b, inicioMin: b.a.inicio_min != null ? b.a.inicio_min : 0, durH: b.durH, titulo: b.a.titulo || "", tipo: b.a.tipo || "parada", confirmarBorrar: false });
 
   const finalizar = async (clientX, clientY) => {
     const d = drag;
@@ -307,7 +317,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
     setGuardando(true);
     try {
       if (bar.esEvento) {
-        await api(`/api/prod/eventos/${bar.a.id}`, { method: "PUT", body: { inicio_min: Math.round(dd.inicioMin), dur_min: Math.max(15, Math.round(dd.durH * 60)), titulo: dd.titulo?.trim() || "Parada", carril: bar.a.carril != null ? bar.a.carril : bar.lane } });
+        await api(`/api/prod/eventos/${bar.a.id}`, { method: "PUT", body: { inicio_min: Math.round(dd.inicioMin), dur_min: Math.max(15, Math.round(dd.durH * 60)), titulo: dd.titulo?.trim() || tipoDe(dd.tipo).label, tipo: dd.tipo, carril: bar.a.carril != null ? bar.a.carril : bar.lane } });
       } else {
         await api(`/api/prod/asignaciones/${bar.a.id}`, { method: "PUT", body: { inicio_min: Math.round(dd.inicioMin), carril: bar.a.carril != null ? bar.a.carril : bar.lane } });
         if (Math.abs(dd.durH - bar.durH) > 0.01) {
@@ -360,17 +370,64 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
   // Nuevo evento de máquina (parada/reparación).
   const abrirNuevoEvento = () => {
     const maq = filas.find((m) => m.id != null) || maquinas[0];
-    setNuevoEvento({ titulo: "", maquina_id: maq ? maq.id : null, fecha: dias.includes(hoy) ? hoy : dias[0], turno: "DIA", inicio_min: 0, dur_min: 120 });
+    setNuevoEvento({ titulo: "", tipo: "parada", maquina_id: maq ? maq.id : null, fecha: dias.includes(hoy) ? hoy : dias[0], turno: "DIA", inicio_min: 0, dur_min: 120 });
   };
   const crearEvento = async () => {
     const ev = nuevoEvento;
     if (!ev) return;
     setGuardando(true);
     try {
-      await api("/api/prod/eventos", { method: "POST", body: { ...ev, titulo: ev.titulo?.trim() || "Parada" } });
+      await api("/api/prod/eventos", { method: "POST", body: { ...ev, titulo: ev.titulo?.trim() || tipoDe(ev.tipo).label } });
       if (toast) toast("Evento agregado");
       if (onCambio) onCambio();
       setNuevoEvento(null);
+    } catch (e) {
+      if (toast) toast(e.message, "error");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  // Crear evento arrastrando sobre un espacio vacío de una máquina.
+  const horaDeX = (clientX) => {
+    const r = contenidoRef.current?.getBoundingClientRect();
+    if (!r) return 0;
+    return Math.max(0, Math.min(totalHoras, (clientX - r.left) / px));
+  };
+  const finalizarCrear = (clientX, clientY) => {
+    const c = crear;
+    setCrear(null);
+    if (!c) return;
+    const a = Math.min(c.startH, c.curH), b = Math.max(c.startH, c.curH);
+    const loc = ubicar(a);
+    const durH = Math.max(0.25, b - a < 0.25 ? 1 : b - a); // arrastre muy chico → 1 h por defecto
+    const x = Math.max(8, Math.min(clientX, window.innerWidth - 300));
+    const y = Math.max(8, Math.min(clientY, window.innerHeight - 360));
+    setPopup({ maquina_id: c.maquinaId, fecha: loc.fecha, turno: loc.turno, inicio_min: loc.inicio_min, dur_min: Math.round(durH * 60), titulo: "", tipo: "parada", x, y });
+  };
+  useEffect(() => {
+    if (!crear) return undefined;
+    const mover = (e) => setCrear((c) => (c ? { ...c, curH: horaDeX(e.clientX) } : c));
+    const soltar = (e) => finalizarCrear(e.clientX, e.clientY);
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+    return () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crear]);
+  const empezarCrear = (e, maquinaId) => {
+    if (guardando || e.button === 2 || e.target.closest("[data-barra]")) return;
+    const h = horaDeX(e.clientX);
+    setCrear({ maquinaId, startH: h, curH: h });
+  };
+  const crearDesdePopup = async () => {
+    const p = popup;
+    if (!p) return;
+    setGuardando(true);
+    try {
+      await api("/api/prod/eventos", { method: "POST", body: { maquina_id: p.maquina_id, fecha: p.fecha, turno: p.turno, inicio_min: p.inicio_min, dur_min: p.dur_min, tipo: p.tipo, titulo: p.titulo?.trim() || tipoDe(p.tipo).label } });
+      if (toast) toast("Evento agregado");
+      if (onCambio) onCambio();
+      setPopup(null);
     } catch (e) {
       if (toast) toast(e.message, "error");
     } finally {
@@ -427,7 +484,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
 
         {/* Eje de tiempo + barras (scroll horizontal) */}
         <div className="overflow-x-auto custom-scrollbar flex-1">
-          <div style={{ width: ancho, minWidth: "100%" }} className="relative">
+          <div ref={contenidoRef} style={{ width: ancho, minWidth: "100%" }} className="relative">
             {/* Regla: día arriba, hora abajo */}
             <div style={{ height: RULER_H }} className="relative border-b border-white/[0.07]">
               {dias.map((d, i) => (
@@ -447,18 +504,23 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
 
             {/* Filas con barras */}
             {porFila.map(({ m, barras, alto }, i) => (
-              <div key={m.id ?? "sin"} style={{ height: alto }} className={`relative border-b border-white/[0.04] ${i % 2 ? "bg-white/[0.012]" : ""}`}>
+              <div key={m.id ?? "sin"} onPointerDown={(e) => empezarCrear(e, m.id ?? null)} style={{ height: alto, touchAction: "pan-x" }} className={`relative border-b border-white/[0.04] cursor-crosshair ${i % 2 ? "bg-white/[0.012]" : ""}`}>
                 {/* líneas verticales de la grilla */}
                 {marcas.map((mk, j) => (
                   <div key={j} style={{ left: mk.left }} className={`absolute top-0 bottom-0 border-l ${mk.finDia ? "border-white/[0.07]" : "border-white/[0.03]"}`} />
                 ))}
+                {crear && crear.maquinaId === (m.id ?? null) && (
+                  <div className="absolute top-1.5 bottom-1.5 rounded-md border-2 border-dashed border-slate-400 bg-slate-400/15 pointer-events-none z-30 flex items-center justify-center" style={{ left: Math.min(crear.startH, crear.curH) * px, width: Math.max(Math.abs(crear.curH - crear.startH) * px, 2) }}>
+                    {Math.abs(crear.curH - crear.startH) * px > 60 && <span className="text-[10px] font-bold text-slate-200 tabular-nums">{(Math.abs(crear.curH - crear.startH)).toFixed(1)} h</span>}
+                  </div>
+                )}
                 {barras.map((b, k) => {
-                  const color = COLOR[b.estado];
+                  const esEvento = b.esEvento;
+                  const color = esEvento ? tipoDe(b.a.tipo).c : COLOR[b.estado];
                   const cant = b.a.real ? b.a.real.buenas : b.a.cantidad;
                   const activo = drag?.id === b.a.id;
                   const activoR = resize?.id === b.a.id;
                   const extra = activo ? drag.dx : 0;
-                  const esEvento = b.esEvento;
                   const resizable = b.movible && (esEvento || (b.esReal ? b.a.real?.buenas > 0 : Number(b.a.tiempo_pieza_seg) > 0));
                   const ancho = activoR ? Math.max(px * 0.25, b.width - 4 + resize.dx) : b.width - 4;
                   const liveDurH = ancho / px;
@@ -472,6 +534,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                   return (
                     <div
                       key={k}
+                      data-barra="1"
                       onPointerDown={(e) => empezarDrag(e, b)}
                       onClick={() => { if (!b.movible) abrirDetalle(b); }}
                       style={{
@@ -627,9 +690,18 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
 
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-3">
                   {bar.esEvento && (
-                    <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] px-3.5 py-3">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500 mb-1.5">Motivo</p>
-                      <input value={detalle.titulo} onChange={(e) => setDetalle((d) => ({ ...d, titulo: e.target.value }))} placeholder="Reparación, parada…" className="w-full bg-transparent text-[15px] font-bold text-white placeholder:text-zinc-600 focus:outline-none" />
+                    <div className="rounded-2xl bg-white/[0.04] border border-white/[0.07] px-3.5 py-3 space-y-2.5">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500 mb-1.5">Motivo</p>
+                        <input value={detalle.titulo} onChange={(e) => setDetalle((d) => ({ ...d, titulo: e.target.value }))} placeholder="Reparación, parada…" className="w-full bg-transparent text-[15px] font-bold text-white placeholder:text-zinc-600 focus:outline-none" />
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {TIPOS.map((t) => (
+                          <button key={t.id} onClick={() => setDetalle((d) => ({ ...d, tipo: t.id }))}
+                            className={`rounded-lg px-1 py-1.5 text-[10.5px] font-bold leading-tight cursor-pointer transition-colors border ${detalle.tipo === t.id ? "text-black border-transparent" : "text-zinc-300 border-white/[0.08] bg-white/[0.03]"}`}
+                            style={detalle.tipo === t.id ? { background: t.c } : undefined}>{t.label.replace(" de máquina", "").replace("Cambio de ", "Cambio ")}</button>
+                        ))}
+                      </div>
                     </div>
                   )}
                   <div className="flex items-center justify-between rounded-2xl bg-white/[0.04] border border-white/[0.07] px-3.5 py-3">
@@ -697,7 +769,14 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                 <div><h3 className="text-[16px] font-extrabold text-white leading-tight">Nuevo evento</h3><p className="text-[12px] text-zinc-500">Parada, reparación o mantenimiento.</p></div>
               </div>
               <div className="space-y-2.5">
-                <input autoFocus value={nuevoEvento.titulo} onChange={(e) => setNuevoEvento((v) => ({ ...v, titulo: e.target.value }))} placeholder="Motivo (ej: reparación)" className="w-full min-h-[46px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-3.5 text-[15px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/60" />
+                <div className="grid grid-cols-3 gap-1.5">
+                  {TIPOS.map((t) => (
+                    <button key={t.id} onClick={() => setNuevoEvento((v) => ({ ...v, tipo: t.id }))}
+                      className={`rounded-xl px-1 py-2 text-[11px] font-bold leading-tight cursor-pointer transition-colors border ${nuevoEvento.tipo === t.id ? "text-black border-transparent" : "text-zinc-300 border-white/[0.08] bg-white/[0.04]"}`}
+                      style={nuevoEvento.tipo === t.id ? { background: t.c } : undefined}>{t.label.replace(" de máquina", "").replace("Cambio de ", "Cambio ")}</button>
+                  ))}
+                </div>
+                <input autoFocus value={nuevoEvento.titulo} onChange={(e) => setNuevoEvento((v) => ({ ...v, titulo: e.target.value }))} placeholder={tipoDe(nuevoEvento.tipo).label} className="w-full min-h-[46px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-3.5 text-[15px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/60" />
                 <div className="grid grid-cols-2 gap-2.5">
                   <select value={nuevoEvento.maquina_id ?? ""} onChange={(e) => setNuevoEvento((v) => ({ ...v, maquina_id: e.target.value ? Number(e.target.value) : null }))} className="min-h-[46px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-3 text-[14px] font-semibold text-white focus:outline-none cursor-pointer">
                     {maquinas.filter((m) => m.activa).map((m) => <option key={m.id} value={m.id} className="bg-[#141418]">{m.nombre}</option>)}
@@ -734,6 +813,47 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
               </div>
             </motion.div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Popup flotante al arrastrar sobre un espacio vacío (estilo menú contextual) */}
+      <AnimatePresence>
+        {popup && (
+          <>
+            <div className="fixed inset-0 z-[55]" onPointerDown={() => setPopup(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              style={{ left: popup.x, top: popup.y }} className="fixed z-[56] w-[288px] rounded-2xl border border-white/[0.12] bg-[#17171c] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 px-1 mb-2 flex items-center gap-1.5"><Wrench size={12} /> Generar evento</p>
+              <div className="grid grid-cols-3 gap-1.5 mb-2">
+                {TIPOS.map((t) => (
+                  <button key={t.id} onClick={() => setPopup((p) => ({ ...p, tipo: t.id }))}
+                    className={`rounded-lg px-1 py-2 text-[11px] font-bold leading-tight cursor-pointer transition-colors border ${popup.tipo === t.id ? "text-black border-transparent" : "text-zinc-300 border-white/[0.08] bg-white/[0.04]"}`}
+                    style={popup.tipo === t.id ? { background: t.c } : undefined}>{t.label.replace(" de máquina", "").replace("Cambio de ", "Cambio ")}</button>
+                ))}
+              </div>
+              <input autoFocus value={popup.titulo} onChange={(e) => setPopup((p) => ({ ...p, titulo: e.target.value }))} placeholder={tipoDe(popup.tipo).label} className="w-full min-h-[40px] rounded-xl bg-[#111114] border border-white/[0.1] px-3 text-[14px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/60 mb-2" />
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <div className="flex items-center justify-between rounded-xl bg-white/[0.04] border border-white/[0.07] pl-2.5 pr-1 py-1.5">
+                  <div><p className="text-[9px] font-bold uppercase text-zinc-500">Inicio</p><p className="text-[14px] font-extrabold text-white tabular-nums">{relojDe(popup.turno, popup.inicio_min)}</p></div>
+                  <div className="flex flex-col gap-0.5">
+                    <button onClick={() => setPopup((p) => ({ ...p, inicio_min: Math.min(720, p.inicio_min + 15), dur_min: Math.max(15, p.dur_min - 15) }))} className="w-6 h-5 grid place-items-center rounded bg-white/[0.06] text-zinc-300 cursor-pointer"><Plus size={11} /></button>
+                    <button onClick={() => setPopup((p) => ({ ...p, inicio_min: Math.max(0, p.inicio_min - 15), dur_min: p.dur_min + 15 }))} className="w-6 h-5 grid place-items-center rounded bg-white/[0.06] text-zinc-300 cursor-pointer"><Minus size={11} /></button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between rounded-xl bg-white/[0.04] border border-white/[0.07] pl-2.5 pr-1 py-1.5">
+                  <div><p className="text-[9px] font-bold uppercase text-zinc-500">Fin</p><p className="text-[14px] font-extrabold text-white tabular-nums">{relojDe(popup.turno, popup.inicio_min + popup.dur_min)}</p></div>
+                  <div className="flex flex-col gap-0.5">
+                    <button onClick={() => setPopup((p) => ({ ...p, dur_min: p.dur_min + 15 }))} className="w-6 h-5 grid place-items-center rounded bg-white/[0.06] text-zinc-300 cursor-pointer"><Plus size={11} /></button>
+                    <button onClick={() => setPopup((p) => ({ ...p, dur_min: Math.max(15, p.dur_min - 15) }))} className="w-6 h-5 grid place-items-center rounded bg-white/[0.06] text-zinc-300 cursor-pointer"><Minus size={11} /></button>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setPopup(null)} className="flex-1 min-h-[38px] rounded-xl text-[13px] font-bold text-zinc-300 bg-white/[0.05] border border-white/[0.08] hover:bg-white/[0.1] cursor-pointer transition-colors">Cancelar</button>
+                <button onClick={crearDesdePopup} disabled={guardando} className="flex-1 min-h-[38px] rounded-xl text-[13px] font-extrabold text-black bg-[#FF5A00] hover:brightness-110 disabled:opacity-60 cursor-pointer transition-all">Generar</button>
+              </div>
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
     </motion.div>

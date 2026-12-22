@@ -137,10 +137,16 @@ async function asegurarTablasProduccion(db) {
       dur_min INT NOT NULL DEFAULT 120,
       carril INT NULL,
       titulo VARCHAR(120) NOT NULL,
+      tipo VARCHAR(20) NOT NULL DEFAULT 'parada',
       creado_por VARCHAR(255),
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       KEY idx_fecha (fecha)
     )`);
+  // Tipo de evento (para instalaciones que ya crearon la tabla sin la columna).
+  const [colTipo] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'prod_eventos' AND column_name = 'tipo'");
+  if (!Number(colTipo[0].n)) {
+    await db.query("ALTER TABLE prod_eventos ADD COLUMN tipo VARCHAR(20) NOT NULL DEFAULT 'parada'");
+  }
 
   const [colF] = await db.query("SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'prod_cargas' AND column_name = 'formula_usada'");
   if (!Number(colF[0].n)) await db.query("ALTER TABLE prod_cargas ADD COLUMN formula_usada LONGTEXT NULL");
@@ -344,7 +350,7 @@ function registrarRutasProduccion(app, db, requirePermiso) {
       }
     }
     const [evs] = await db.query(
-      `SELECT id, maquina_id, ${FECHA("fecha")} AS fecha, turno, inicio_min, dur_min, carril, titulo FROM prod_eventos WHERE fecha BETWEEN ? AND ? ORDER BY id`,
+      `SELECT id, maquina_id, ${FECHA("fecha")} AS fecha, turno, inicio_min, dur_min, carril, titulo, tipo FROM prod_eventos WHERE fecha BETWEEN ? AND ? ORDER BY id`,
       [lunes, P.sumarDias(lunes, 6)],
     );
     return {
@@ -581,12 +587,13 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     if (!["DIA", "NOCHE"].includes(turno)) return res.status(400).json({ error: "Turno inválido." });
     if (!esISO(b.fecha)) return res.status(400).json({ error: "Fecha inválida." });
     const titulo = String(b.titulo || "").trim().slice(0, 120) || "Parada";
+    const tipo = String(b.tipo || "parada").trim().slice(0, 20) || "parada";
     const inicio_min = Math.max(0, Math.min(720, entero(b.inicio_min) || 0));
     const dur_min = Math.max(15, Math.min(1440, entero(b.dur_min) || 120));
     const carril = b.carril == null ? null : Math.max(0, Math.min(20, entero(b.carril)));
     const [r] = await db.query(
-      "INSERT INTO prod_eventos (maquina_id, fecha, turno, inicio_min, dur_min, carril, titulo, creado_por) VALUES (?,?,?,?,?,?,?,?)",
-      [b.maquina_id || null, b.fecha, turno, inicio_min, dur_min, carril, titulo, await quien(req)],
+      "INSERT INTO prod_eventos (maquina_id, fecha, turno, inicio_min, dur_min, carril, titulo, tipo, creado_por) VALUES (?,?,?,?,?,?,?,?,?)",
+      [b.maquina_id || null, b.fecha, turno, inicio_min, dur_min, carril, titulo, tipo, await quien(req)],
     );
     res.json({ ok: true, id: r.insertId });
   }));
@@ -595,6 +602,7 @@ function registrarRutasProduccion(app, db, requirePermiso) {
     const b = req.body || {};
     const sets = [], vals = [];
     if (b.titulo !== undefined) { sets.push("titulo = ?"); vals.push(String(b.titulo || "").trim().slice(0, 120) || "Parada"); }
+    if (b.tipo !== undefined) { sets.push("tipo = ?"); vals.push(String(b.tipo || "parada").trim().slice(0, 20) || "parada"); }
     if (b.turno !== undefined) { const t = String(b.turno).toUpperCase(); if (!["DIA", "NOCHE"].includes(t)) return res.status(400).json({ error: "Turno inválido." }); sets.push("turno = ?"); vals.push(t); }
     if (b.fecha !== undefined) { if (!esISO(b.fecha)) return res.status(400).json({ error: "Fecha inválida." }); sets.push("fecha = ?"); vals.push(b.fecha); }
     if (b.inicio_min !== undefined) { sets.push("inicio_min = ?"); vals.push(Math.max(0, Math.min(720, entero(b.inicio_min) || 0))); }
