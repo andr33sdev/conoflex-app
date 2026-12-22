@@ -1,0 +1,286 @@
+// Órdenes de Compra (OC)
+// -----------------------------------------------------------------------------
+// Una OC es para UN solo proveedor (no se mezclan proveedores) y se emite desde una de las dos
+// empresas del grupo (Conoplas / Serenplas), con numeración correlativa por empresa.
+// El precio de cada renglón se levanta del costo interno de la materia prima (mp_costos): es un
+// precio de REFERENCIA interno, nunca se le muestra al proveedor. Aldana lo usa de parámetro.
+//
+// Flujo de estados:
+//   BORRADOR    recién creada por compras, todavía no intervino Aldana
+//   NEGOCIANDO  se apretó "Aldana entra en acción": está pidiendo precio y disponibilidad
+//   ACORDADO    Aldana cerró con el proveedor; espera el visto bueno de compras (Laura)
+//   APROBADA    compras aprobó precio y disponibilidad
+//   FACTURA     se le pidió la factura al proveedor
+//   ENVIADA     se le envió la OC al proveedor
+//   CANCELADA
+// (En este primer entregable se manejan BORRADOR → NEGOCIANDO y la aprobación; la conversación
+//  real de Aldana con el proveedor se conecta en el paso siguiente.)
+
+const EMPRESAS = {
+  CONOPLAS: { nombre: "Conoplas", cuit: "30-71497140-5", prefijo: "CONO" },
+  SERENPLAS: { nombre: "Serenplas", cuit: "30-71059949-8", prefijo: "SEREN" },
+};
+
+const ESTADOS = ["BORRADOR", "NEGOCIANDO", "ACORDADO", "APROBADA", "FACTURA", "ENVIADA", "CANCELADA"];
+
+async function asegurarTablasOC(db) {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS ordenes_compra (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      numero VARCHAR(30) NOT NULL,
+      empresa VARCHAR(20) NOT NULL,
+      empresa_cuit VARCHAR(20) NULL,
+      proveedor_id INT NULL,
+      proveedor_nombre VARCHAR(255) NULL,
+      proveedor_telefono VARCHAR(60) NULL,
+      proveedor_contacto VARCHAR(120) NULL,
+      direccion_entrega VARCHAR(300) NULL,
+      fecha_preferente DATE NULL,
+      estado VARCHAR(20) NOT NULL DEFAULT 'BORRADOR',
+      total_referencia DECIMAL(14,2) NULL,
+      precio_acordado DECIMAL(14,2) NULL,
+      disponibilidad_acordada VARCHAR(255) NULL,
+      observaciones TEXT NULL,
+      aldana_en DATETIME NULL,
+      aprobada_por VARCHAR(120) NULL,
+      aprobada_en DATETIME NULL,
+      creado_por_id INT NULL,
+      creado_por VARCHAR(120) NULL,
+      creado_en DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_numero (numero),
+      INDEX idx_fecha (creado_en),
+      INDEX idx_prov (proveedor_id),
+      INDEX idx_estado (estado)
+    )`);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS orden_compra_items (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      oc_id INT NOT NULL,
+      materia_prima_id INT NULL,
+      codigo VARCHAR(60) NULL,
+      nombre VARCHAR(255) NULL,
+      unidad VARCHAR(20) NULL,
+      cantidad DECIMAL(14,3) NOT NULL DEFAULT 1,
+      precio_unitario DECIMAL(14,2) NULL,
+      subtotal DECIMAL(14,2) NULL,
+      INDEX idx_oc (oc_id),
+      INDEX idx_mp (materia_prima_id)
+    )`);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS oc_contadores (
+      empresa VARCHAR(20) PRIMARY KEY,
+      ultimo INT NOT NULL DEFAULT 0
+    )`);
+  // El permiso del módulo arranca para los roles que ya pueden con solicitudes de compra
+  // (una sola vez, mientras ningún rol tenga 'ordenes-compra').
+  try {
+    const [[{ n }]] = await db.query("SELECT COUNT(*) AS n FROM permisos_roles WHERE modulo_id = 'ordenes-compra'");
+    if (!n) {
+      await db.query("INSERT INTO permisos_roles (rol_nombre, modulo_id) SELECT DISTINCT rol_nombre, 'ordenes-compra' FROM permisos_roles WHERE modulo_id = 'solicitudes-compra'");
+    }
+  } catch { /* si la tabla de permisos no está, no es crítico */ }
+}
+
+// Próximo número correlativo para la empresa (atómico por conexión con LAST_INSERT_ID).
+async function proximoNumero(conn, empresa) {
+  await conn.query(
+    "INSERT INTO oc_contadores (empresa, ultimo) VALUES (?, LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE ultimo = LAST_INSERT_ID(ultimo + 1)",
+    [empresa],
+  );
+  const [[{ n }]] = await conn.query("SELECT LAST_INSERT_ID() AS n");
+  const pref = EMPRESAS[empresa]?.prefijo || "OC";
+  return `${pref}-${String(n).padStart(5, "0")}`;
+}
+
+function registrarRutasOrdenesCompra(app, db, requirePermiso) {
+  const PERM = requirePermiso("ordenes-compra");
+  const quien = (req) => req.user?.nombre || req.user?.email || null;
+
+  const filaOC = (r, items) => ({
+    id: r.id, numero: r.numero,
+    empresa: r.empresa, empresa_nombre: EMPRESAS[r.empresa]?.nombre || r.empresa, empresa_cuit: r.empresa_cuit,
+    proveedor_id: r.proveedor_id, proveedor_nombre: r.proveedor_nombre,
+    proveedor_telefono: r.proveedor_telefono, proveedor_contacto: r.proveedor_contacto,
+    direccion_entrega: r.direccion_entrega,
+    fecha_preferente: r.fecha_preferente, estado: r.estado,
+    total_referencia: r.total_referencia != null ? Number(r.total_referencia) : null,
+    precio_acordado: r.precio_acordado != null ? Number(r.precio_acordado) : null,
+    disponibilidad_acordada: r.disponibilidad_acordada,
+    observaciones: r.observaciones,
+    aldana_en: r.aldana_en, aprobada_por: r.aprobada_por, aprobada_en: r.aprobada_en,
+    creado_por: r.creado_por, creado_en: r.creado_en,
+    items: items || undefined,
+    cantidad_items: r.cantidad_items != null ? Number(r.cantidad_items) : undefined,
+  });
+
+  // Empresas emisoras (para el selector)
+  app.get("/api/ordenes-compra/empresas", PERM, (req, res) => {
+    res.json(Object.entries(EMPRESAS).map(([id, e]) => ({ id, ...e })));
+  });
+
+  // Listado: NUNCA devuelve nada sin un rango de fechas. Filtros opcionales por proveedor y producto.
+  app.get("/api/ordenes-compra", PERM, async (req, res) => {
+    try {
+      const { desde, hasta, proveedor, producto } = req.query;
+      if (!desde || !hasta) return res.json({ sinRango: true, ordenes: [] });
+      const cond = ["DATE(o.creado_en) BETWEEN ? AND ?"];
+      const params = [desde, hasta];
+      if (proveedor && String(proveedor).trim()) { cond.push("o.proveedor_nombre LIKE ?"); params.push(`%${String(proveedor).trim()}%`); }
+      if (producto && String(producto).trim()) {
+        cond.push("EXISTS (SELECT 1 FROM orden_compra_items i WHERE i.oc_id = o.id AND (i.nombre LIKE ? OR i.codigo LIKE ?))");
+        params.push(`%${String(producto).trim()}%`, `%${String(producto).trim()}%`);
+      }
+      const [rows] = await db.query(
+        `SELECT o.*, (SELECT COUNT(*) FROM orden_compra_items i WHERE i.oc_id = o.id) AS cantidad_items
+           FROM ordenes_compra o
+          WHERE ${cond.join(" AND ")}
+          ORDER BY o.creado_en DESC, o.id DESC`,
+        params,
+      );
+      res.json({ ordenes: rows.map((r) => filaOC(r)) });
+    } catch (e) { console.error("OC listar", e); res.status(500).json({ error: "No se pudieron listar las órdenes de compra." }); }
+  });
+
+  // Detalle con renglones
+  app.get("/api/ordenes-compra/:id", PERM, async (req, res) => {
+    try {
+      const [[o]] = await db.query("SELECT * FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
+      const [items] = await db.query("SELECT id, materia_prima_id, codigo, nombre, unidad, cantidad, precio_unitario, subtotal FROM orden_compra_items WHERE oc_id = ? ORDER BY id ASC", [o.id]);
+      res.json(filaOC(o, items.map((i) => ({ ...i, cantidad: Number(i.cantidad), precio_unitario: i.precio_unitario != null ? Number(i.precio_unitario) : null, subtotal: i.subtotal != null ? Number(i.subtotal) : null }))));
+    } catch (e) { console.error("OC detalle", e); res.status(500).json({ error: "No se pudo abrir la orden de compra." }); }
+  });
+
+  // Crear una OC desde cero: empresa + proveedor + materias primas con cantidades + fecha preferente.
+  app.post("/api/ordenes-compra", PERM, async (req, res) => {
+    const b = req.body || {};
+    const empresa = String(b.empresa || "").toUpperCase();
+    if (!EMPRESAS[empresa]) return res.status(400).json({ error: "Elegí desde qué empresa se emite (Conoplas o Serenplas)." });
+    if (!b.proveedor_id) return res.status(400).json({ error: "Elegí un proveedor." });
+    const items = Array.isArray(b.items) ? b.items.filter((i) => i && i.materia_prima_id && Number(i.cantidad) > 0) : [];
+    if (!items.length) return res.status(400).json({ error: "Agregá al menos una materia prima con su cantidad." });
+
+    let conn;
+    try {
+      conn = await db.getConnection();
+      await conn.beginTransaction();
+
+      const [[prov]] = await conn.query("SELECT id, nombre, telefono, contacto, direccion FROM proveedores WHERE id = ?", [Number(b.proveedor_id)]);
+      if (!prov) { await conn.rollback(); return res.status(400).json({ error: "El proveedor no existe." }); }
+
+      // Snapshot de cada renglón + costo de referencia desde mp_costos
+      let total = 0;
+      const filas = [];
+      for (const it of items) {
+        const [[mp]] = await conn.query("SELECT id, codigo, nombre, unidad_medida FROM materias_primas WHERE id = ?", [Number(it.materia_prima_id)]);
+        if (!mp) continue;
+        const [[c]] = await conn.query("SELECT costo FROM mp_costos WHERE materia_prima_id = ?", [mp.id]);
+        const cantidad = Number(it.cantidad);
+        const precio = c && c.costo != null ? Number(c.costo) : null;
+        const subtotal = precio != null ? Math.round(precio * cantidad * 100) / 100 : null;
+        if (subtotal != null) total += subtotal;
+        filas.push({ materia_prima_id: mp.id, codigo: mp.codigo, nombre: mp.nombre, unidad: mp.unidad_medida || null, cantidad, precio_unitario: precio, subtotal });
+      }
+      if (!filas.length) { await conn.rollback(); return res.status(400).json({ error: "No se encontraron las materias primas elegidas." }); }
+
+      const numero = await proximoNumero(conn, empresa);
+      const fechaPref = b.fecha_preferente ? String(b.fecha_preferente).slice(0, 10) : null;
+      const direccion = b.direccion_entrega ? String(b.direccion_entrega).slice(0, 300) : (prov.direccion || null);
+
+      const [r] = await conn.query(
+        `INSERT INTO ordenes_compra (numero, empresa, empresa_cuit, proveedor_id, proveedor_nombre, proveedor_telefono, proveedor_contacto, direccion_entrega, fecha_preferente, estado, total_referencia, observaciones, creado_por_id, creado_por)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [numero, empresa, EMPRESAS[empresa].cuit, prov.id, prov.nombre, prov.telefono || null, prov.contacto || null, direccion, fechaPref, "BORRADOR", Math.round(total * 100) / 100, b.observaciones ? String(b.observaciones).slice(0, 2000) : null, req.user?.id ?? null, quien(req)],
+      );
+      for (const f of filas) {
+        await conn.query(
+          "INSERT INTO orden_compra_items (oc_id, materia_prima_id, codigo, nombre, unidad, cantidad, precio_unitario, subtotal) VALUES (?,?,?,?,?,?,?,?)",
+          [r.insertId, f.materia_prima_id, f.codigo, f.nombre, f.unidad, f.cantidad, f.precio_unitario, f.subtotal],
+        );
+      }
+      await conn.commit();
+      res.json({ id: r.insertId, numero });
+    } catch (e) {
+      if (conn) { try { await conn.rollback(); } catch { /* */ } }
+      console.error("OC crear", e);
+      res.status(500).json({ error: "No se pudo crear la orden de compra." });
+    } finally { if (conn) conn.release(); }
+  });
+
+  // "Aldana entra en acción": dispara la gestión con el proveedor (por ahora marca el estado;
+  // la conversación real de WhatsApp se conecta en el próximo paso).
+  app.post("/api/ordenes-compra/:id/aldana", PERM, async (req, res) => {
+    try {
+      const [[o]] = await db.query("SELECT id, estado, proveedor_telefono FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
+      if (!["BORRADOR", "NEGOCIANDO"].includes(o.estado)) return res.status(409).json({ error: `La OC ya está en estado ${o.estado}.` });
+      if (!o.proveedor_telefono) return res.status(400).json({ error: "El proveedor no tiene WhatsApp cargado en el módulo Proveedores." });
+      await db.query("UPDATE ordenes_compra SET estado = 'NEGOCIANDO', aldana_en = NOW() WHERE id = ?", [o.id]);
+      res.json({ ok: true, estado: "NEGOCIANDO" });
+    } catch (e) { console.error("OC aldana", e); res.status(500).json({ error: "No se pudo iniciar la gestión." }); }
+  });
+
+  // Visto bueno de compras (Laura): aprueba precio y disponibilidad acordados.
+  app.post("/api/ordenes-compra/:id/aprobar", PERM, async (req, res) => {
+    try {
+      const [[o]] = await db.query("SELECT id, estado FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
+      if (o.estado !== "ACORDADO") return res.status(409).json({ error: "Solo se puede aprobar una OC con precio y disponibilidad ya acordados." });
+      await db.query("UPDATE ordenes_compra SET estado = 'APROBADA', aprobada_por = ?, aprobada_en = NOW() WHERE id = ?", [quien(req), o.id]);
+      res.json({ ok: true, estado: "APROBADA" });
+    } catch (e) { console.error("OC aprobar", e); res.status(500).json({ error: "No se pudo aprobar." }); }
+  });
+
+  // Editar una OC en borrador (datos y renglones)
+  app.put("/api/ordenes-compra/:id", PERM, async (req, res) => {
+    const b = req.body || {};
+    let conn;
+    try {
+      conn = await db.getConnection();
+      await conn.beginTransaction();
+      const [[o]] = await conn.query("SELECT * FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o) { await conn.rollback(); return res.status(404).json({ error: "No existe esa orden de compra." }); }
+      if (o.estado !== "BORRADOR") { await conn.rollback(); return res.status(409).json({ error: "Solo se puede editar una OC en borrador." }); }
+
+      const fechaPref = b.fecha_preferente !== undefined ? (b.fecha_preferente ? String(b.fecha_preferente).slice(0, 10) : null) : o.fecha_preferente;
+      const obs = b.observaciones !== undefined ? (b.observaciones ? String(b.observaciones).slice(0, 2000) : null) : o.observaciones;
+      const direccion = b.direccion_entrega !== undefined ? (b.direccion_entrega ? String(b.direccion_entrega).slice(0, 300) : null) : o.direccion_entrega;
+
+      let total = o.total_referencia;
+      if (Array.isArray(b.items)) {
+        const items = b.items.filter((i) => i && i.materia_prima_id && Number(i.cantidad) > 0);
+        if (!items.length) { await conn.rollback(); return res.status(400).json({ error: "La OC necesita al menos una materia prima." }); }
+        await conn.query("DELETE FROM orden_compra_items WHERE oc_id = ?", [o.id]);
+        total = 0;
+        for (const it of items) {
+          const [[mp]] = await conn.query("SELECT id, codigo, nombre, unidad_medida FROM materias_primas WHERE id = ?", [Number(it.materia_prima_id)]);
+          if (!mp) continue;
+          const [[c]] = await conn.query("SELECT costo FROM mp_costos WHERE materia_prima_id = ?", [mp.id]);
+          const cantidad = Number(it.cantidad);
+          const precio = c && c.costo != null ? Number(c.costo) : null;
+          const subtotal = precio != null ? Math.round(precio * cantidad * 100) / 100 : null;
+          if (subtotal != null) total += subtotal;
+          await conn.query("INSERT INTO orden_compra_items (oc_id, materia_prima_id, codigo, nombre, unidad, cantidad, precio_unitario, subtotal) VALUES (?,?,?,?,?,?,?,?)", [o.id, mp.id, mp.codigo, mp.nombre, mp.unidad_medida || null, cantidad, precio, subtotal]);
+        }
+        total = Math.round(total * 100) / 100;
+      }
+      await conn.query("UPDATE ordenes_compra SET fecha_preferente = ?, observaciones = ?, direccion_entrega = ?, total_referencia = ? WHERE id = ?", [fechaPref, obs, direccion, total, o.id]);
+      await conn.commit();
+      res.json({ ok: true });
+    } catch (e) {
+      if (conn) { try { await conn.rollback(); } catch { /* */ } }
+      console.error("OC editar", e);
+      res.status(500).json({ error: "No se pudo editar la orden de compra." });
+    } finally { if (conn) conn.release(); }
+  });
+
+  // Anular una OC
+  app.post("/api/ordenes-compra/:id/anular", PERM, async (req, res) => {
+    try {
+      await db.query("UPDATE ordenes_compra SET estado = 'CANCELADA' WHERE id = ?", [Number(req.params.id)]);
+      res.json({ ok: true });
+    } catch (e) { console.error("OC anular", e); res.status(500).json({ error: "No se pudo anular." }); }
+  });
+}
+
+module.exports = { asegurarTablasOC, registrarRutasOrdenesCompra, EMPRESAS, ESTADOS };

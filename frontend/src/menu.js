@@ -170,6 +170,15 @@ export const ALL_MENU_ITEMS = [
     kw: "sugerir comprar faltante urgencia pedido",
   },
   {
+    id: "ordenes-compra",
+    corto: "OC",
+    grupo: "abastecimiento",
+    label: "Órdenes de Compra",
+    icon: ClipboardList,
+    desc: "OC por proveedor, emitidas desde Conoplas o Serenplas",
+    kw: "oc orden de compra proveedor conoplas serenplas aldana",
+  },
+  {
     id: "solicitudes-internas",
     corto: "Internas",
     grupo: "abastecimiento",
