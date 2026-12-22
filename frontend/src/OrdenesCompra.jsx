@@ -15,7 +15,16 @@ async function pedir(path, opciones) {
 
 const campo = "w-full bg-[#0d0d0d] border border-zinc-700/80 rounded-lg px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#FF5A00] transition-colors";
 const money = (n) => (n == null ? "—" : new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }).format(n));
-const fechaCorta = (f) => (f ? new Date(f + "T00:00:00").toLocaleDateString("es-AR", { day: "2-digit", month: "short" }) : null);
+const fechaCorta = (f) => {
+  if (!f) return null;
+  const d = new Date(String(f).slice(0, 10) + "T00:00:00");
+  return isNaN(d.getTime()) ? null : d.toLocaleDateString("es-AR", { day: "2-digit", month: "short" });
+};
+const fechaLarga = (f) => {
+  if (!f) return null;
+  const d = new Date(String(f).slice(0, 10) + "T00:00:00");
+  return isNaN(d.getTime()) ? null : d.toLocaleDateString("es-AR");
+};
 
 const ESTADO = {
   BORRADOR: { txt: "Borrador", cls: "bg-zinc-800 text-zinc-300 border-zinc-700" },
@@ -264,9 +273,10 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
             <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Materias primas</label>
             <div className="mt-1.5 space-y-1.5">
               {items.map((i) => (
-                <div key={i.materia_prima_id} className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-[#0d0d0d] px-3 py-2">
+                <div key={i.materia_prima_id} className="flex items-start gap-2 rounded-lg border border-zinc-800 bg-[#0d0d0d] px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-white font-semibold truncate"><span className="text-[#FF5A00] font-mono text-xs mr-1.5">{i.codigo}</span>{i.nombre}</p>
+                    <p className="text-[11px] font-mono text-[#FF5A00] break-all">{i.codigo}</p>
+                    <p className="text-sm text-white font-semibold break-words leading-snug">{i.nombre}</p>
                   </div>
                   <input type="number" min="0" step="any" value={i.cantidad} onChange={(e) => setCant(i.materia_prima_id, e.target.value)} className="w-24 bg-[#0d0d0d] border border-zinc-700 rounded-md px-2 py-1.5 text-sm text-white text-right focus:outline-none focus:border-[#FF5A00]" />
                   <span className="text-xs text-zinc-500 w-10 shrink-0">{i.unidad || "u"}</span>
@@ -325,7 +335,7 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
         </div>
         <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px">
           <div><b>Proveedor</b><br>${oc.proveedor_nombre || ""}<br>${oc.proveedor_contacto || ""}</div>
-          <div style="text-align:right"><b>Entrega preferente</b><br>${oc.fecha_preferente ? new Date(oc.fecha_preferente + "T00:00:00").toLocaleDateString("es-AR") : "A convenir"}</div>
+          <div style="text-align:right"><b>Entrega preferente</b><br>${fechaLarga(oc.fecha_preferente) || "A convenir"}</div>
         </div>
         <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:13px">
           <thead><tr style="background:#f3f3f3"><th style="padding:6px 8px;text-align:left">Código</th><th style="padding:6px 8px;text-align:left">Descripción</th><th style="padding:6px 8px;text-align:right">Cantidad</th></tr></thead>
@@ -367,12 +377,13 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
             <div className="flex items-center justify-between mb-2"><span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Materias primas</span><span className="text-[11px] text-zinc-600">precio de referencia interno</span></div>
             <div className="rounded-xl border border-white/[0.07] overflow-hidden">
               {(oc.items || []).map((i, idx) => (
-                <div key={i.id} className={`flex items-center gap-3 px-3 py-2.5 ${idx ? "border-t border-white/[0.06]" : ""}`}>
+                <div key={i.id} className={`flex items-start gap-3 px-3 py-2.5 ${idx ? "border-t border-white/[0.06]" : ""}`}>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-white truncate"><span className="text-[#FF5A00] font-mono text-xs mr-1.5">{i.codigo}</span>{i.nombre}</p>
+                    <p className="text-[11px] font-mono text-[#FF5A00] break-all">{i.codigo}</p>
+                    <p className="text-sm text-white break-words leading-snug">{i.nombre}</p>
+                    <p className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">{Number(i.cantidad)} {i.unidad || "u"} × {i.precio_unitario != null ? money(i.precio_unitario) : "s/ costo"}</p>
                   </div>
-                  <span className="text-xs text-zinc-400 tabular-nums shrink-0">{Number(i.cantidad)} {i.unidad || "u"}</span>
-                  <span className="text-xs text-zinc-300 tabular-nums w-24 text-right shrink-0">{i.subtotal != null ? money(i.subtotal) : "—"}</span>
+                  <span className="text-sm text-zinc-200 tabular-nums shrink-0 text-right">{i.subtotal != null ? money(i.subtotal) : "—"}</span>
                 </div>
               ))}
               <div className="flex items-center justify-between px-3 py-2.5 border-t border-white/[0.1] bg-white/[0.02]">

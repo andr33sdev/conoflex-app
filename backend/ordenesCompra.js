@@ -92,6 +92,16 @@ async function proximoNumero(conn, empresa) {
   return `${pref}-${String(n).padStart(5, "0")}`;
 }
 
+// Devuelve la fecha como "YYYY-MM-DD" sea string o Date (mysql2 trae DATE como Date local),
+// así el front nunca recibe un datetime ISO que termine en "Invalid Date".
+function fechaYMD(v) {
+  if (!v) return null;
+  if (typeof v === "string") return v.slice(0, 10);
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function registrarRutasOrdenesCompra(app, db, requirePermiso) {
   const PERM = requirePermiso("ordenes-compra");
   const quien = (req) => req.user?.nombre || req.user?.email || null;
@@ -102,7 +112,7 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
     proveedor_id: r.proveedor_id, proveedor_nombre: r.proveedor_nombre,
     proveedor_telefono: r.proveedor_telefono, proveedor_contacto: r.proveedor_contacto,
     direccion_entrega: r.direccion_entrega,
-    fecha_preferente: r.fecha_preferente, estado: r.estado,
+    fecha_preferente: fechaYMD(r.fecha_preferente), estado: r.estado,
     total_referencia: r.total_referencia != null ? Number(r.total_referencia) : null,
     precio_acordado: r.precio_acordado != null ? Number(r.precio_acordado) : null,
     disponibilidad_acordada: r.disponibilidad_acordada,
