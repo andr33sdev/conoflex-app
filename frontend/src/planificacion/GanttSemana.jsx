@@ -142,12 +142,6 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
     return { fecha: dias[d], turno, inicio_min, horaAbs: h };
   };
 
-  const fmtHora = (h) => {
-    const d = Math.max(0, Math.min(dias.length - 1, Math.floor(((h % totalHoras) + totalHoras) % totalHoras / 24)));
-    const hod = ((h % 24) + 24) % 24;
-    return `${nombreDia(dias[d]).slice(0, 3)} ${dos(Math.floor(hod))}:${dos(Math.round((hod - Math.floor(hod)) * 60))}`;
-  };
-
   // Duración en horas de una producción (para el imán a los bordes de otras barras).
   const durDe = (a) => {
     const cant = a.real ? a.real.buenas : a.cantidad || 0;
@@ -165,33 +159,33 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
     const dy = (clientY ?? d.startY) - d.startY;
     // Movimiento chico = fue un toque: abre el panel de detalle del Gantt.
     if (Math.abs(dx) < 5 && Math.abs(dy) < 5) { abrirDetalle(d.bar); return; }
-    const newH = d.baseH + dx / px;
-    const destino = ubicar(newH);
-    // Imán ±15 min a los INICIOS y FINES de otras producciones de la misma máquina ("apenas termina X").
-    const dayIdx = dias.indexOf(destino.fecha);
+    // El Gantt NO cambia el día ni el turno (eso lo decide la planificación): solo movemos la HORA dentro
+    // del turno y el carril. Así, mover una producción no la pasa a otro día/turno.
+    const dayIdx = dias.indexOf(d.fecha);
+    const ini = TURNO[d.turno][0];
+    const winMin = (TURNO[d.turno][1] - ini) * 60;
+    const hod = (d.baseH + dx / px) - dayIdx * 24; // horas dentro del día
+    let nuevoInicio = Math.round(((hod - ini) * 60) / 15) * 15; // snap 15 min
+    // Imán ±15 min a los INICIOS y FINES de otras producciones del MISMO turno y máquina ("apenas termina X").
     let pegado = false;
-    if (dayIdx >= 0) {
-      const ini = TURNO[destino.turno][0];
-      const hod = newH - dayIdx * 24; // horas dentro del día
-      const hermanas = asigs.filter((x) => x.id !== d.id && (x.maquina_id || null) === d.maquinaId && x.fecha === destino.fecha && x.turno === destino.turno);
-      let best = null, bestDist = SNAP + 1e-6;
-      for (const x of hermanas) {
-        const xStart = ini + (x.inicio_min != null ? x.inicio_min / 60 : 0);
-        for (const edge of [xStart, xStart + durDe(x)]) {
-          const dist = Math.abs(hod - edge);
-          if (dist < bestDist) { bestDist = dist; best = edge; }
-        }
+    const hermanas = asigs.filter((x) => x.id !== d.id && (x.maquina_id || null) === d.maquinaId && x.fecha === d.fecha && x.turno === d.turno);
+    let best = null, bestDist = SNAP * 60 + 1e-6;
+    for (const x of hermanas) {
+      const xIni = x.inicio_min != null ? x.inicio_min : 0;
+      for (const edge of [xIni, xIni + Math.round(durDe(x) * 60)]) {
+        const dist = Math.abs(nuevoInicio - edge);
+        if (dist < bestDist) { bestDist = dist; best = edge; }
       }
-      if (best != null) { destino.inicio_min = Math.max(0, Math.round((best - ini) * 60)); pegado = true; }
     }
+    if (best != null) { nuevoInicio = best; pegado = true; }
+    nuevoInicio = Math.max(0, Math.min(winMin, nuevoInicio));
     // Carril (fila vertical) según cuánto se arrastró para arriba/abajo.
     const nuevoCarril = Math.max(0, Math.min(20, d.baseLane + Math.round(dy / LANE_H)));
     const carrilActual = d.a.carril != null ? d.a.carril : d.baseLane;
-    const cambia = destino.fecha !== d.fecha || destino.turno !== d.turno || destino.inicio_min !== d.inicio_min || nuevoCarril !== carrilActual;
-    if (!cambia) return;
+    if (nuevoInicio === d.inicio_min && nuevoCarril === carrilActual) return;
     setGuardando(true);
     try {
-      await api(`/api/prod/${d.esEvento ? "eventos" : "asignaciones"}/${d.id}`, { method: "PUT", body: { fecha: destino.fecha, turno: destino.turno, inicio_min: destino.inicio_min, carril: nuevoCarril } });
+      await api(`/api/prod/${d.esEvento ? "eventos" : "asignaciones"}/${d.id}`, { method: "PUT", body: { inicio_min: nuevoInicio, carril: nuevoCarril } });
       if (toast) toast(pegado ? "Alineado ⇥" : "Movido");
       if (onCambio) onCambio();
     } catch (e) {
@@ -558,7 +552,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                       )}
                       {activo && (
                         <span className="absolute -top-6 left-0 whitespace-nowrap rounded-md bg-black/90 border border-white/15 px-2 py-0.5 text-[10.5px] font-bold text-white tabular-nums pointer-events-none z-10">
-                          {fmtHora(drag.baseH + drag.dx / px)}
+                          {relojDe(drag.turno, Math.max(0, Math.min((TURNO[drag.turno][1] - TURNO[drag.turno][0]) * 60, Math.round((((drag.baseH + drag.dx / px) - dias.indexOf(drag.fecha) * 24 - TURNO[drag.turno][0]) * 60) / 15) * 15)))}
                         </span>
                       )}
                       {activoR && topResize && (
