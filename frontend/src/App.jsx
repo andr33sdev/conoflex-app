@@ -35,6 +35,7 @@ const LaboratorioAR = lazy(() => import("./LaboratorioAR"));
 const VisorAR = lazy(() => import("./VisorAR"));
 const SolicitudesCompraModule = lazy(() => import("./SolicitudesCompraModule"));
 const SugerenciasCompra = lazy(() => import("./SugerenciasCompra"));
+const OrdenesCompra = lazy(() => import("./OrdenesCompra"));
 const FirmaSolicitudPublica = lazy(() => import("./FirmaSolicitudPublica"));
 const AutorizarInternaPublica = lazy(() => import("./AutorizarInternaPublica"));
 const LlamadaPublica = lazy(() => import("./voz/LlamadaPublica"));
@@ -77,6 +78,7 @@ const PRECARGA = {
   "visor-ar": () => import("./VisorAR"),
   "solicitudes-compra": () => import("./SolicitudesCompraModule"),
   "sugerencias-compra": () => import("./SugerenciasCompra"),
+  "ordenes-compra": () => import("./OrdenesCompra"),
   "clientes-nuevos": () => import("./ClientesNuevos"),
   agentes: () => import("./Agentes"),
 };
@@ -257,6 +259,9 @@ function AppInterna() {
 
       {hasAccess("sugerencias-compra") &&
         activeModule === "sugerencias-compra" && <SugerenciasCompra />}
+
+      {hasAccess("ordenes-compra") &&
+        activeModule === "ordenes-compra" && <OrdenesCompra />}
 
       {hasAccess("clientes-nuevos") &&
         activeModule === "clientes-nuevos" && <ClientesNuevos />}

@@ -1,0 +1,419 @@
+import { useState, useEffect, useMemo, useRef } from "react";
+import {
+  ShoppingBag, Search, Plus, X, Loader2, Trash2, FileText, Building2,
+  Calendar, MessageCircle, Check, Phone, User, ChevronRight, PackageSearch,
+} from "lucide-react";
+
+const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
+const url = (p) => `${API_BASE_URL}${p}`;
+async function pedir(path, opciones) {
+  const res = await fetch(url(path), opciones && { ...opciones, headers: { "Content-Type": "application/json" }, body: JSON.stringify(opciones.body) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || "No se pudo completar.");
+  return d;
+}
+
+const campo = "w-full bg-[#0d0d0d] border border-zinc-700/80 rounded-lg px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#FF5A00] transition-colors";
+const money = (n) => (n == null ? "—" : new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }).format(n));
+const fechaCorta = (f) => (f ? new Date(f + "T00:00:00").toLocaleDateString("es-AR", { day: "2-digit", month: "short" }) : null);
+
+const ESTADO = {
+  BORRADOR: { txt: "Borrador", cls: "bg-zinc-800 text-zinc-300 border-zinc-700" },
+  NEGOCIANDO: { txt: "Aldana negociando", cls: "bg-amber-950/60 text-amber-300 border-amber-800/60" },
+  ACORDADO: { txt: "Acordado · falta aprobar", cls: "bg-sky-950/60 text-sky-300 border-sky-800/60" },
+  APROBADA: { txt: "Aprobada", cls: "bg-emerald-950/60 text-emerald-300 border-emerald-800/60" },
+  FACTURA: { txt: "Pidiendo factura", cls: "bg-violet-950/60 text-violet-300 border-violet-800/60" },
+  ENVIADA: { txt: "OC enviada", cls: "bg-teal-950/60 text-teal-300 border-teal-800/60" },
+  CANCELADA: { txt: "Anulada", cls: "bg-zinc-900 text-zinc-500 border-zinc-800 line-through" },
+};
+const EMPRESA_CLS = {
+  CONOPLAS: "bg-blue-500/10 text-blue-300 border-blue-500/30",
+  SERENPLAS: "bg-purple-500/10 text-purple-300 border-purple-500/30",
+};
+
+const Pill = ({ children, cls }) => <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${cls}`}>{children}</span>;
+
+// Autocompletar genérico (proveedores, materias primas)
+function Autocompletar({ valor, onTexto, onElegir, sugerencias, placeholder, render, autoFocus }) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
+    document.addEventListener("mousedown", h); return () => document.removeEventListener("mousedown", h);
+  }, []);
+  return (
+    <div className="relative" ref={ref}>
+      <input className={campo} value={valor} placeholder={placeholder} autoFocus={autoFocus} autoComplete="off"
+        onChange={(e) => { onTexto(e.target.value); setAbierto(true); }} onFocus={() => setAbierto(true)} />
+      {abierto && sugerencias.length > 0 && (
+        <ul className="absolute z-30 mt-1 w-full max-h-56 overflow-y-auto bg-[#161616] border border-zinc-700 rounded-lg shadow-2xl">
+          {sugerencias.map((s, i) => (
+            <li key={s.id ?? i}>
+              <button type="button" onClick={() => { onElegir(s); setAbierto(false); }} className="w-full text-left px-3 py-2 hover:bg-zinc-800 transition-colors">{render(s)}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function OrdenesCompra() {
+  const [desde, setDesde] = useState(() => new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10));
+  const [hasta, setHasta] = useState(() => new Date().toISOString().slice(0, 10));
+  const [fProv, setFProv] = useState("");
+  const [fProd, setFProd] = useState("");
+  const [proveedores, setProveedores] = useState([]);
+  const [resultado, setResultado] = useState(null); // null = sin buscar; {ordenes:[]}
+  const [buscando, setBuscando] = useState(false);
+  const [detalle, setDetalle] = useState(null); // OC abierta
+  const [nueva, setNueva] = useState(false);
+
+  useEffect(() => { pedir("/api/proveedores").then((p) => setProveedores(Array.isArray(p) ? p : [])).catch(() => {}); }, []);
+
+  const buscar = async () => {
+    setBuscando(true);
+    try {
+      const q = new URLSearchParams({ desde, hasta });
+      if (fProv.trim()) q.set("proveedor", fProv.trim());
+      if (fProd.trim()) q.set("producto", fProd.trim());
+      setResultado(await pedir(`/api/ordenes-compra?${q.toString()}`));
+    } catch { setResultado({ ordenes: [] }); } finally { setBuscando(false); }
+  };
+
+  const abrir = async (id) => { try { setDetalle(await pedir(`/api/ordenes-compra/${id}`)); } catch { /* */ } };
+  const refrescar = async () => { if (resultado) await buscar(); };
+
+  const provSug = useMemo(() => {
+    const t = fProv.trim().toLowerCase();
+    if (!t) return [];
+    return proveedores.filter((p) => p.nombre?.toLowerCase().includes(t)).slice(0, 8);
+  }, [fProv, proveedores]);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      {/* Encabezado */}
+      <div className="flex items-start justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white flex items-center gap-2.5"><ShoppingBag className="text-[#FF5A00]" size={28} /> Órdenes de Compra</h1>
+          <p className="text-sm text-zinc-500 mt-1">Una OC por proveedor, emitida desde Conoplas o Serenplas.</p>
+        </div>
+        <button onClick={() => setNueva(true)} className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF5A00] hover:bg-orange-500 text-black font-bold text-sm transition-colors">
+          <Plus size={18} /> Nueva OC
+        </button>
+      </div>
+
+      {/* Búsqueda */}
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Desde</label>
+            <input type="date" className={`${campo} mt-1`} value={desde} onChange={(e) => setDesde(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Hasta</label>
+            <input type="date" className={`${campo} mt-1`} value={hasta} onChange={(e) => setHasta(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Proveedor <span className="text-zinc-600 normal-case font-normal">(opcional)</span></label>
+            <div className="mt-1">
+              <Autocompletar valor={fProv} onTexto={setFProv} onElegir={(p) => setFProv(p.nombre)} sugerencias={provSug} placeholder="Todos" render={(p) => <span className="text-sm text-white">{p.nombre}</span>} />
+            </div>
+          </div>
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Producto <span className="text-zinc-600 normal-case font-normal">(opcional)</span></label>
+            <input className={`${campo} mt-1`} value={fProd} onChange={(e) => setFProd(e.target.value)} placeholder="Código o nombre" />
+          </div>
+          <div className="flex items-end">
+            <button onClick={buscar} disabled={buscando} className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] text-white font-bold text-sm disabled:opacity-50 transition-colors">
+              {buscando ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />} Buscar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Resultados */}
+      {resultado === null ? (
+        <div className="text-center py-24 text-zinc-600">
+          <PackageSearch size={40} className="mx-auto mb-3 opacity-50" />
+          <p className="text-sm">Elegí un rango de fechas y tocá <span className="text-zinc-400 font-semibold">Buscar</span>.</p>
+        </div>
+      ) : resultado.ordenes.length === 0 ? (
+        <div className="text-center py-24 text-zinc-600"><p className="text-sm">No hay órdenes de compra en ese período.</p></div>
+      ) : (
+        <div className="space-y-2">
+          {resultado.ordenes.map((o) => {
+            const e = ESTADO[o.estado] || ESTADO.BORRADOR;
+            return (
+              <button key={o.id} onClick={() => abrir(o.id)} className="w-full text-left rounded-xl border border-white/[0.07] bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.12] transition-colors p-4 flex items-center gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono font-bold text-white text-sm">{o.numero}</span>
+                    <Pill cls={EMPRESA_CLS[o.empresa] || "border-zinc-700 text-zinc-300"}>{o.empresa_nombre}</Pill>
+                    <Pill cls={e.cls}>{e.txt}</Pill>
+                  </div>
+                  <p className="text-[15px] font-bold text-white mt-1.5 truncate">{o.proveedor_nombre}</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    {o.cantidad_items} ítem{o.cantidad_items === 1 ? "" : "s"}
+                    {o.fecha_preferente ? ` · entrega ${fechaCorta(o.fecha_preferente)}` : ""}
+                    {o.total_referencia != null ? ` · ${money(o.total_referencia)}` : ""}
+                  </p>
+                </div>
+                <ChevronRight size={18} className="text-zinc-600 shrink-0" />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {nueva && <NuevaOC proveedores={proveedores} onCerrar={() => setNueva(false)} onCreada={async () => { setNueva(false); await refrescar(); }} />}
+      {detalle && <DetalleOC oc={detalle} onCerrar={() => setDetalle(null)} onCambio={async () => { await abrir(detalle.id); await refrescar(); }} />}
+    </div>
+  );
+}
+
+// ---------------- Nueva OC ----------------
+function NuevaOC({ proveedores, onCerrar, onCreada }) {
+  const [empresa, setEmpresa] = useState("");
+  const [empresas, setEmpresas] = useState([]);
+  const [prov, setProv] = useState(null);
+  const [provTxt, setProvTxt] = useState("");
+  const [fecha, setFecha] = useState("");
+  const [obs, setObs] = useState("");
+  const [items, setItems] = useState([]); // {materia_prima_id, codigo, nombre, unidad, cantidad}
+  const [mps, setMps] = useState([]);
+  const [mpTxt, setMpTxt] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    pedir("/api/ordenes-compra/empresas").then(setEmpresas).catch(() => setEmpresas([]));
+    fetch(url("/api/materias-primas")).then((r) => r.json()).then((d) => setMps(Array.isArray(d) ? d : (d.items || d.materias || []))).catch(() => setMps([]));
+  }, []);
+
+  const provSug = useMemo(() => {
+    const t = provTxt.trim().toLowerCase();
+    if (!t) return [];
+    return proveedores.filter((p) => p.nombre?.toLowerCase().includes(t)).slice(0, 8);
+  }, [provTxt, proveedores]);
+
+  const mpSug = useMemo(() => {
+    const t = mpTxt.trim().toLowerCase();
+    if (!t) return [];
+    const puestos = new Set(items.map((i) => i.materia_prima_id));
+    return mps.filter((m) => !puestos.has(m.id) && (`${m.codigo || ""} ${m.nombre || ""}`.toLowerCase().includes(t))).slice(0, 8);
+  }, [mpTxt, mps, items]);
+
+  const agregar = (m) => { setItems((x) => [...x, { materia_prima_id: m.id, codigo: m.codigo, nombre: m.nombre, unidad: m.unidad_medida || m.unidad || "", cantidad: 1 }]); setMpTxt(""); };
+  const quitar = (id) => setItems((x) => x.filter((i) => i.materia_prima_id !== id));
+  const setCant = (id, v) => setItems((x) => x.map((i) => (i.materia_prima_id === id ? { ...i, cantidad: v } : i)));
+
+  const crear = async () => {
+    setError("");
+    if (!empresa) return setError("Elegí desde qué empresa se emite.");
+    if (!prov) return setError("Elegí un proveedor.");
+    if (!items.length) return setError("Agregá al menos una materia prima.");
+    setGuardando(true);
+    try {
+      await pedir("/api/ordenes-compra", { method: "POST", body: { empresa, proveedor_id: prov.id, fecha_preferente: fecha || null, observaciones: obs, items: items.map((i) => ({ materia_prima_id: i.materia_prima_id, cantidad: Number(i.cantidad) || 0 })) } });
+      onCreada();
+    } catch (e) { setError(e.message); } finally { setGuardando(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[2000] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onCerrar}>
+      <div onClick={(e) => e.stopPropagation()} className="bg-[#141414] border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 sticky top-0 bg-[#141414] z-10">
+          <h3 className="text-white font-bold text-lg">Nueva orden de compra</h3>
+          <button onClick={onCerrar} className="p-1.5 rounded-md text-zinc-400 hover:bg-zinc-800"><X size={18} /></button>
+        </div>
+        <div className="p-5 space-y-5">
+          {/* Empresa emisora */}
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Se emite desde</label>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              {empresas.map((e) => (
+                <button key={e.id} onClick={() => setEmpresa(e.id)} className={`rounded-xl border px-4 py-3 text-left transition-colors ${empresa === e.id ? "border-[#FF5A00] bg-[#FF5A00]/10" : "border-zinc-700 bg-[#0d0d0d] hover:bg-zinc-900"}`}>
+                  <span className="flex items-center gap-2 text-sm font-bold text-white"><Building2 size={15} className="text-zinc-400" /> {e.nombre}</span>
+                  <span className="block text-[11px] text-zinc-500 mt-0.5">CUIT {e.cuit}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Proveedor */}
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Proveedor</label>
+            <div className="mt-1.5">
+              {prov ? (
+                <div className="flex items-center justify-between rounded-lg border border-zinc-700 bg-[#0d0d0d] px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">{prov.nombre}</p>
+                    <p className="text-[11px] text-zinc-500 flex items-center gap-2">{prov.telefono ? <span className="inline-flex items-center gap-1"><Phone size={11} /> {prov.telefono}</span> : <span className="text-amber-400">Sin WhatsApp cargado</span>}{prov.contacto ? <span className="inline-flex items-center gap-1"><User size={11} /> {prov.contacto}</span> : null}</p>
+                  </div>
+                  <button onClick={() => { setProv(null); setProvTxt(""); }} className="text-zinc-500 hover:text-white p-1"><X size={16} /></button>
+                </div>
+              ) : (
+                <Autocompletar valor={provTxt} onTexto={setProvTxt} onElegir={(p) => { setProv(p); setProvTxt(p.nombre); }} sugerencias={provSug} placeholder="Buscá el proveedor…" render={(p) => <span className="block"><span className="text-sm text-white font-semibold">{p.nombre}</span>{p.telefono ? <span className="block text-[11px] text-zinc-500">{p.telefono}</span> : null}</span>} />
+              )}
+            </div>
+          </div>
+
+          {/* Materias primas */}
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Materias primas</label>
+            <div className="mt-1.5 space-y-1.5">
+              {items.map((i) => (
+                <div key={i.materia_prima_id} className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-[#0d0d0d] px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-white font-semibold truncate"><span className="text-[#FF5A00] font-mono text-xs mr-1.5">{i.codigo}</span>{i.nombre}</p>
+                  </div>
+                  <input type="number" min="0" step="any" value={i.cantidad} onChange={(e) => setCant(i.materia_prima_id, e.target.value)} className="w-24 bg-[#0d0d0d] border border-zinc-700 rounded-md px-2 py-1.5 text-sm text-white text-right focus:outline-none focus:border-[#FF5A00]" />
+                  <span className="text-xs text-zinc-500 w-10 shrink-0">{i.unidad || "u"}</span>
+                  <button onClick={() => quitar(i.materia_prima_id)} className="text-zinc-500 hover:text-red-400 p-1 shrink-0"><Trash2 size={15} /></button>
+                </div>
+              ))}
+              <Autocompletar valor={mpTxt} onTexto={setMpTxt} onElegir={agregar} sugerencias={mpSug} placeholder="Buscá una materia prima por código o nombre…" render={(m) => <span className="block"><span className="text-[#FF5A00] font-mono text-xs mr-1.5">{m.codigo}</span><span className="text-sm text-white">{m.nombre}</span></span>} />
+            </div>
+          </div>
+
+          {/* Fecha preferente + observaciones */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Fecha preferente de entrega</label>
+              <input type="date" className={`${campo} mt-1.5`} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            </div>
+          </div>
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Observaciones <span className="text-zinc-600 normal-case font-normal">(opcional)</span></label>
+            <textarea rows={2} className={`${campo} mt-1.5 resize-none`} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Condiciones, aclaraciones…" />
+          </div>
+
+          {error && <p className="text-sm text-red-400">{error}</p>}
+        </div>
+        <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-zinc-800 sticky bottom-0 bg-[#141414]">
+          <button onClick={onCerrar} className="px-4 py-2 rounded-lg text-sm text-zinc-300 hover:bg-zinc-800">Cancelar</button>
+          <button onClick={crear} disabled={guardando} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF5A00] hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
+            {guardando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Crear OC
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Detalle OC ----------------
+function DetalleOC({ oc, onCerrar, onCambio }) {
+  const [acc, setAcc] = useState("");
+  const e = ESTADO[oc.estado] || ESTADO.BORRADOR;
+
+  const accion = async (path, label) => {
+    setAcc(label);
+    try { await pedir(`/api/ordenes-compra/${oc.id}/${path}`, { method: "POST", body: {} }); await onCambio(); }
+    catch (err) { alert(err.message); } finally { setAcc(""); }
+  };
+
+  const verPdf = () => {
+    const filas = (oc.items || []).map((i) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${i.codigo || ""}</td><td style="padding:6px 8px;border-bottom:1px solid #eee">${i.nombre || ""}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">${Number(i.cantidad)} ${i.unidad || ""}</td></tr>`).join("");
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${oc.numero}</title></head>
+      <body style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:720px;margin:24px auto;padding:0 16px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:12px">
+          <div><div style="font-size:20px;font-weight:800">${oc.empresa_nombre}</div><div style="font-size:12px;color:#555">CUIT ${oc.empresa_cuit || ""}</div></div>
+          <div style="text-align:right"><div style="font-size:12px;color:#555">ORDEN DE COMPRA</div><div style="font-size:18px;font-weight:800;font-family:monospace">${oc.numero}</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px">
+          <div><b>Proveedor</b><br>${oc.proveedor_nombre || ""}<br>${oc.proveedor_contacto || ""}</div>
+          <div style="text-align:right"><b>Entrega preferente</b><br>${oc.fecha_preferente ? new Date(oc.fecha_preferente + "T00:00:00").toLocaleDateString("es-AR") : "A convenir"}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:13px">
+          <thead><tr style="background:#f3f3f3"><th style="padding:6px 8px;text-align:left">Código</th><th style="padding:6px 8px;text-align:left">Descripción</th><th style="padding:6px 8px;text-align:right">Cantidad</th></tr></thead>
+          <tbody>${filas}</tbody>
+        </table>
+        ${oc.observaciones ? `<p style="margin-top:14px;font-size:12px;color:#555"><b>Observaciones:</b> ${oc.observaciones}</p>` : ""}
+        <p style="margin-top:28px;font-size:11px;color:#999">Documento generado desde el sistema de gestión · ${oc.numero}</p>
+        <script>window.onload=function(){window.print();}</script>
+      </body></html>`);
+    w.document.close();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[2000] bg-black/70 flex justify-end" onClick={onCerrar}>
+      <div onClick={(ev) => ev.stopPropagation()} className="bg-[#141414] border-l border-zinc-800 w-full max-w-lg h-full overflow-y-auto">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 sticky top-0 bg-[#141414] z-10">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-mono font-bold text-white">{oc.numero}</span>
+            <Pill cls={EMPRESA_CLS[oc.empresa] || "border-zinc-700 text-zinc-300"}>{oc.empresa_nombre}</Pill>
+            <Pill cls={e.cls}>{e.txt}</Pill>
+          </div>
+          <button onClick={onCerrar} className="p-1.5 rounded-md text-zinc-400 hover:bg-zinc-800"><X size={18} /></button>
+        </div>
+
+        <div className="p-5 space-y-5">
+          {/* Proveedor */}
+          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+            <p className="text-sm font-bold text-white">{oc.proveedor_nombre}</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-zinc-500">
+              {oc.proveedor_telefono ? <span className="inline-flex items-center gap-1"><Phone size={12} /> {oc.proveedor_telefono}</span> : <span className="text-amber-400">Sin WhatsApp cargado</span>}
+              {oc.proveedor_contacto ? <span className="inline-flex items-center gap-1"><User size={12} /> {oc.proveedor_contacto}</span> : null}
+              {oc.fecha_preferente ? <span className="inline-flex items-center gap-1"><Calendar size={12} /> Entrega {fechaCorta(oc.fecha_preferente)}</span> : null}
+            </div>
+            <p className="text-[11px] text-zinc-600 mt-1">CUIT emisor: {oc.empresa_cuit}</p>
+          </div>
+
+          {/* Ítems */}
+          <div>
+            <div className="flex items-center justify-between mb-2"><span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Materias primas</span><span className="text-[11px] text-zinc-600">precio de referencia interno</span></div>
+            <div className="rounded-xl border border-white/[0.07] overflow-hidden">
+              {(oc.items || []).map((i, idx) => (
+                <div key={i.id} className={`flex items-center gap-3 px-3 py-2.5 ${idx ? "border-t border-white/[0.06]" : ""}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-white truncate"><span className="text-[#FF5A00] font-mono text-xs mr-1.5">{i.codigo}</span>{i.nombre}</p>
+                  </div>
+                  <span className="text-xs text-zinc-400 tabular-nums shrink-0">{Number(i.cantidad)} {i.unidad || "u"}</span>
+                  <span className="text-xs text-zinc-300 tabular-nums w-24 text-right shrink-0">{i.subtotal != null ? money(i.subtotal) : "—"}</span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between px-3 py-2.5 border-t border-white/[0.1] bg-white/[0.02]">
+                <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Total referencia</span>
+                <span className="text-sm font-bold text-white tabular-nums">{money(oc.total_referencia)}</span>
+              </div>
+            </div>
+          </div>
+
+          {oc.observaciones && <div><span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Observaciones</span><p className="text-sm text-zinc-300 mt-1 whitespace-pre-wrap">{oc.observaciones}</p></div>}
+
+          {(oc.precio_acordado != null || oc.disponibilidad_acordada) && (
+            <div className="rounded-xl border border-sky-800/40 bg-sky-950/20 p-4">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-sky-300 mb-1.5">Acordado con el proveedor</p>
+              {oc.precio_acordado != null && <p className="text-sm text-white">Precio: <b>{money(oc.precio_acordado)}</b></p>}
+              {oc.disponibilidad_acordada && <p className="text-sm text-white">Disponibilidad: <b>{oc.disponibilidad_acordada}</b></p>}
+            </div>
+          )}
+        </div>
+
+        {/* Acciones */}
+        <div className="px-5 py-4 border-t border-zinc-800 sticky bottom-0 bg-[#141414] space-y-2">
+          <div className="flex gap-2">
+            <button onClick={verPdf} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-100 text-sm font-bold"><FileText size={16} /> Ver PDF</button>
+            {oc.estado === "BORRADOR" && (
+              <button onClick={() => accion("aldana", "aldana")} disabled={!!acc} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#FF5A00] hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
+                {acc === "aldana" ? <Loader2 size={16} className="animate-spin" /> : <MessageCircle size={16} />} Aldana entra en acción
+              </button>
+            )}
+            {oc.estado === "ACORDADO" && (
+              <button onClick={() => accion("aprobar", "aprobar")} disabled={!!acc} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold disabled:opacity-50">
+                {acc === "aprobar" ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Dar visto bueno
+              </button>
+            )}
+          </div>
+          {oc.estado === "NEGOCIANDO" && <p className="text-[12px] text-amber-400/90 text-center">Aldana está gestionando precio y disponibilidad con el proveedor.</p>}
+          {!["CANCELADA", "ENVIADA"].includes(oc.estado) && (
+            <button onClick={() => { if (confirm("¿Anular esta orden de compra?")) accion("anular", "anular"); }} disabled={!!acc} className="w-full text-center text-[12px] text-zinc-500 hover:text-red-400 py-1">Anular OC</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
