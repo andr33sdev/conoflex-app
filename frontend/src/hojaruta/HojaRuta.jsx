@@ -386,8 +386,10 @@ function Calendario({ mes, despachos, diaSel, onDia, onMes }) {
 
 // Alta de una parada de proveedor o destino escrito a mano (solo admin, sin corte de horario).
 function FormularioParada({ onCerrar, onGuardado }) {
-  const [f, setF] = useState({ cliente: "", direccion: "", observaciones: "", prioridad: 3, fecha_despacho: fechaMinimaDespacho() });
+  const [f, setF] = useState({ cliente: "", direccion: "", observaciones: "", prioridad: 3, fecha_despacho: fechaMinimaDespacho(), contacto_nombre: "", contacto_telefono: "" });
   const [proveedores, setProveedores] = useState([]);
+  const [provSel, setProvSel] = useState(null); // proveedor elegido de la lista (con sus direcciones)
+  const [dirSel, setDirSel] = useState(null);    // id de la dirección pre-cargada elegida
   const [ubicada, setUbicada] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -395,11 +397,24 @@ function FormularioParada({ onCerrar, onGuardado }) {
 
   useEffect(() => { pedir("/api/proveedores").then((p) => setProveedores(Array.isArray(p) ? p : [])).catch(() => {}); }, []);
 
-  // Al escribir/elegir el nombre: si coincide con un proveedor de la lista, autocompleta su dirección.
+  // Elegir una de las direcciones pre-cargadas del proveedor: completa dirección y contacto.
+  const elegirDireccion = (d, nombre) => {
+    setDirSel(d.id);
+    setUbicada(false);
+    setF((x) => ({ ...x, cliente: nombre ?? x.cliente, direccion: d.direccion || "", contacto_nombre: d.contacto_nombre || "", contacto_telefono: d.contacto_telefono || "" }));
+  };
+
+  // Al escribir/elegir el nombre: si coincide con un proveedor, muestra sus direcciones pre-cargadas.
   const escribirNombre = (v) => {
     const prov = proveedores.find((p) => p.nombre === v);
-    if (prov) { setF((x) => ({ ...x, cliente: v, direccion: prov.direccion || x.direccion })); setUbicada(false); }
-    else set("cliente", v);
+    if (prov) {
+      setProvSel(prov);
+      const dirs = prov.direcciones || [];
+      if (dirs.length) elegirDireccion(dirs.find((d) => d.principal) || dirs[0], v);
+      else { setDirSel(null); setUbicada(false); setF((x) => ({ ...x, cliente: v, direccion: prov.direccion || x.direccion })); }
+    } else {
+      setProvSel(null); setDirSel(null); set("cliente", v);
+    }
   };
 
   const guardar = async (e) => {
@@ -422,6 +437,25 @@ function FormularioParada({ onCerrar, onGuardado }) {
             <datalist id="lista-proveedores">{proveedores.map((p) => <option key={p.id} value={p.nombre} />)}</datalist>
             <p className="text-[11px] text-zinc-500 mt-1">De la lista de proveedores, o un nombre a mano.</p>
           </div>
+          {provSel && (provSel.direcciones?.length > 0) && (
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Dirección de entrega{provSel.direcciones.length > 1 ? " — elegí una" : ""}</label>
+              <div className="mt-1 flex flex-col gap-1.5">
+                {provSel.direcciones.map((d) => (
+                  <button type="button" key={d.id} onClick={() => elegirDireccion(d)}
+                    className={`text-left rounded-lg border px-3 py-2 transition-colors ${dirSel === d.id ? "border-orange-500 bg-orange-500/10" : "border-zinc-700 bg-zinc-800/40 hover:bg-zinc-800"}`}>
+                    <span className="flex items-center gap-2">
+                      <span className={`w-3.5 h-3.5 rounded-full border shrink-0 ${dirSel === d.id ? "border-orange-500 bg-orange-500" : "border-zinc-500"}`} />
+                      <span className="text-sm text-white font-semibold">{d.etiqueta || "Dirección"}{d.principal ? " · principal" : ""}</span>
+                    </span>
+                    <span className="block text-xs text-zinc-400 mt-0.5 pl-[22px]">{d.direccion}</span>
+                    {(d.contacto_nombre || d.contacto_telefono) && <span className="block text-[11px] text-zinc-500 pl-[22px]">{[d.contacto_nombre, d.contacto_telefono].filter(Boolean).join(" · ")}</span>}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-zinc-500 mt-1">Opciones pre-cargadas del proveedor. Podés editar la dirección abajo si hace falta.</p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Día</label>
@@ -434,7 +468,7 @@ function FormularioParada({ onCerrar, onGuardado }) {
           </div>
           <div>
             <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Dirección</label>
-            <div className="mt-1"><BuscadorDireccion valor={f.direccion} onCambiar={(v) => { set("direccion", v); setUbicada(false); }} onElegir={(t) => { set("direccion", t); setUbicada(true); }} ubicada={ubicada} /></div>
+            <div className="mt-1"><BuscadorDireccion valor={f.direccion} onCambiar={(v) => { set("direccion", v); setUbicada(false); setDirSel(null); }} onElegir={(t) => { set("direccion", t); setUbicada(true); setDirSel(null); }} ubicada={ubicada} /></div>
           </div>
           <div>
             <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Observaciones</label>

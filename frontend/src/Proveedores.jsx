@@ -20,11 +20,134 @@ import {
   User,
   Filter,
   ChevronDown,
+  Trash2,
+  Check,
+  Star,
+  Loader2,
 } from "lucide-react";
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
 const getApiUrl = (path) =>
   `${API_BASE_URL}${path.startsWith("/") ? path : "/" + path}`;
+
+// Gestión de las direcciones de entrega de un proveedor (varias, para elegir en la hoja de ruta).
+function GestionDirecciones({ proveedorId }) {
+  const [dirs, setDirs] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [editId, setEditId] = useState(null); // id en edición, "nuevo", o null
+  const [form, setForm] = useState({ etiqueta: "", direccion: "", contacto_nombre: "", contacto_telefono: "", principal: false });
+  const [guardando, setGuardando] = useState(false);
+  const [confirmarBorrar, setConfirmarBorrar] = useState(null);
+
+  const cargar = async () => {
+    setCargando(true);
+    try {
+      const r = await fetch(getApiUrl(`/api/proveedores/${proveedorId}/direcciones`));
+      setDirs(r.ok ? await r.json() : []);
+    } catch { setDirs([]); } finally { setCargando(false); }
+  };
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+  useEffect(() => { cargar(); }, [proveedorId]);
+
+  const abrirNuevo = () => { setForm({ etiqueta: "", direccion: "", contacto_nombre: "", contacto_telefono: "", principal: dirs.length === 0 }); setEditId("nuevo"); };
+  const abrirEditar = (d) => { setForm({ etiqueta: d.etiqueta || "", direccion: d.direccion || "", contacto_nombre: d.contacto_nombre || "", contacto_telefono: d.contacto_telefono || "", principal: !!d.principal }); setEditId(d.id); };
+
+  const guardar = async () => {
+    if (!form.direccion.trim()) return;
+    setGuardando(true);
+    try {
+      const url = editId === "nuevo" ? getApiUrl(`/api/proveedores/${proveedorId}/direcciones`) : getApiUrl(`/api/proveedores/direcciones/${editId}`);
+      const r = await fetch(url, { method: editId === "nuevo" ? "POST" : "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      if (r.ok) { setEditId(null); await cargar(); }
+    } finally { setGuardando(false); }
+  };
+  const borrar = async (id) => {
+    const r = await fetch(getApiUrl(`/api/proveedores/direcciones/${id}`), { method: "DELETE" });
+    if (r.ok) { setConfirmarBorrar(null); await cargar(); }
+  };
+
+  const inp = "w-full bg-[#050505] border border-zinc-800 px-2.5 py-2 text-xs text-white placeholder-zinc-600 focus:border-[#FF5A00] outline-none";
+
+  return (
+    <div className="bg-black border border-zinc-800 p-4 space-y-3">
+      <div className="flex justify-between items-center font-bold uppercase tracking-widest text-[10px]">
+        <span className="text-zinc-500 flex items-center gap-1.5"><MapPin size={14} className="text-[#FF5A00]" /> DIRECCIONES DE ENTREGA</span>
+        <span className="text-white">{dirs.length}</span>
+      </div>
+
+      {cargando ? (
+        <div className="py-4 text-center text-[#FF5A00]"><RefreshCw className="animate-spin mx-auto" size={18} /></div>
+      ) : (
+        <div className="space-y-1.5">
+          {dirs.length === 0 && editId !== "nuevo" && (
+            <p className="text-[10px] text-zinc-600 italic">Todavía no hay direcciones cargadas. Agregá una o más para elegir al armar la hoja de ruta.</p>
+          )}
+          {dirs.map((d) => (
+            <div key={d.id} className="p-2.5 bg-[#050505] border border-zinc-800/80">
+              {editId === d.id ? (
+                <FormDir form={form} setForm={setForm} inp={inp} onCancelar={() => setEditId(null)} onGuardar={guardar} guardando={guardando} />
+              ) : (
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-white font-bold flex items-center gap-1.5">
+                      {d.etiqueta || "Dirección"}
+                      {!!d.principal && <span className="inline-flex items-center gap-0.5 text-[9px] text-[#FFD700]"><Star size={10} fill="currentColor" /> PRINCIPAL</span>}
+                    </p>
+                    <p className="text-[11px] text-zinc-400 mt-0.5 truncate">{d.direccion}</p>
+                    {(d.contacto_nombre || d.contacto_telefono) && <p className="text-[10px] text-zinc-600">{[d.contacto_nombre, d.contacto_telefono].filter(Boolean).join(" · ")}</p>}
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button onClick={() => abrirEditar(d)} className="p-1.5 text-zinc-400 hover:text-white hover:bg-zinc-800" title="Editar"><Edit2 size={13} /></button>
+                    {confirmarBorrar === d.id ? (
+                      <button onClick={() => borrar(d.id)} className="px-2 py-1 text-[10px] font-bold text-white bg-red-600 hover:bg-red-500">Confirmar</button>
+                    ) : (
+                      <button onClick={() => setConfirmarBorrar(d.id)} className="p-1.5 text-zinc-400 hover:text-red-400 hover:bg-zinc-800" title="Eliminar"><Trash2 size={13} /></button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+
+          {editId === "nuevo" ? (
+            <div className="p-2.5 bg-[#050505] border border-[#FF5A00]/40">
+              <FormDir form={form} setForm={setForm} inp={inp} onCancelar={() => setEditId(null)} onGuardar={guardar} guardando={guardando} />
+            </div>
+          ) : (
+            <button onClick={abrirNuevo} className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold text-[#FF5A00] border border-dashed border-zinc-700 hover:border-[#FF5A00] hover:bg-[#FF5A00]/5 transition-colors">
+              <Plus size={14} /> Agregar dirección
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Formulario chico para alta/edición de una dirección.
+function FormDir({ form, setForm, inp, onCancelar, onGuardar, guardando }) {
+  const set = (k, v) => setForm((x) => ({ ...x, [k]: v }));
+  return (
+    <div className="space-y-2">
+      <input className={inp} placeholder="Etiqueta (ej. Planta Córdoba, Depósito Pilar)" value={form.etiqueta} onChange={(e) => set("etiqueta", e.target.value)} />
+      <input className={inp} placeholder="Dirección *" value={form.direccion} onChange={(e) => set("direccion", e.target.value)} />
+      <div className="grid grid-cols-2 gap-2">
+        <input className={inp} placeholder="Contacto" value={form.contacto_nombre} onChange={(e) => set("contacto_nombre", e.target.value)} />
+        <input className={inp} placeholder="Teléfono" value={form.contacto_telefono} onChange={(e) => set("contacto_telefono", e.target.value)} />
+      </div>
+      <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer select-none">
+        <input type="checkbox" checked={form.principal} onChange={(e) => set("principal", e.target.checked)} className="accent-[#FF5A00]" />
+        Marcar como principal (la que viene elegida por defecto)
+      </label>
+      <div className="flex items-center justify-end gap-2 pt-1">
+        <button onClick={onCancelar} className="px-3 py-1.5 text-[11px] text-zinc-400 hover:bg-zinc-800">Cancelar</button>
+        <button onClick={onGuardar} disabled={guardando || !form.direccion.trim()} className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white bg-[#FF5A00] hover:bg-orange-500 disabled:opacity-50">
+          {guardando ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Guardar
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function Proveedores() {
   const [proveedores, setProveedores] = useState([]);
@@ -707,6 +830,9 @@ export default function Proveedores() {
                 </strong>
               </div>
             </div>
+
+            {/* DIRECCIONES DE ENTREGA (varias, para elegir en la hoja de ruta) */}
+            <GestionDirecciones proveedorId={detailProveedor.id} />
 
             {/* INSUMOS PROVEÍDOS */}
             <div className="bg-black border border-zinc-800 p-4 space-y-3">
