@@ -524,6 +524,8 @@ async function graph(ruta, { method = "GET", body, form } = {}) {
 }
 
 const enviarTexto = (to, texto) => graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "text", text: { body: texto, preview_url: false } } });
+// Reacciona a un mensaje (una "manito" u otro emoji), para cuando no hace falta responder con texto.
+const enviarReaccion = (to, messageId, emoji = "👍") => graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "reaction", reaction: { message_id: messageId, emoji } } });
 const enviarImagen = (to, link, caption) => graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "image", image: { link, caption } } });
 
 async function enviarDocumento(to, { nombre, datos }) {
@@ -934,7 +936,7 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
 
   // Aldana también gestiona órdenes de compra con proveedores: le damos la misma infraestructura
   // de envío y de conversación (sin afectar en nada el flujo de clientes).
-  aldanaOC.configurar({ db, enviarTexto, enviarDocumento, enviarPlantilla: enviarPlantillaDocumento, guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO });
+  aldanaOC.configurar({ db, enviarTexto, enviarReaccion, enviarDocumento, enviarPlantilla: enviarPlantillaDocumento, guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO });
 
   return { recibir, pensar, enviarPersona, botGlobal, responder, contexto, guardarMensaje, asegurarConversacion, derivar, fotosDir };
 }
