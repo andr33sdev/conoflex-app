@@ -104,7 +104,7 @@ function fechaYMD(v) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function registrarRutasOrdenesCompra(app, db, requirePermiso) {
+function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
   const PERM = requirePermiso("ordenes-compra");
   const quien = (req) => req.user?.nombre || req.user?.email || null;
 
@@ -299,6 +299,30 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
       console.error("OC editar", e);
       res.status(500).json({ error: "No se pudo editar la orden de compra." });
     } finally { if (conn) conn.release(); }
+  });
+
+  // [Solo ADMIN · herramienta de prueba] Reinicia la gestión: borra la conversación de WhatsApp
+  // con el proveedor y deja la OC en borrador, para volver a probar el circuito desde cero.
+  app.post("/api/ordenes-compra/:id/reiniciar-chat", requireAdmin, async (req, res) => {
+    try {
+      const [[o]] = await db.query("SELECT id, proveedor_telefono FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
+      let borrados = 0;
+      const tel = String(o.proveedor_telefono || "").replace(/\D/g, "").slice(-10);
+      if (tel.length >= 8) {
+        const like = `%${tel}`;
+        try { await db.query("DELETE f FROM wa_fotos_referencia f JOIN wa_mensajes m ON f.mensaje_id = m.id JOIN wa_conversaciones c ON m.conversacion_id = c.id WHERE c.telefono LIKE ?", [like]); } catch { /* tabla opcional */ }
+        try { await db.query("DELETE e FROM wa_eventos e JOIN wa_conversaciones c ON e.conversacion_id = c.id WHERE c.telefono LIKE ?", [like]); } catch { /* */ }
+        try { await db.query("DELETE m FROM wa_mensajes m JOIN wa_conversaciones c ON m.conversacion_id = c.id WHERE c.telefono LIKE ?", [like]); } catch { /* */ }
+        const [r] = await db.query("DELETE FROM wa_conversaciones WHERE telefono LIKE ?", [like]);
+        borrados = r.affectedRows || 0;
+      }
+      await db.query(
+        "UPDATE ordenes_compra SET estado = 'BORRADOR', aldana_en = NULL, precio_acordado = NULL, disponibilidad_acordada = NULL, precio_variacion = NULL, aldana_resumen = NULL, factura_pedida_en = NULL, aprobada_por = NULL, aprobada_en = NULL WHERE id = ?",
+        [o.id],
+      );
+      res.json({ ok: true, conversaciones_borradas: borrados });
+    } catch (e) { console.error("OC reiniciar-chat", e); res.status(500).json({ error: "No se pudo reiniciar." }); }
   });
 
   // Anular una OC

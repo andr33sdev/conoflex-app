@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   ShoppingBag, Search, Plus, X, Loader2, Trash2, FileText, Building2,
-  Calendar, MessageCircle, Check, Phone, User, ChevronRight, PackageSearch,
+  Calendar, MessageCircle, Check, Phone, User, ChevronRight, PackageSearch, RotateCcw,
 } from "lucide-react";
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
@@ -67,7 +67,7 @@ function Autocompletar({ valor, onTexto, onElegir, sugerencias, placeholder, ren
   );
 }
 
-export default function OrdenesCompra() {
+export default function OrdenesCompra({ esAdmin }) {
   const [desde, setDesde] = useState(() => new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10));
   const [hasta, setHasta] = useState(() => new Date().toISOString().slice(0, 10));
   const [fProv, setFProv] = useState("");
@@ -176,7 +176,7 @@ export default function OrdenesCompra() {
       )}
 
       {nueva && <NuevaOC proveedores={proveedores} onCerrar={() => setNueva(false)} onCreada={async () => { setNueva(false); await refrescar(); }} />}
-      {detalle && <DetalleOC oc={detalle} onCerrar={() => setDetalle(null)} onCambio={async () => { await abrir(detalle.id); await refrescar(); }} />}
+      {detalle && <DetalleOC oc={detalle} esAdmin={esAdmin} onCerrar={() => setDetalle(null)} onCambio={async () => { await abrir(detalle.id); await refrescar(); }} />}
     </div>
   );
 }
@@ -319,10 +319,17 @@ const PRESETS_ALDANA = [
   { chip: "No nos alcanza", txt: "Decile cordialmente que esa disponibilidad no nos alcanza para la fecha que necesitamos." },
 ];
 
-function DetalleOC({ oc, onCerrar, onCambio }) {
+function DetalleOC({ oc, esAdmin, onCerrar, onCambio }) {
   const [acc, setAcc] = useState("");
   const [instr, setInstr] = useState("");
   const [instrMsg, setInstrMsg] = useState("");
+
+  const reiniciar = async () => {
+    if (!confirm("Reiniciar para probar de nuevo: borra la conversación de WhatsApp con el proveedor y deja la OC en borrador. ¿Seguís?")) return;
+    setAcc("reiniciar");
+    try { await pedir(`/api/ordenes-compra/${oc.id}/reiniciar-chat`, { method: "POST", body: {} }); await onCambio(); }
+    catch (e2) { alert(e2.message); } finally { setAcc(""); }
+  };
   const e = ESTADO[oc.estado] || ESTADO.BORRADOR;
   const enGestion = oc.estado === "NEGOCIANDO" || oc.estado === "ACORDADO";
 
@@ -459,6 +466,11 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
           {oc.estado === "NEGOCIANDO" && <p className="text-[12px] text-amber-400/90 text-center">Aldana está gestionando precio y disponibilidad con el proveedor.</p>}
           {!["CANCELADA", "ENVIADA"].includes(oc.estado) && (
             <button onClick={() => { if (confirm("¿Anular esta orden de compra?")) accion("anular", "anular"); }} disabled={!!acc} className="w-full text-center text-[12px] text-zinc-500 hover:text-red-400 py-1">Anular OC</button>
+          )}
+          {esAdmin && (
+            <button onClick={reiniciar} disabled={!!acc} className="w-full inline-flex items-center justify-center gap-1.5 text-center text-[11px] text-zinc-600 hover:text-amber-300 py-1 border-t border-white/[0.05] mt-1 pt-2">
+              {acc === "reiniciar" ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />} Reiniciar conversación (prueba)
+            </button>
           )}
         </div>
       </div>
