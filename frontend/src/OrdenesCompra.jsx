@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import {
   ShoppingBag, Search, Plus, X, Loader2, Trash2, FileText, Building2,
   Calendar, MessageCircle, Check, Phone, User, ChevronRight, PackageSearch, RotateCcw,
+  Pencil, Receipt, MessagesSquare,
 } from "lucide-react";
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
@@ -33,6 +34,7 @@ const ESTADO = {
   APROBADA: { txt: "Aprobada", cls: "bg-emerald-950/60 text-emerald-300 border-emerald-800/60" },
   FACTURA: { txt: "Pidiendo factura", cls: "bg-violet-950/60 text-violet-300 border-violet-800/60" },
   ENVIADA: { txt: "OC enviada", cls: "bg-teal-950/60 text-teal-300 border-teal-800/60" },
+  COMPLETA: { txt: "Completa · factura recibida", cls: "bg-emerald-900/50 text-emerald-200 border-emerald-700/60" },
   CANCELADA: { txt: "Anulada", cls: "bg-zinc-900 text-zinc-500 border-zinc-800 line-through" },
 };
 const EMPRESA_CLS = {
@@ -77,6 +79,7 @@ export default function OrdenesCompra({ esAdmin }) {
   const [buscando, setBuscando] = useState(false);
   const [detalle, setDetalle] = useState(null); // OC abierta
   const [nueva, setNueva] = useState(false);
+  const [editando, setEditando] = useState(null); // OC en edición
 
   useEffect(() => { pedir("/api/proveedores").then((p) => setProveedores(Array.isArray(p) ? p : [])).catch(() => {}); }, []);
 
@@ -175,21 +178,22 @@ export default function OrdenesCompra({ esAdmin }) {
         </div>
       )}
 
-      {nueva && <NuevaOC proveedores={proveedores} onCerrar={() => setNueva(false)} onCreada={async () => { setNueva(false); await refrescar(); }} />}
-      {detalle && <DetalleOC oc={detalle} esAdmin={esAdmin} onCerrar={() => setDetalle(null)} onCambio={async () => { await abrir(detalle.id); await refrescar(); }} />}
+      {(nueva || editando) && <NuevaOC proveedores={proveedores} ocEditar={editando} onCerrar={() => { setNueva(false); setEditando(null); }} onCreada={async () => { setNueva(false); setEditando(null); await refrescar(); }} />}
+      {detalle && <DetalleOC oc={detalle} esAdmin={esAdmin} onEditar={() => { setEditando(detalle); setDetalle(null); }} onCerrar={() => setDetalle(null)} onCambio={async () => { await abrir(detalle.id); await refrescar(); }} />}
     </div>
   );
 }
 
 // ---------------- Nueva OC ----------------
-function NuevaOC({ proveedores, onCerrar, onCreada }) {
-  const [empresa, setEmpresa] = useState("");
+function NuevaOC({ proveedores, ocEditar, onCerrar, onCreada }) {
+  const editando = !!ocEditar;
+  const [empresa, setEmpresa] = useState(ocEditar?.empresa || "");
   const [empresas, setEmpresas] = useState([]);
-  const [prov, setProv] = useState(null);
+  const [prov, setProv] = useState(ocEditar ? { id: ocEditar.proveedor_id, nombre: ocEditar.proveedor_nombre, telefono: ocEditar.proveedor_telefono, contacto: ocEditar.proveedor_contacto } : null);
   const [provTxt, setProvTxt] = useState("");
-  const [fecha, setFecha] = useState("");
-  const [obs, setObs] = useState("");
-  const [items, setItems] = useState([]); // {materia_prima_id, codigo, nombre, unidad, cantidad}
+  const [fecha, setFecha] = useState(ocEditar?.fecha_preferente || "");
+  const [obs, setObs] = useState(ocEditar?.observaciones || "");
+  const [items, setItems] = useState(ocEditar?.items ? ocEditar.items.map((i) => ({ materia_prima_id: i.materia_prima_id, codigo: i.codigo, nombre: i.nombre, unidad: i.unidad, cantidad: i.cantidad })) : []); // {materia_prima_id, codigo, nombre, unidad, cantidad}
   const [mps, setMps] = useState([]);
   const [mpTxt, setMpTxt] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -219,12 +223,14 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
 
   const crear = async () => {
     setError("");
-    if (!empresa) return setError("Elegí desde qué empresa se emite.");
-    if (!prov) return setError("Elegí un proveedor.");
+    if (!editando && !empresa) return setError("Elegí desde qué empresa se emite.");
+    if (!editando && !prov) return setError("Elegí un proveedor.");
     if (!items.length) return setError("Agregá al menos una materia prima.");
     setGuardando(true);
     try {
-      await pedir("/api/ordenes-compra", { method: "POST", body: { empresa, proveedor_id: prov.id, fecha_preferente: fecha || null, observaciones: obs, items: items.map((i) => ({ materia_prima_id: i.materia_prima_id, cantidad: Number(i.cantidad) || 0 })) } });
+      const cuerpo = { fecha_preferente: fecha || null, observaciones: obs, items: items.map((i) => ({ materia_prima_id: i.materia_prima_id, cantidad: Number(i.cantidad) || 0 })) };
+      if (editando) await pedir(`/api/ordenes-compra/${ocEditar.id}`, { method: "PUT", body: cuerpo });
+      else await pedir("/api/ordenes-compra", { method: "POST", body: { empresa, proveedor_id: prov.id, ...cuerpo } });
       onCreada();
     } catch (e) { setError(e.message); } finally { setGuardando(false); }
   };
@@ -233,21 +239,29 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
     <div className="fixed inset-0 z-[2000] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onCerrar}>
       <div onClick={(e) => e.stopPropagation()} className="bg-[#141414] border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 sticky top-0 bg-[#141414] z-10">
-          <h3 className="text-white font-bold text-lg">Nueva orden de compra</h3>
+          <h3 className="text-white font-bold text-lg">{editando ? `Editar ${ocEditar.numero}` : "Nueva orden de compra"}</h3>
           <button onClick={onCerrar} className="p-1.5 rounded-md text-zinc-400 hover:bg-zinc-800"><X size={18} /></button>
         </div>
         <div className="p-5 space-y-5">
           {/* Empresa emisora */}
           <div>
             <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Se emite desde</label>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
-              {empresas.map((e) => (
-                <button key={e.id} onClick={() => setEmpresa(e.id)} className={`rounded-xl border px-4 py-3 text-left transition-colors ${empresa === e.id ? "border-[#FF5A00] bg-[#FF5A00]/10" : "border-zinc-700 bg-[#0d0d0d] hover:bg-zinc-900"}`}>
-                  <span className="flex items-center gap-2 text-sm font-bold text-white"><Building2 size={15} className="text-zinc-400" /> {e.nombre}</span>
-                  <span className="block text-[11px] text-zinc-500 mt-0.5">CUIT {e.cuit}</span>
-                </button>
-              ))}
-            </div>
+            {editando ? (
+              <div className="mt-1.5 rounded-xl border border-zinc-700 bg-[#0d0d0d] px-4 py-3 flex items-center gap-2">
+                <Building2 size={15} className="text-zinc-400" />
+                <span className="text-sm font-bold text-white">{ocEditar.empresa_nombre}</span>
+                <span className="text-[11px] text-zinc-500">CUIT {ocEditar.empresa_cuit}</span>
+              </div>
+            ) : (
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {empresas.map((e) => (
+                  <button key={e.id} onClick={() => setEmpresa(e.id)} className={`rounded-xl border px-4 py-3 text-left transition-colors ${empresa === e.id ? "border-[#FF5A00] bg-[#FF5A00]/10" : "border-zinc-700 bg-[#0d0d0d] hover:bg-zinc-900"}`}>
+                    <span className="flex items-center gap-2 text-sm font-bold text-white"><Building2 size={15} className="text-zinc-400" /> {e.nombre}</span>
+                    <span className="block text-[11px] text-zinc-500 mt-0.5">CUIT {e.cuit}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Proveedor */}
@@ -260,7 +274,7 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
                     <p className="text-sm font-bold text-white truncate">{prov.nombre}</p>
                     <p className="text-[11px] text-zinc-500 flex items-center gap-2">{prov.telefono ? <span className="inline-flex items-center gap-1"><Phone size={11} /> {prov.telefono}</span> : <span className="text-amber-400">Sin WhatsApp cargado</span>}{prov.contacto ? <span className="inline-flex items-center gap-1"><User size={11} /> {prov.contacto}</span> : null}</p>
                   </div>
-                  <button onClick={() => { setProv(null); setProvTxt(""); }} className="text-zinc-500 hover:text-white p-1"><X size={16} /></button>
+                  {!editando && <button onClick={() => { setProv(null); setProvTxt(""); }} className="text-zinc-500 hover:text-white p-1"><X size={16} /></button>}
                 </div>
               ) : (
                 <Autocompletar valor={provTxt} onTexto={setProvTxt} onElegir={(p) => { setProv(p); setProvTxt(p.nombre); }} sugerencias={provSug} placeholder="Buscá el proveedor…" render={(p) => <span className="block"><span className="text-sm text-white font-semibold">{p.nombre}</span>{p.telefono ? <span className="block text-[11px] text-zinc-500">{p.telefono}</span> : null}</span>} />
@@ -304,7 +318,7 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
         <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-zinc-800 sticky bottom-0 bg-[#141414]">
           <button onClick={onCerrar} className="px-4 py-2 rounded-lg text-sm text-zinc-300 hover:bg-zinc-800">Cancelar</button>
           <button onClick={crear} disabled={guardando} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF5A00] hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
-            {guardando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Crear OC
+            {guardando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {editando ? "Guardar cambios" : "Crear OC"}
           </button>
         </div>
       </div>
@@ -319,10 +333,58 @@ const PRESETS_ALDANA = [
   { chip: "No nos alcanza", txt: "Decile cordialmente que esa disponibilidad no nos alcanza para la fecha que necesitamos." },
 ];
 
-function DetalleOC({ oc, esAdmin, onCerrar, onCambio }) {
+function ConversacionOC({ ocId }) {
+  const [msgs, setMsgs] = useState(null);
+  const [abierto, setAbierto] = useState(false);
+  const toggle = async () => {
+    const n = !abierto; setAbierto(n);
+    if (n && msgs === null) {
+      try { const d = await pedir(`/api/ordenes-compra/${ocId}/conversacion`); setMsgs(d.mensajes || []); }
+      catch { setMsgs([]); }
+    }
+  };
+  return (
+    <div>
+      <button onClick={toggle} className="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-widest text-zinc-500 py-1">
+        <span className="flex items-center gap-1.5"><MessagesSquare size={13} /> Conversación con el proveedor</span>
+        <ChevronRight size={14} className={`transition-transform ${abierto ? "rotate-90" : ""}`} />
+      </button>
+      {abierto && (
+        <div className="mt-2 rounded-xl border border-white/[0.07] bg-black/30 p-3 max-h-80 overflow-y-auto space-y-1.5">
+          {msgs === null ? <p className="text-xs text-zinc-600 text-center py-4">Cargando…</p>
+            : msgs.length === 0 ? <p className="text-xs text-zinc-600 text-center py-4">Todavía no hay mensajes.</p>
+            : msgs.map((m, i) => {
+              const mio = m.direccion === "OUT";
+              return (
+                <div key={i} className={`flex ${mio ? "justify-end" : "justify-start"}`}>
+                  <div className={`max-w-[82%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${mio ? "bg-[#FF5A00]/15 text-orange-100 rounded-br-sm" : "bg-white/[0.06] text-zinc-200 rounded-bl-sm"}`}>
+                    {m.tipo !== "text" && !m.texto ? <span className="italic text-zinc-400">[{m.tipo}]</span> : m.texto}
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetalleOC({ oc, esAdmin, onCerrar, onCambio, onEditar }) {
   const [acc, setAcc] = useState("");
   const [instr, setInstr] = useState("");
   const [instrMsg, setInstrMsg] = useState("");
+  const editable = ["BORRADOR", "NEGOCIANDO", "ACORDADO"].includes(oc.estado);
+
+  const verFactura = async () => {
+    try {
+      const res = await fetch(url(`/api/ordenes-compra/${oc.id}/factura`));
+      if (!res.ok) throw new Error("No se pudo abrir la factura.");
+      const b = await res.blob();
+      const u = URL.createObjectURL(b);
+      window.open(u, "_blank");
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+    } catch (e2) { alert(e2.message); }
+  };
 
   const reiniciar = async () => {
     if (!confirm("Reiniciar para probar de nuevo: borra la conversación de WhatsApp con el proveedor y deja la OC en borrador. ¿Seguís?")) return;
@@ -429,6 +491,18 @@ function DetalleOC({ oc, esAdmin, onCerrar, onCambio }) {
               <p className="text-[11px] text-sky-300/70 mt-1.5">Dale el visto bueno para que Aldana envíe la OC y pida la factura.</p>
             </div>
           )}
+          {oc.factura && (
+            <div className="rounded-xl border border-emerald-800/40 bg-emerald-950/20 p-4 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-300 flex items-center gap-1.5"><Receipt size={13} /> Factura recibida</p>
+                {oc.factura_recibida_en && <p className="text-xs text-zinc-400 mt-1">{new Date(oc.factura_recibida_en).toLocaleString("es-AR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</p>}
+              </div>
+              <button onClick={verFactura} className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] text-white text-sm font-bold"><Receipt size={14} /> Ver factura</button>
+            </div>
+          )}
+
+          <ConversacionOC ocId={oc.id} />
+
           {enGestion && (
             <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
               <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Pedirle algo a Aldana</p>
@@ -463,6 +537,9 @@ function DetalleOC({ oc, esAdmin, onCerrar, onCambio }) {
               </button>
             )}
           </div>
+          {editable && (
+            <button onClick={onEditar} className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] text-zinc-200 text-sm font-semibold"><Pencil size={14} /> Editar OC</button>
+          )}
           {oc.estado === "NEGOCIANDO" && <p className="text-[12px] text-amber-400/90 text-center">Aldana está gestionando precio y disponibilidad con el proveedor.</p>}
           {!["CANCELADA", "ENVIADA"].includes(oc.estado) && (
             <button onClick={() => { if (confirm("¿Anular esta orden de compra?")) accion("anular", "anular"); }} disabled={!!acc} className="w-full text-center text-[12px] text-zinc-500 hover:text-red-400 py-1">Anular OC</button>
