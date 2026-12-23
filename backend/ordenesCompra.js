@@ -16,6 +16,8 @@
 // (En este primer entregable se manejan BORRADOR → NEGOCIANDO y la aprobación; la conversación
 //  real de Aldana con el proveedor se conecta en el paso siguiente.)
 
+const fs = require("fs");
+const path = require("path");
 const aldanaOC = require("./ordenesCompraAldana");
 
 const EMPRESAS = {
@@ -104,7 +106,7 @@ function fechaYMD(v) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function registrarRutasOrdenesCompra(app, db, requirePermiso) {
+function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
   const PERM = requirePermiso("ordenes-compra");
   const quien = (req) => req.user?.nombre || req.user?.email || null;
 
@@ -121,6 +123,7 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
     precio_variacion: r.precio_variacion || null,
     observaciones: r.observaciones,
     aldana_en: r.aldana_en, aprobada_por: r.aprobada_por, aprobada_en: r.aprobada_en,
+    factura: !!r.factura_archivo, factura_mime: r.factura_mime || null, factura_recibida_en: r.factura_recibida_en || null,
     creado_por: r.creado_por, creado_en: r.creado_en,
     items: items || undefined,
     cantidad_items: r.cantidad_items != null ? Number(r.cantidad_items) : undefined,
@@ -162,6 +165,35 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
       const [items] = await db.query("SELECT id, materia_prima_id, codigo, nombre, unidad, cantidad, precio_unitario, subtotal FROM orden_compra_items WHERE oc_id = ? ORDER BY id ASC", [o.id]);
       res.json(filaOC(o, items.map((i) => ({ ...i, cantidad: Number(i.cantidad), precio_unitario: i.precio_unitario != null ? Number(i.precio_unitario) : null, subtotal: i.subtotal != null ? Number(i.subtotal) : null }))));
     } catch (e) { console.error("OC detalle", e); res.status(500).json({ error: "No se pudo abrir la orden de compra." }); }
+  });
+
+  // Ver la factura recibida del proveedor
+  app.get("/api/ordenes-compra/:id/factura", PERM, async (req, res) => {
+    try {
+      const [[o]] = await db.query("SELECT factura_archivo, factura_mime FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o || !o.factura_archivo) return res.status(404).json({ error: "No hay factura cargada." });
+      const p = path.join(aldanaOC.FACTURAS_DIR, o.factura_archivo);
+      if (!fs.existsSync(p)) return res.status(404).json({ error: "No se encontró el archivo." });
+      res.setHeader("Content-Type", o.factura_mime || "application/octet-stream");
+      res.setHeader("Content-Disposition", `inline; filename="${o.factura_archivo}"`);
+      fs.createReadStream(p).pipe(res);
+    } catch (e) { console.error("OC factura", e); res.status(500).json({ error: "No se pudo abrir la factura." }); }
+  });
+
+  // Conversación de WhatsApp con el proveedor de esta OC (para seguirla desde acá)
+  app.get("/api/ordenes-compra/:id/conversacion", PERM, async (req, res) => {
+    try {
+      const [[o]] = await db.query("SELECT proveedor_telefono FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
+      const tel = String(o.proveedor_telefono || "").replace(/\D/g, "").slice(-10);
+      if (tel.length < 8) return res.json({ mensajes: [] });
+      const [rows] = await db.query(
+        `SELECT m.direccion, m.autor, m.tipo, m.texto, m.media_archivo, m.created_at
+           FROM wa_mensajes m JOIN wa_conversaciones c ON m.conversacion_id = c.id
+          WHERE c.telefono LIKE ? AND m.error IS NULL
+          ORDER BY m.id ASC LIMIT 200`, [`%${tel}`]);
+      res.json({ mensajes: rows });
+    } catch (e) { console.error("OC conversacion", e); res.status(500).json({ error: "No se pudo abrir la conversación." }); }
   });
 
   // Crear una OC desde cero: empresa + proveedor + materias primas con cantidades + fecha preferente.
@@ -267,7 +299,7 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
       await conn.beginTransaction();
       const [[o]] = await conn.query("SELECT * FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
       if (!o) { await conn.rollback(); return res.status(404).json({ error: "No existe esa orden de compra." }); }
-      if (o.estado !== "BORRADOR") { await conn.rollback(); return res.status(409).json({ error: "Solo se puede editar una OC en borrador." }); }
+      if (!["BORRADOR", "NEGOCIANDO", "ACORDADO"].includes(o.estado)) { await conn.rollback(); return res.status(409).json({ error: "Esta OC ya no se puede editar (ya fue enviada o anulada)." }); }
 
       const fechaPref = b.fecha_preferente !== undefined ? (b.fecha_preferente ? String(b.fecha_preferente).slice(0, 10) : null) : o.fecha_preferente;
       const obs = b.observaciones !== undefined ? (b.observaciones ? String(b.observaciones).slice(0, 2000) : null) : o.observaciones;
@@ -299,6 +331,30 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
       console.error("OC editar", e);
       res.status(500).json({ error: "No se pudo editar la orden de compra." });
     } finally { if (conn) conn.release(); }
+  });
+
+  // [Solo ADMIN · herramienta de prueba] Reinicia la gestión: borra la conversación de WhatsApp
+  // con el proveedor y deja la OC en borrador, para volver a probar el circuito desde cero.
+  app.post("/api/ordenes-compra/:id/reiniciar-chat", requireAdmin, async (req, res) => {
+    try {
+      const [[o]] = await db.query("SELECT id, proveedor_telefono FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
+      let borrados = 0;
+      const tel = String(o.proveedor_telefono || "").replace(/\D/g, "").slice(-10);
+      if (tel.length >= 8) {
+        const like = `%${tel}`;
+        try { await db.query("DELETE f FROM wa_fotos_referencia f JOIN wa_mensajes m ON f.mensaje_id = m.id JOIN wa_conversaciones c ON m.conversacion_id = c.id WHERE c.telefono LIKE ?", [like]); } catch { /* tabla opcional */ }
+        try { await db.query("DELETE e FROM wa_eventos e JOIN wa_conversaciones c ON e.conversacion_id = c.id WHERE c.telefono LIKE ?", [like]); } catch { /* */ }
+        try { await db.query("DELETE m FROM wa_mensajes m JOIN wa_conversaciones c ON m.conversacion_id = c.id WHERE c.telefono LIKE ?", [like]); } catch { /* */ }
+        const [r] = await db.query("DELETE FROM wa_conversaciones WHERE telefono LIKE ?", [like]);
+        borrados = r.affectedRows || 0;
+      }
+      await db.query(
+        "UPDATE ordenes_compra SET estado = 'BORRADOR', aldana_en = NULL, precio_acordado = NULL, disponibilidad_acordada = NULL, precio_variacion = NULL, aldana_resumen = NULL, factura_pedida_en = NULL, aprobada_por = NULL, aprobada_en = NULL WHERE id = ?",
+        [o.id],
+      );
+      res.json({ ok: true, conversaciones_borradas: borrados });
+    } catch (e) { console.error("OC reiniciar-chat", e); res.status(500).json({ error: "No se pudo reiniciar." }); }
   });
 
   // Anular una OC

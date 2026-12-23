@@ -13,7 +13,12 @@
 //  - Sin el visto bueno de Laura, Aldana NO avanza con ese proveedor.
 //  - Con el visto bueno, pide la factura y envía la OC.
 
+const fs = require("fs");
+const path = require("path");
 const { ordenCompraPdf } = require("./ordenCompraPdf");
+
+const FACTURAS_DIR = path.join(__dirname, "public/oc-facturas");
+try { fs.mkdirSync(FACTURAS_DIR, { recursive: true }); } catch { /* */ }
 
 let D = null; // deps inyectadas por whatsapp.js: { db, enviarTexto, enviarDocumento, enviarPlantilla, guardarMensaje, asegurarConversacion, crearNotificacion, modelo }
 function configurar(deps) { D = { ...D, ...deps }; }
@@ -27,6 +32,9 @@ async function asegurarOCAldana(db) {
     "ADD COLUMN aldana_resumen TEXT NULL",
     "ADD COLUMN precio_variacion VARCHAR(40) NULL",
     "ADD COLUMN factura_pedida_en DATETIME NULL",
+    "ADD COLUMN factura_archivo VARCHAR(255) NULL",
+    "ADD COLUMN factura_mime VARCHAR(100) NULL",
+    "ADD COLUMN factura_recibida_en DATETIME NULL",
   ]) {
     try { await db.query(`ALTER TABLE ordenes_compra ${col}`); } catch { /* ya existe */ }
   }
@@ -44,6 +52,40 @@ async function ocActivaDeTelefono(db, telefono) {
     ESTADOS_ACTIVOS,
   );
   return rows.find((o) => ult10(o.proveedor_telefono) === t) || null;
+}
+
+// ¿Este teléfono es un proveedor cuya OC está esperando la factura?
+async function ocEnFactura(db, telefono) {
+  const t = ult10(telefono);
+  if (t.length < 8) return null;
+  const [rows] = await db.query("SELECT * FROM ordenes_compra WHERE estado = 'FACTURA' AND proveedor_telefono IS NOT NULL ORDER BY factura_pedida_en DESC, id DESC");
+  return rows.find((o) => ult10(o.proveedor_telefono) === t) || null;
+}
+
+function extDeMime(m) {
+  if (/pdf/i.test(m)) return ".pdf";
+  if (/png/i.test(m)) return ".png";
+  if (/jpe?g/i.test(m)) return ".jpg";
+  if (/webp/i.test(m)) return ".webp";
+  return "";
+}
+
+// Llegó un documento/imagen y la OC estaba esperando la factura: la guardamos y avisamos.
+async function guardarFactura({ oc, conv, m }) {
+  if (!listo() || !D.descargarMedia) return false;
+  const { db } = D;
+  try {
+    const media = await D.descargarMedia(m.mediaId);
+    const nombre = `factura_${oc.numero}_${Date.now()}${extDeMime(media.mimeType)}`;
+    fs.writeFileSync(path.join(FACTURAS_DIR, nombre), Buffer.from(media.data, "base64"));
+    await db.query(
+      "UPDATE ordenes_compra SET factura_archivo = ?, factura_mime = ?, factura_recibida_en = NOW(), estado = 'COMPLETA' WHERE id = ?",
+      [nombre, media.mimeType, oc.id],
+    );
+    await enviar(conv, "¡Buenísimo, recibí la factura! Con eso queda todo listo de nuestro lado. Cualquier cosa, me escribís.");
+    await avisarCompras(db, oc, { tipo: "OC_FACTURA", titulo: `Factura recibida · ${oc.numero}`, texto: `${oc.proveedor_nombre} envió la factura de la OC ${oc.numero}. Quedó completa.` });
+    return true;
+  } catch (e) { console.error("[OC-Aldana] guardarFactura:", e.message); return false; }
 }
 
 async function itemsDe(db, ocId) {
@@ -313,4 +355,4 @@ async function rolesCompras(db) {
   } catch { return ["ADMIN"]; }
 }
 
-module.exports = { configurar, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura, instruir };
+module.exports = { configurar, asegurarOCAldana, ocActivaDeTelefono, ocEnFactura, guardarFactura, responderProveedor, iniciarGestion, pedirFactura, instruir, FACTURAS_DIR };

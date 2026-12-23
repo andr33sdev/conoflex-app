@@ -788,6 +788,14 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
     const id = await guardarMensaje(conv.id, { waId: m.waId, direccion: "IN", autor: "CLIENTE", tipo: m.tipo, texto: m.mediaId && ["audio", "image"].includes(m.tipo) ? "…" : m.texto });
     if (!id) return;
     marcarLeido(m.waId);
+    // ¿Es la factura de un proveedor? Si la OC está esperando factura y llega un documento o
+    // imagen, Aldana la guarda y avisa a compras, sin pasar por el flujo de clientes.
+    if (m.mediaId && ["document", "image"].includes(m.tipo)) {
+      try {
+        const ocFact = await aldanaOC.ocEnFactura(db, conv.telefono);
+        if (ocFact) { await aldanaOC.guardarFactura({ oc: ocFact, conv, m }); return; }
+      } catch (e) { console.error("[whatsapp] OC factura:", e.message); }
+    }
     if (m.mediaId && ["audio", "image"].includes(m.tipo)) {
       // Mientras se mira la foto o se escucha el audio, el bot no responde: si no, contestaría sin verla.
       procesandoMedia.set(conv.id, (procesandoMedia.get(conv.id) || 0) + 1);
@@ -936,7 +944,7 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
 
   // Aldana también gestiona órdenes de compra con proveedores: le damos la misma infraestructura
   // de envío y de conversación (sin afectar en nada el flujo de clientes).
-  aldanaOC.configurar({ db, enviarTexto, enviarReaccion, enviarDocumento, enviarPlantilla: enviarPlantillaDocumento, guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO });
+  aldanaOC.configurar({ db, enviarTexto, enviarReaccion, enviarDocumento, descargarMedia, enviarPlantilla: enviarPlantillaDocumento, guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO });
 
   return { recibir, pensar, enviarPersona, botGlobal, responder, contexto, guardarMensaje, asegurarConversacion, derivar, fotosDir };
 }

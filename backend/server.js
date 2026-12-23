@@ -253,7 +253,7 @@ registrarRutasCostosSheets(app, { db, requireAdmin });
 registrarRutasFacturas(app, { db, requirePermiso });
 registrarRutasMapa(app, db, requirePermiso, requireAdmin); // antes que la hoja de ruta: sus rutas fijas (origen, ruta…) no deben caer en /:id
 registrarRutasHojaRuta(app, db, requirePermiso);
-registrarRutasOrdenesCompra(app, db, requirePermiso);
+registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin);
 registrarRutasNotificaciones(app, db);
 registrarRutasPush(app, db);
 registrarRutasCatalogo(app, { db, autenticarToken, autorizarRoles });
