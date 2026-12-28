@@ -44,6 +44,8 @@ const importarFichas = require("./comercial/importarFichas");
 const { asegurarColumnasGestion, registrarRutasGestion } = require("./comprasGestion");
 const { asegurarTablasOC, registrarRutasOrdenesCompra } = require("./ordenesCompra");
 const { asegurarOCAldana } = require("./ordenesCompraAldana");
+const gmailCuentas = require("./gmailCuentas");
+const asegurarTablaGmailCuentas = (db) => gmailCuentas.asegurarTablaGmailCuentas(db);
 const { asegurarSemis, registrarRutasSemis } = require("./semisGestion");
 const { calcularSemis, prepararFilas, semisPdf, semisExcel } = require("./semisExport");
 const { asegurarMovimientos, registrarRutasMovimientos, sincronizarHojas, iniciarEspejo33, estadoEspejo33, descontarDeposito } = require("./semiMovimientos");
@@ -912,7 +914,7 @@ async function initDB() {
     }
 
     // Cada módulo crea sus tablas por separado: si uno falla, los demás igual quedan listos (antes un error cortaba todo lo que venía después).
-    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML, asegurarProveedorDirecciones, asegurarTablasOC, asegurarOCAldana };
+    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML, asegurarProveedorDirecciones, asegurarTablasOC, asegurarOCAldana, asegurarTablaGmailCuentas };
     const fallaron = [];
     for (const [nombre, paso] of Object.entries(pasos)) {
       try {
@@ -1718,59 +1720,50 @@ app.post(
 
 app.get("/auth/google", (req, res) => {
   const referer = req.headers.referer || req.headers.origin || "";
-  const isLocal = referer.includes("localhost");
-
-  const redirectUri = isLocal
-    ? "http://localhost:5173/auth/google/callback"
-    : "https://conoflex-app.vercel.app/auth/google/callback";
-
-  const client = new google.auth.OAuth2(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
-    redirectUri,
-  );
-
-  // Permisos limpios de Gmail
-  const scopes = [
-    "https://www.googleapis.com/auth/gmail.readonly",
-    "https://www.googleapis.com/auth/gmail.compose",
-    "https://www.googleapis.com/auth/gmail.modify",
-  ];
-
+  const isLocal = referer.includes("localhost") || req.query.local === "1";
+  // Asociamos la conexión al usuario logueado: su token viaja y lo devolvemos firmado en el state.
+  let uid = null;
+  try { if (req.query.token) uid = jwt.verify(req.query.token, JWT_SECRET, { algorithms: ["HS256"] }).id; } catch { uid = null; }
+  const client = gmailCuentas.nuevoClienteOAuth(isLocal);
+  const state = jwt.sign({ uid, local: isLocal }, JWT_SECRET, { expiresIn: "10m" });
   res.redirect(
     client.generateAuthUrl({
       access_type: "offline",
       prompt: "consent",
-      scope: scopes.join(" "),
-      state: isLocal ? "local" : "prod",
+      scope: gmailCuentas.SCOPES.join(" "),
+      state,
     }),
   );
 });
 
 app.get("/auth/google/callback", async (req, res) => {
   try {
-    const isLocal = req.query.state === "local";
-
-    const redirectUri = isLocal
-      ? "http://localhost:5173/auth/google/callback"
-      : "https://conoflex-app.vercel.app/auth/google/callback";
-
-    const client = new google.auth.OAuth2(
-      process.env.GOOGLE_CLIENT_ID,
-      process.env.GOOGLE_CLIENT_SECRET,
-      redirectUri,
-    );
+    let st = {};
+    try { st = jwt.verify(req.query.state, JWT_SECRET, { algorithms: ["HS256"] }); } catch { st = {}; }
+    const isLocal = !!st.local;
+    const client = gmailCuentas.nuevoClienteOAuth(isLocal);
 
     const { tokens } = await client.getToken(req.query.code);
-
-    oauth2Client.setCredentials(tokens);
-    const mainTokenPath = path.join(__dirname, "token.json");
-    fs.writeFileSync(mainTokenPath, JSON.stringify(tokens));
+    client.setCredentials(tokens);
+    let email = null;
+    try {
+      const prof = await google.gmail({ version: "v1", auth: client }).users.getProfile({ userId: "me" });
+      email = prof.data.emailAddress;
+    } catch { /* si no pudimos leer el email, igual guardamos los tokens */ }
 
     const targetUrl = isLocal
       ? "http://localhost:5173"
       : process.env.FRONTEND_URL || "https://conoflex-app.vercel.app";
 
+    if (st.uid) {
+      // Vinculación por usuario: los borradores de esa persona quedan en SU cuenta.
+      await gmailCuentas.guardarTokens(db, st.uid, email, tokens);
+      return res.redirect(`${targetUrl}?status=gmail-conectado&module=comercial`);
+    }
+
+    // Flujo viejo sin usuario: mantenemos la cuenta global como estaba.
+    oauth2Client.setCredentials(tokens);
+    fs.writeFileSync(path.join(__dirname, "token.json"), JSON.stringify(tokens));
     res.redirect(`${targetUrl}?status=conectado&module=comercial`);
   } catch (error) {
     console.error("Error en callback de Google:", error);
@@ -2013,8 +2006,8 @@ function gmailAutenticado() {
 }
 
 // Mails con la etiqueta IA-Consulta, con el contenido completo e imágenes. Lo usan la pantalla comercial y la agente de ventas.
-async function leerMailsEtiquetados(max = 10) {
-  const gmail = gmailAutenticado();
+async function leerMailsEtiquetados(max = 10, gmail) {
+  gmail = gmail || gmailAutenticado();
   const listRes = await gmail.users.messages.list({ userId: "me", q: "label:IA-Consulta", maxResults: max });
   const messages = listRes.data.messages || [];
   const mailsDetalle = [];
@@ -2041,6 +2034,30 @@ async function leerMailsEtiquetados(max = 10) {
   return mailsDetalle;
 }
 
+// ¿El usuario logueado tiene su Gmail vinculado? Con qué cuenta.
+app.get("/api/gmail/estado", autenticarToken, async (req, res) => {
+  try { res.json(await gmailCuentas.estadoDeUsuario(db, req.user.id)); }
+  catch (e) { console.error("[gmail] estado:", e.message); res.status(500).json({ error: "No pude leer el estado de Gmail." }); }
+});
+
+// Desvincular mi propia cuenta de Gmail.
+app.post("/api/gmail/desconectar", autenticarToken, async (req, res) => {
+  try { await gmailCuentas.desconectarUsuario(db, req.user.id); res.json({ ok: true }); }
+  catch (e) { console.error("[gmail] desconectar:", e.message); res.status(500).json({ error: "No pude desvincular la cuenta." }); }
+});
+
+// Admin: ver todas las vinculaciones de Gmail por usuario.
+app.get("/api/admin/gmail-cuentas", autenticarToken, autorizarRoles("ADMIN"), async (req, res) => {
+  try { res.json({ cuentas: await gmailCuentas.listarCuentas(db) }); }
+  catch (e) { console.error("[gmail] admin listar:", e.message); res.status(500).json({ error: "No pude listar las cuentas." }); }
+});
+
+// Admin: desvincular la cuenta de Gmail de un usuario.
+app.delete("/api/admin/gmail-cuentas/:usuarioId", autenticarToken, autorizarRoles("ADMIN"), async (req, res) => {
+  try { await gmailCuentas.desconectarUsuario(db, Number(req.params.usuarioId)); res.json({ ok: true }); }
+  catch (e) { console.error("[gmail] admin desconectar:", e.message); res.status(500).json({ error: "No pude desvincular la cuenta." }); }
+});
+
 // ENDPOINT: LISTADO DE MAILS (CON CONTENIDO 100% COMPLETO E IMÁGENES)
 app.get(
   "/api/mails",
@@ -2048,9 +2065,10 @@ app.get(
   autorizarRoles("ADMIN", "COMERCIAL"),
   async (req, res) => {
     try {
-      res.json({ mails: await leerMailsEtiquetados(10) });
+      const gmail = await gmailCuentas.gmailDeUsuario(db, req.user.id);
+      res.json({ mails: await leerMailsEtiquetados(10, gmail) });
     } catch (error) {
-      if (error.status === 401) return res.status(401).json({ error: "No autenticado en Gmail" });
+      if (error.status === 401) return res.status(401).json({ error: error.message || "Vinculá tu cuenta de Gmail.", codigo: error.codigo || "GMAIL_NO_CONECTADO" });
       console.error("Error leyendo Gmail:", error);
       res.status(500).json({ error: "Error leyendo Gmail: " + error.message });
     }
@@ -2162,7 +2180,7 @@ const seguimientoGmail = {
 };
 
 // Arma el borrador de respuesta en Gmail (nunca envía). Lo usa la pantalla comercial y la agente de ventas.
-async function crearBorradorDesdeConsulta({ mailCliente, consultaText, asunto, threadId, imagenes, nombreCliente, reglasExtra = "", descuento }) {
+async function crearBorradorDesdeConsulta({ mailCliente, consultaText, asunto, threadId, imagenes, nombreCliente, reglasExtra = "", descuento, gmail: gmailArg }) {
   // El descuento lo define siempre la persona: sin eso no se arma ningún borrador.
   const desc = validarDescuento(descuento);
   if (!desc) {
@@ -2171,7 +2189,7 @@ async function crearBorradorDesdeConsulta({ mailCliente, consultaText, asunto, t
     err.codigo = "DESCUENTO_REQUERIDO";
     throw err;
   }
-  const gmail = gmailAutenticado();
+  const gmail = gmailArg || gmailAutenticado();
 
   // 1. Preparar las imágenes para la API multimodal de Gemini
   const imagenesParaGemini = [];
@@ -2358,8 +2376,8 @@ app.post(
       const { mailCliente, consultaText, asunto, threadId, imagenes, nombreCliente, mailId } = req.body;
       const descuento = validarDescuento(req.body.descuento);
       if (!descuento) return res.status(400).json({ error: ERROR_DESCUENTO, codigo: "DESCUENTO_REQUERIDO" });
-      gmailAutenticado();
-      const { draftId, revision } = await crearBorradorDesdeConsulta({ mailCliente, consultaText, asunto, threadId, imagenes, nombreCliente, reglasExtra: await notasAprendidasTexto(), descuento });
+      const gmail = await gmailCuentas.gmailDeUsuario(db, req.user.id);
+      const { draftId, revision } = await crearBorradorDesdeConsulta({ mailCliente, consultaText, asunto, threadId, imagenes, nombreCliente, reglasExtra: await notasAprendidasTexto(), descuento, gmail });
       if (revision?.observaciones?.length) await registrarObservaciones(db, { mailId: mailId || threadId || `manual-${Date.now()}`, cliente: nombreCliente || mailCliente, asunto, observaciones: revision.observaciones }).catch((e) => console.error("[ventas] observaciones:", e.message));
       res.json({
         success: true,
@@ -2368,6 +2386,8 @@ app.post(
         revision,
       });
     } catch (error) {
+      if (error.status === 401) return res.status(401).json({ error: error.message, codigo: error.codigo || "GMAIL_NO_CONECTADO" });
+      if (error.status === 400) return res.status(400).json({ error: error.message, codigo: error.codigo });
       console.error("Error creando borrador:", error);
       res
         .status(500)

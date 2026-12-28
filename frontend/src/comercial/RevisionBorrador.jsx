@@ -51,11 +51,11 @@ export default function RevisionBorrador({ revision }) {
       )}
       {revision.observaciones?.length > 0 && (
         <div className="rounded-lg border border-zinc-800 p-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Cami anotó para entrenarse</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Dudas que anotó la IA</p>
           <ul className="mt-1.5 space-y-1">
             {revision.observaciones.map((o, i) => <li key={i} className="text-xs text-zinc-300 leading-snug">• {o.titulo}</li>)}
           </ul>
-          <p className="mt-1.5 text-[11px] text-zinc-500">Las ves y decidís qué hacer en el panel de Cami, sección «Para entrenar a Cami».</p>
+          <p className="mt-1.5 text-[11px] text-zinc-500">Las revisás y decidís qué hacer desde el panel comercial.</p>
         </div>
       )}
       {!hayAvisos && <p className="text-xs text-emerald-400 flex items-center gap-1.5"><CheckCircle2 size={13} /> No detecté dudas: igual leelo completo en Gmail.</p>}
