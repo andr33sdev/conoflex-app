@@ -17,6 +17,21 @@ export default function Bandeja({ aviso, onCuenta }) {
   const [revision, setRevision] = useState(null); // { mailId, revision }
   const [foto, setFoto] = useState(null);
   const [descuento, setDescuento] = useState(null);
+  const [cuenta, setCuenta] = useState(null); // email de Gmail vinculado
+
+  const vincularGmail = () => {
+    const token = localStorage.getItem("token") || "";
+    const local = window.location.hostname.includes("localhost") ? "1" : "0";
+    window.location.href = `/auth/google?token=${encodeURIComponent(token)}&local=${local}`;
+  };
+  const desvincularGmail = async () => {
+    if (!confirm("¿Desvincular tu cuenta de Gmail? Vas a tener que conectarla de nuevo para armar borradores.")) return;
+    try {
+      await fetch("/api/gmail/desconectar", { method: "POST" });
+      setCuenta(null); setConectado(false); setMails([]); setSel(null);
+      aviso("Cuenta de Gmail desvinculada.");
+    } catch { aviso("No se pudo desvincular.", "error"); }
+  };
 
   const traer = useCallback(async () => {
     try {
@@ -47,10 +62,12 @@ export default function Bandeja({ aviso, onCuenta }) {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get("status") === "conectado") {
+    const st = p.get("status");
+    if (st === "conectado" || st === "gmail-conectado") {
       window.history.replaceState({}, document.title, window.location.pathname);
       aviso("Gmail vinculado correctamente.");
     }
+    fetch("/api/gmail/estado").then((r) => r.json()).then((d) => setCuenta(d?.conectado ? d.email : null)).catch(() => {});
     const t = setTimeout(traer, 0);
     return () => clearTimeout(t);
   }, [traer, aviso]);
@@ -87,9 +104,9 @@ export default function Bandeja({ aviso, onCuenta }) {
 
   if (!conectado) {
     return (
-      <Vacio icono={Mail} titulo="Falta vincular el Gmail comercial" texto={errorMsg || "Autorizá la cuenta para que la IA pueda leer las consultas y preparar borradores."}>
-        <Boton onClick={() => { window.location.href = "/auth/google"; }}><ExternalLink size={15} /> Vincular con Google</Boton>
-        <p className="text-xs text-zinc-600 mt-3">Mientras tanto podés usar Productos y la Lista de precios.</p>
+      <Vacio icono={Mail} titulo="Conectá tu Gmail" texto={errorMsg || "Autorizá tu cuenta para que la IA lea las consultas etiquetadas y prepare los borradores en tu propia cuenta de Gmail."}>
+        <Boton onClick={vincularGmail}><ExternalLink size={15} /> Conectar mi Gmail</Boton>
+        <p className="text-xs text-zinc-600 mt-3">Cada usuario trabaja con su propia cuenta. Mientras tanto podés usar Productos y la Lista de precios.</p>
       </Vacio>
     );
   }
@@ -101,6 +118,12 @@ export default function Bandeja({ aviso, onCuenta }) {
           <span className="text-sm font-medium text-zinc-200 flex items-center gap-2"><Mail size={15} className="text-[#FF5A00]" /> Consultas <span className="text-zinc-600">({mails.length})</span></span>
           <button onClick={cargar} disabled={cargando} aria-label="Actualizar" className="w-9 h-9 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 cursor-pointer"><RefreshCw size={15} className={cargando ? "animate-spin text-[#FF5A00]" : ""} /></button>
         </div>
+        {cuenta && (
+          <div className="px-4 py-1.5 border-b border-zinc-800/60 flex items-center justify-between text-[11px] shrink-0">
+            <span className="text-zinc-500 truncate flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />{cuenta}</span>
+            <button onClick={desvincularGmail} className="text-zinc-600 hover:text-red-400 shrink-0 ml-2">Desvincular</button>
+          </div>
+        )}
         <div className="flex-1 overflow-y-auto divide-y divide-zinc-800/60">
           {mails.map((m) => (
             <button key={m.id} onClick={() => { setSel(m); setDescuento(null); }} className={`w-full text-left p-3.5 flex gap-3 cursor-pointer transition-colors ${sel?.id === m.id ? "bg-zinc-900 border-l-2 border-[#FF5A00]" : "hover:bg-zinc-900/50 border-l-2 border-transparent"}`}>

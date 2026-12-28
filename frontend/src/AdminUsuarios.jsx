@@ -12,6 +12,10 @@ import {
   Briefcase,
   CheckSquare,
   Square,
+  Mail,
+  Trash2,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 
 const MODULOS_SISTEMA = [
@@ -364,8 +368,20 @@ export default function AdminUsuarios() {
           >
             <Lock size={14} /> Roles y Accesos
           </button>
+          <button
+            onClick={() => setTab("GMAIL")}
+            className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
+              tab === "GMAIL"
+                ? "bg-cyan-500/20 border border-cyan-500/40 text-cyan-300"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Mail size={14} /> Cuentas de Gmail
+          </button>
         </div>
       </div>
+
+      {tab === "GMAIL" && <PanelGmail toast={setToast} />}
 
       {/* TAB USUARIOS */}
       {tab === "USUARIOS" && (
@@ -845,6 +861,69 @@ export default function AdminUsuarios() {
               </button>
             </form>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Panel admin: estado de la cuenta de Gmail de cada usuario (ver y desvincular).
+function PanelGmail({ toast }) {
+  const [cuentas, setCuentas] = useState([]);
+  const [cargando, setCargando] = useState(true);
+
+  const cargar = async () => {
+    setCargando(true);
+    try {
+      const r = await fetch("/api/admin/gmail-cuentas");
+      const d = await r.json();
+      setCuentas(d.cuentas || []);
+    } catch { setCuentas([]); } finally { setCargando(false); }
+  };
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { cargar(); }, []);
+
+  const desvincular = async (c) => {
+    if (!confirm(`¿Desvincular el Gmail de ${c.nombre}?`)) return;
+    try {
+      await fetch(`/api/admin/gmail-cuentas/${c.usuario_id}`, { method: "DELETE" });
+      toast?.({ message: "Cuenta desvinculada.", type: "success" });
+      cargar();
+    } catch { toast?.({ message: "No se pudo desvincular.", type: "error" }); }
+  };
+
+  const conectados = cuentas.filter((c) => c.conectado).length;
+
+  return (
+    <div className="flex-1 flex flex-col p-4 md:p-6 min-h-0 overflow-auto">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-base font-semibold text-white flex items-center gap-2"><Mail size={16} className="text-cyan-300" /> Cuentas de Gmail por usuario</h3>
+          <p className="text-xs text-slate-500 mt-0.5">Cada usuario vincula su propia cuenta desde el panel comercial. Acá podés ver el estado y desvincular.</p>
+        </div>
+        <button onClick={cargar} className="w-9 h-9 grid place-items-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><RefreshCw size={15} className={cargando ? "animate-spin text-cyan-300" : ""} /></button>
+      </div>
+      <p className="text-xs text-slate-500 mb-3">{conectados} de {cuentas.length} usuarios con Gmail vinculado</p>
+      {cargando ? (
+        <div className="py-10 grid place-items-center text-cyan-300"><Loader2 className="animate-spin" size={22} /></div>
+      ) : (
+        <div className="space-y-1.5">
+          {cuentas.map((c) => (
+            <div key={c.usuario_id} className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-slate-800 bg-slate-950/40">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white truncate">{c.nombre} <span className="text-[11px] text-slate-500 font-normal">· {c.rol}</span></p>
+                {c.conectado ? (
+                  <p className="text-xs text-emerald-400 flex items-center gap-1.5 mt-0.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> {c.gmail}</p>
+                ) : (
+                  <p className="text-xs text-slate-600 mt-0.5">Sin cuenta vinculada</p>
+                )}
+              </div>
+              {c.conectado && (
+                <button onClick={() => desvincular(c)} className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-red-400 hover:bg-slate-800 border border-slate-800"><Trash2 size={13} /> Desvincular</button>
+              )}
+            </div>
+          ))}
+          {cuentas.length === 0 && <p className="text-sm text-slate-600 text-center py-8">No hay usuarios.</p>}
         </div>
       )}
     </div>
