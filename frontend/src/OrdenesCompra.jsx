@@ -319,6 +319,53 @@ const PRESETS_ALDANA = [
   { chip: "No nos alcanza", txt: "Decile cordialmente que esa disponibilidad no nos alcanza para la fecha que necesitamos." },
 ];
 
+// Chat de Francisco con el proveedor de esta OC. Se ve solo acá, dentro del panel de OC.
+function ConversacionProveedor({ ocId }) {
+  const [msgs, setMsgs] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const cargar = async () => {
+    setCargando(true);
+    try { const d = await pedir(`/api/ordenes-compra/${ocId}/conversacion`); setMsgs(d.mensajes || []); }
+    catch { setMsgs([]); } finally { setCargando(false); }
+  };
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      setCargando(true);
+      try { const d = await pedir(`/api/ordenes-compra/${ocId}/conversacion`); if (vivo) setMsgs(d.mensajes || []); }
+      catch { if (vivo) setMsgs([]); } finally { if (vivo) setCargando(false); }
+    })();
+    return () => { vivo = false; };
+  }, [ocId]);
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Conversación con el proveedor</span>
+        <button onClick={cargar} className="text-[11px] text-zinc-500 hover:text-white inline-flex items-center gap-1">
+          {cargando ? <Loader2 size={11} className="animate-spin" /> : <RotateCcw size={11} />} Actualizar
+        </button>
+      </div>
+      <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 space-y-2 max-h-72 overflow-y-auto">
+        {msgs === null ? (
+          <p className="text-xs text-zinc-500 flex items-center gap-1.5 py-2"><Loader2 size={12} className="animate-spin" /> Cargando…</p>
+        ) : msgs.length === 0 ? (
+          <p className="text-xs text-zinc-500 py-2 text-center">Todavía no hay conversación con el proveedor.</p>
+        ) : msgs.map((m) => {
+          const saliente = m.direccion === "OUT";
+          return (
+            <div key={m.id} className={`flex ${saliente ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${saliente ? "bg-[#FF5A00]/15 border border-[#FF5A00]/25 text-orange-50 rounded-br-sm" : "bg-white/[0.06] border border-white/[0.08] text-zinc-100 rounded-bl-sm"}`}>
+                <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5 opacity-60">{saliente ? "Francisco" : "Proveedor"}</p>
+                <p className="whitespace-pre-wrap break-words leading-snug">{m.texto}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function DetalleOC({ oc, esAdmin, onCerrar, onCambio }) {
   const [acc, setAcc] = useState("");
   const [instr, setInstr] = useState("");
@@ -446,6 +493,7 @@ function DetalleOC({ oc, esAdmin, onCerrar, onCambio }) {
               </div>
             </div>
           )}
+          {oc.proveedor_telefono && oc.estado !== "BORRADOR" && <ConversacionProveedor ocId={oc.id} />}
         </div>
 
         {/* Acciones */}
