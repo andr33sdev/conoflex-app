@@ -1082,7 +1082,8 @@ function registrarRutasWhatsapp(app, { db, requirePermiso, bot }) {
 
   app.get("/api/whatsapp/conversaciones", permiso, async (req, res) => {
     try {
-      const [rows] = await db.query("SELECT id, telefono, nombre, bonificacion, cuit, envio_zona, pausado_hasta, pausado_hasta > NOW() AS pausado, derivada, motivo_derivacion, no_leidos, ultimo_texto, ultimo_mensaje_en, ultimo_cliente_en, ultimo_cliente_en > (NOW() - INTERVAL 24 HOUR) AS ventana FROM wa_conversaciones ORDER BY derivada DESC, ultimo_mensaje_en DESC LIMIT 200");
+      // Solo clientes (Aldana). Las conversaciones de compras (Francisco ↔ proveedor) se ven en el panel de OC.
+      const [rows] = await db.query("SELECT id, telefono, nombre, bonificacion, cuit, envio_zona, pausado_hasta, pausado_hasta > NOW() AS pausado, derivada, motivo_derivacion, no_leidos, ultimo_texto, ultimo_mensaje_en, ultimo_cliente_en, ultimo_cliente_en > (NOW() - INTERVAL 24 HOUR) AS ventana FROM wa_conversaciones WHERE linea IS NULL OR linea <> 'COMPRAS' ORDER BY derivada DESC, ultimo_mensaje_en DESC LIMIT 200");
       res.json(rows);
     } catch (e) {
       err(res, e);

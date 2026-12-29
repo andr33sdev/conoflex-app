@@ -18,6 +18,10 @@
 
 const aldanaOC = require("./ordenesCompraAldana");
 
+// Últimos 10 dígitos del teléfono: así se matchea una OC con su conversación de WhatsApp sin
+// depender del formato (con/sin +54, 9, guiones), igual que el ruteo de Francisco con el proveedor.
+const ult10 = (tel) => String(tel || "").replace(/\D/g, "").slice(-10);
+
 const EMPRESAS = {
   CONOPLAS: { nombre: "Conoplas", cuit: "30-71497140-5", prefijo: "CONO" },
   SERENPLAS: { nombre: "Serenplas", cuit: "30-71059949-8", prefijo: "SEREN" },
@@ -162,6 +166,25 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
       const [items] = await db.query("SELECT id, materia_prima_id, codigo, nombre, unidad, cantidad, precio_unitario, subtotal FROM orden_compra_items WHERE oc_id = ? ORDER BY id ASC", [o.id]);
       res.json(filaOC(o, items.map((i) => ({ ...i, cantidad: Number(i.cantidad), precio_unitario: i.precio_unitario != null ? Number(i.precio_unitario) : null, subtotal: i.subtotal != null ? Number(i.subtotal) : null }))));
     } catch (e) { console.error("OC detalle", e); res.status(500).json({ error: "No se pudo abrir la orden de compra." }); }
+  });
+
+  // Conversación de Francisco con el proveedor de esta OC (para verla dentro del panel de OC,
+  // nunca en /whatsapp). Se matchea la conversación por los últimos 10 dígitos del teléfono.
+  app.get("/api/ordenes-compra/:id/conversacion", PERM, async (req, res) => {
+    try {
+      const [[o]] = await db.query("SELECT id, proveedor_telefono, proveedor_nombre FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
+      if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
+      if (!o.proveedor_telefono) return res.json({ telefono: null, nombre: o.proveedor_nombre || null, mensajes: [] });
+      const d10 = ult10(o.proveedor_telefono);
+      const [cand] = await db.query("SELECT id, telefono FROM wa_conversaciones WHERE telefono LIKE ?", ["%" + d10.slice(-8) + "%"]);
+      const conv = cand.find((c) => ult10(c.telefono) === d10);
+      if (!conv) return res.json({ telefono: o.proveedor_telefono, nombre: o.proveedor_nombre || null, mensajes: [] });
+      const [mensajes] = await db.query(
+        "SELECT id, direccion, autor, tipo, texto, created_at FROM wa_mensajes WHERE conversacion_id = ? AND error IS NULL ORDER BY id ASC",
+        [conv.id],
+      );
+      res.json({ telefono: o.proveedor_telefono, nombre: o.proveedor_nombre || null, mensajes });
+    } catch (e) { console.error("OC conversacion", e); res.status(500).json({ error: "No se pudo abrir la conversación." }); }
   });
 
   // Crear una OC desde cero: empresa + proveedor + materias primas con cantidades + fecha preferente.
