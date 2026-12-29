@@ -135,6 +135,43 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
     res.json(Object.entries(EMPRESAS).map(([id, e]) => ({ id, ...e })));
   });
 
+  // Solo un admin puede gestionar el equipo de compras (el rol se consulta en la base, no en el token).
+  const soloAdmin = async (req, res) => {
+    const [[u]] = await db.query("SELECT rol FROM usuarios WHERE id = ?", [req.user?.id]);
+    if (String(u?.rol || "").toUpperCase() !== "ADMIN") { res.status(403).json({ error: "Solo un administrador puede gestionar el equipo de compras." }); return false; }
+    return true;
+  };
+
+  // Equipo de compras: jefes/colegas a los que Francisco atiende como parte del equipo (no como proveedores).
+  // IMPORTANTE: estas rutas van antes de "/:id" para que "equipo" no se interprete como un id.
+  app.get("/api/ordenes-compra/equipo", PERM, async (req, res) => {
+    try {
+      if (!(await soloAdmin(req, res))) return;
+      const [rows] = await db.query("SELECT id, nombre, telefono, created_at FROM oc_equipo ORDER BY nombre ASC");
+      res.json(rows);
+    } catch (e) { console.error("OC equipo listar", e); res.status(500).json({ error: "No se pudo traer el equipo." }); }
+  });
+
+  app.post("/api/ordenes-compra/equipo", PERM, async (req, res) => {
+    try {
+      if (!(await soloAdmin(req, res))) return;
+      const nombre = String(req.body?.nombre || "").trim().slice(0, 160);
+      const telefono = String(req.body?.telefono || "").trim().slice(0, 32);
+      if (!nombre || !telefono) return res.status(400).json({ error: "Poné nombre y teléfono." });
+      if (String(telefono).replace(/\D/g, "").length < 8) return res.status(400).json({ error: "El teléfono no parece válido." });
+      const [r] = await db.query("INSERT INTO oc_equipo (nombre, telefono, creado_por) VALUES (?, ?, ?)", [nombre, telefono, req.user?.id || null]);
+      res.json({ id: r.insertId, nombre, telefono });
+    } catch (e) { console.error("OC equipo agregar", e); res.status(500).json({ error: "No se pudo agregar." }); }
+  });
+
+  app.delete("/api/ordenes-compra/equipo/:id", PERM, async (req, res) => {
+    try {
+      if (!(await soloAdmin(req, res))) return;
+      await db.query("DELETE FROM oc_equipo WHERE id = ?", [Number(req.params.id)]);
+      res.json({ ok: true });
+    } catch (e) { console.error("OC equipo borrar", e); res.status(500).json({ error: "No se pudo eliminar." }); }
+  });
+
   // Listado: NUNCA devuelve nada sin un rango de fechas. Filtros opcionales por proveedor y producto.
   app.get("/api/ordenes-compra", PERM, async (req, res) => {
     try {
