@@ -40,6 +40,7 @@ const { mismoProducto, asegurarColumnasCatalogo, registrarRutasCatalogo } = requ
 const { asegurarTablasPrecios, registrarRutasPrecios } = require("./comercial/precios");
 const { asegurarColumnaTema, registrarRutasTema, normalizarTema } = require("./tema");
 const { asegurarTablasFichasPdf, registrarRutasFichasPdf } = require("./comercial/fichasPdf");
+const { asegurarTablaProductosWeb, registrarRutasProductosWeb } = require("./comercial/productosWeb");
 const importarFichas = require("./comercial/importarFichas");
 const { asegurarColumnasGestion, registrarRutasGestion } = require("./comprasGestion");
 const { asegurarTablasOC, registrarRutasOrdenesCompra } = require("./ordenesCompra");
@@ -169,9 +170,26 @@ function esSyncFicheroValido(req) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// El equipo web (otro servidor, sin sesión) empuja los cambios de productos a estas rutas,
+// identificándose con PRODUCTOS_SYNC_TOKEN (header x-sync-token). Mismo esquema que el reloj.
+const RUTAS_SYNC_PRODUCTOS = [
+  { method: "POST", path: "/api/productos-web/sync" },
+  { method: "POST", path: "/api/productos-web/sync-completo" },
+];
+function esSyncProductosValido(req) {
+  const esperado = process.env.PRODUCTOS_SYNC_TOKEN;
+  const recibido = req.headers["x-sync-token"];
+  if (!esperado || esperado.length < 16 || typeof recibido !== "string") return false;
+  if (!RUTAS_SYNC_PRODUCTOS.some((r) => r.method === req.method && r.path === req.path)) return false;
+  const a = Buffer.from(recibido);
+  const b = Buffer.from(esperado);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function requireAuth(req, res, next) {
   if (req.method === "OPTIONS") return next();
   if (esSyncFicheroValido(req)) return next();
+  if (esSyncProductosValido(req)) return next();
 
   const esPublica =
     RUTAS_PUBLICAS.some((r) => r.method === req.method && r.path === req.path) ||
@@ -259,6 +277,7 @@ registrarRutasOrdenesCompra(app, db, requirePermiso);
 registrarRutasNotificaciones(app, db);
 registrarRutasPush(app, db);
 registrarRutasCatalogo(app, { db, autenticarToken, autorizarRoles });
+registrarRutasProductosWeb(app, { db, autenticarToken, autorizarRoles });
 registrarRutasListaPdf(app, { multer, autenticarToken, autorizarRoles });
 registrarRutasFichasPdf(app, { db, autenticarToken, autorizarRoles, eliminar: importarFichas.eliminarFicha });
 registrarRutasTema(app, { db, autenticarToken });
@@ -914,7 +933,7 @@ async function initDB() {
     }
 
     // Cada módulo crea sus tablas por separado: si uno falla, los demás igual quedan listos (antes un error cortaba todo lo que venía después).
-    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML, asegurarProveedorDirecciones, asegurarTablasOC, asegurarOCAldana, asegurarTablaGmailCuentas };
+    const pasos = { asegurarConfigApp, asegurarTablasProduccion, asegurarTablaReflectivas, asegurarTablaFueraLinea, asegurarTablasIngenieria, asegurarTablaHojaRuta, asegurarTablasMapa, asegurarTablasNotificaciones, asegurarTablaMovimientos, asegurarColumnasCatalogo, asegurarTablasPrecios, asegurarTablasFichasPdf, asegurarColumnaTema, asegurarComprasStock, asegurarSemis, asegurarMovimientos, asegurarRemitos, asegurarColumnasGestion, asegurarTablasSugerencias, asegurarTablaClientesNuevos, asegurarTablasWhatsapp, asegurarTablasVozWeb, asegurarTablasCostos, asegurarTablasFacturas, asegurarTablasDesarrollo, asegurarTablasProyectos, asegurarTablasDeposito, asegurarTablaDespachoML, asegurarProveedorDirecciones, asegurarTablasOC, asegurarOCAldana, asegurarTablaGmailCuentas, asegurarTablaProductosWeb };
     const fallaron = [];
     for (const [nombre, paso] of Object.entries(pasos)) {
       try {
