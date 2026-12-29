@@ -108,9 +108,76 @@ function fechaYMD(v) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// Crea una OC (empresa + proveedor + materias primas con cantidades). Reutilizable: la usan el
+// endpoint POST y las acciones de Francisco por WhatsApp. Devuelve datos para confirmar lo creado.
+async function crearOC(db, { empresa, proveedor_id, items, fecha_preferente, observaciones, direccion_entrega, creado_por_id = null, creado_por = null }) {
+  const emp = String(empresa || "").toUpperCase();
+  if (!EMPRESAS[emp]) throw new Error("Elegí desde qué empresa se emite (Conoplas o Serenplas).");
+  if (!proveedor_id) throw new Error("Falta el proveedor.");
+  const its = Array.isArray(items) ? items.filter((i) => i && i.materia_prima_id && Number(i.cantidad) > 0) : [];
+  if (!its.length) throw new Error("Agregá al menos una materia prima con su cantidad.");
+  let conn;
+  try {
+    conn = await db.getConnection();
+    await conn.beginTransaction();
+    const [[prov]] = await conn.query("SELECT id, nombre, telefono, contacto, direccion FROM proveedores WHERE id = ?", [Number(proveedor_id)]);
+    if (!prov) { await conn.rollback(); throw new Error("El proveedor no existe."); }
+    let total = 0;
+    const filas = [];
+    for (const it of its) {
+      const [[mp]] = await conn.query("SELECT id, codigo, nombre, unidad_medida FROM materias_primas WHERE id = ?", [Number(it.materia_prima_id)]);
+      if (!mp) continue;
+      const [[c]] = await conn.query("SELECT costo FROM mp_costos WHERE materia_prima_id = ?", [mp.id]);
+      const cantidad = Number(it.cantidad);
+      const precio = c && c.costo != null ? Number(c.costo) : null;
+      const subtotal = precio != null ? Math.round(precio * cantidad * 100) / 100 : null;
+      if (subtotal != null) total += subtotal;
+      filas.push({ materia_prima_id: mp.id, codigo: mp.codigo, nombre: mp.nombre, unidad: mp.unidad_medida || null, cantidad, precio_unitario: precio, subtotal });
+    }
+    if (!filas.length) { await conn.rollback(); throw new Error("No se encontraron las materias primas elegidas."); }
+    const numero = await proximoNumero(conn, emp);
+    const fechaPref = fecha_preferente ? String(fecha_preferente).slice(0, 10) : null;
+    const direccion = direccion_entrega ? String(direccion_entrega).slice(0, 300) : (prov.direccion || null);
+    const [r] = await conn.query(
+      `INSERT INTO ordenes_compra (numero, empresa, empresa_cuit, proveedor_id, proveedor_nombre, proveedor_telefono, proveedor_contacto, direccion_entrega, fecha_preferente, estado, total_referencia, observaciones, creado_por_id, creado_por)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [numero, emp, EMPRESAS[emp].cuit, prov.id, prov.nombre, prov.telefono || null, prov.contacto || null, direccion, fechaPref, "BORRADOR", Math.round(total * 100) / 100, observaciones ? String(observaciones).slice(0, 2000) : null, creado_por_id, creado_por],
+    );
+    for (const f of filas) {
+      await conn.query(
+        "INSERT INTO orden_compra_items (oc_id, materia_prima_id, codigo, nombre, unidad, cantidad, precio_unitario, subtotal) VALUES (?,?,?,?,?,?,?,?)",
+        [r.insertId, f.materia_prima_id, f.codigo, f.nombre, f.unidad, f.cantidad, f.precio_unitario, f.subtotal],
+      );
+    }
+    await conn.commit();
+    return { id: r.insertId, numero, proveedor_nombre: prov.nombre, empresa: emp, items: filas, total: Math.round(total * 100) / 100 };
+  } catch (e) {
+    if (conn) { try { await conn.rollback(); } catch { /* */ } }
+    throw e;
+  } finally { if (conn) conn.release(); }
+}
+
+// Buscadores tolerantes (por nombre/código) para que Francisco resuelva proveedor y materias al crear una OC.
+async function buscarProveedores(db, q) {
+  const t = String(q || "").trim();
+  if (!t) return [];
+  const [rows] = await db.query("SELECT id, nombre, telefono FROM proveedores WHERE nombre LIKE ? ORDER BY nombre ASC LIMIT 8", [`%${t}%`]);
+  return rows;
+}
+async function buscarMaterias(db, q) {
+  const t = String(q || "").trim();
+  if (!t) return [];
+  const [rows] = await db.query("SELECT id, codigo, nombre, unidad_medida AS unidad FROM materias_primas WHERE codigo = ? OR nombre LIKE ? ORDER BY (codigo = ?) DESC, nombre ASC LIMIT 8", [t, `%${t}%`, t]);
+  return rows;
+}
+
 function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
   const PERM = requirePermiso("ordenes-compra");
   const quien = (req) => req.user?.nombre || req.user?.email || null;
+
+  // Le damos a Francisco (chat con el equipo) las acciones de OC: crear, y buscar proveedor/materia.
+  // arrancar gestión e instruir ya viven en el propio módulo de Francisco.
+  aldanaOC.configurarAcciones({ db, crearOC, buscarProveedores, buscarMaterias });
 
   const filaOC = (r, items) => ({
     id: r.id, numero: r.numero,
@@ -262,57 +329,14 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
   // Crear una OC desde cero: empresa + proveedor + materias primas con cantidades + fecha preferente.
   app.post("/api/ordenes-compra", PERM, async (req, res) => {
     const b = req.body || {};
-    const empresa = String(b.empresa || "").toUpperCase();
-    if (!EMPRESAS[empresa]) return res.status(400).json({ error: "Elegí desde qué empresa se emite (Conoplas o Serenplas)." });
-    if (!b.proveedor_id) return res.status(400).json({ error: "Elegí un proveedor." });
-    const items = Array.isArray(b.items) ? b.items.filter((i) => i && i.materia_prima_id && Number(i.cantidad) > 0) : [];
-    if (!items.length) return res.status(400).json({ error: "Agregá al menos una materia prima con su cantidad." });
-
-    let conn;
     try {
-      conn = await db.getConnection();
-      await conn.beginTransaction();
-
-      const [[prov]] = await conn.query("SELECT id, nombre, telefono, contacto, direccion FROM proveedores WHERE id = ?", [Number(b.proveedor_id)]);
-      if (!prov) { await conn.rollback(); return res.status(400).json({ error: "El proveedor no existe." }); }
-
-      // Snapshot de cada renglón + costo de referencia desde mp_costos
-      let total = 0;
-      const filas = [];
-      for (const it of items) {
-        const [[mp]] = await conn.query("SELECT id, codigo, nombre, unidad_medida FROM materias_primas WHERE id = ?", [Number(it.materia_prima_id)]);
-        if (!mp) continue;
-        const [[c]] = await conn.query("SELECT costo FROM mp_costos WHERE materia_prima_id = ?", [mp.id]);
-        const cantidad = Number(it.cantidad);
-        const precio = c && c.costo != null ? Number(c.costo) : null;
-        const subtotal = precio != null ? Math.round(precio * cantidad * 100) / 100 : null;
-        if (subtotal != null) total += subtotal;
-        filas.push({ materia_prima_id: mp.id, codigo: mp.codigo, nombre: mp.nombre, unidad: mp.unidad_medida || null, cantidad, precio_unitario: precio, subtotal });
-      }
-      if (!filas.length) { await conn.rollback(); return res.status(400).json({ error: "No se encontraron las materias primas elegidas." }); }
-
-      const numero = await proximoNumero(conn, empresa);
-      const fechaPref = b.fecha_preferente ? String(b.fecha_preferente).slice(0, 10) : null;
-      const direccion = b.direccion_entrega ? String(b.direccion_entrega).slice(0, 300) : (prov.direccion || null);
-
-      const [r] = await conn.query(
-        `INSERT INTO ordenes_compra (numero, empresa, empresa_cuit, proveedor_id, proveedor_nombre, proveedor_telefono, proveedor_contacto, direccion_entrega, fecha_preferente, estado, total_referencia, observaciones, creado_por_id, creado_por)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [numero, empresa, EMPRESAS[empresa].cuit, prov.id, prov.nombre, prov.telefono || null, prov.contacto || null, direccion, fechaPref, "BORRADOR", Math.round(total * 100) / 100, b.observaciones ? String(b.observaciones).slice(0, 2000) : null, req.user?.id ?? null, quien(req)],
-      );
-      for (const f of filas) {
-        await conn.query(
-          "INSERT INTO orden_compra_items (oc_id, materia_prima_id, codigo, nombre, unidad, cantidad, precio_unitario, subtotal) VALUES (?,?,?,?,?,?,?,?)",
-          [r.insertId, f.materia_prima_id, f.codigo, f.nombre, f.unidad, f.cantidad, f.precio_unitario, f.subtotal],
-        );
-      }
-      await conn.commit();
-      res.json({ id: r.insertId, numero });
+      const r = await crearOC(db, { empresa: b.empresa, proveedor_id: b.proveedor_id, items: b.items, fecha_preferente: b.fecha_preferente, observaciones: b.observaciones, direccion_entrega: b.direccion_entrega, creado_por_id: req.user?.id ?? null, creado_por: quien(req) });
+      res.json({ id: r.id, numero: r.numero });
     } catch (e) {
-      if (conn) { try { await conn.rollback(); } catch { /* */ } }
       console.error("OC crear", e);
-      res.status(500).json({ error: "No se pudo crear la orden de compra." });
-    } finally { if (conn) conn.release(); }
+      // Los errores de validación de crearOC son mensajes cortos para el usuario.
+      res.status(/no se pudo|error/i.test(e.message) ? 500 : 400).json({ error: e.message || "No se pudo crear la orden de compra." });
+    }
   });
 
   // "Aldana entra en acción": dispara la gestión con el proveedor (por ahora marca el estado;
