@@ -69,6 +69,7 @@ function Autocompletar({ valor, onTexto, onElegir, sugerencias, placeholder, ren
 
 export default function OrdenesCompra({ esAdmin }) {
   const [equipo, setEquipo] = useState(false);
+  const [tab, setTab] = useState("ordenes"); // "ordenes" | "conversaciones" (solo admin)
   const [desde, setDesde] = useState(() => new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10));
   const [hasta, setHasta] = useState(() => new Date().toISOString().slice(0, 10));
   const [fProv, setFProv] = useState("");
@@ -120,6 +121,16 @@ export default function OrdenesCompra({ esAdmin }) {
         </div>
       </div>
 
+      {esAdmin && (
+        <div className="flex items-center gap-1 mb-6 bg-white/[0.04] border border-white/[0.07] rounded-xl p-1 w-fit">
+          <button onClick={() => setTab("ordenes")} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${tab === "ordenes" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>Órdenes</button>
+          <button onClick={() => setTab("conversaciones")} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${tab === "conversaciones" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>Conversaciones</button>
+        </div>
+      )}
+
+      {tab === "conversaciones" && esAdmin && <ConversacionesPanel />}
+
+      {tab === "ordenes" && (<>
       {/* Búsqueda */}
       <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -182,6 +193,7 @@ export default function OrdenesCompra({ esAdmin }) {
           })}
         </div>
       )}
+      </>)}
 
       {nueva && <NuevaOC proveedores={proveedores} onCerrar={() => setNueva(false)} onCreada={async () => { setNueva(false); await refrescar(); }} />}
       {detalle && <DetalleOC oc={detalle} esAdmin={esAdmin} onCerrar={() => setDetalle(null)} onCambio={async () => { await abrir(detalle.id); await refrescar(); }} />}
@@ -191,6 +203,90 @@ export default function OrdenesCompra({ esAdmin }) {
 }
 
 // ---------------- Nueva OC ----------------
+// Pestaña admin: todas las conversaciones de Francisco (compras) en un lugar, con el chat y "limpiar pasado".
+const TIPO_CONV = {
+  EQUIPO: { t: "Equipo", cls: "bg-emerald-950/50 text-emerald-300 border-emerald-800/60" },
+  PROVEEDOR: { t: "Proveedor", cls: "bg-sky-950/50 text-sky-300 border-sky-800/60" },
+  OTRO: { t: "Sin identificar", cls: "bg-zinc-800 text-zinc-400 border-zinc-700" },
+};
+function ConversacionesPanel() {
+  const [lista, setLista] = useState(null);
+  const [sel, setSel] = useState(null);
+  const [msgs, setMsgs] = useState(null);
+  const [limpiando, setLimpiando] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    (async () => { try { const d = await pedir("/api/ordenes-compra/conversaciones"); if (vivo) setLista(d); } catch { if (vivo) setLista([]); } })();
+    return () => { vivo = false; };
+  }, []);
+  const abrir = async (c) => {
+    setSel(c); setMsgs(null);
+    try { const d = await pedir(`/api/ordenes-compra/conversaciones/${c.id}/mensajes`); setMsgs(d.mensajes || []); } catch { setMsgs([]); }
+  };
+  const limpiar = async () => {
+    if (!sel) return;
+    if (!confirm(`¿Limpiar el pasado de ${sel.nombre || sel.telefono}? Francisco deja de mirar lo que se habló antes (por ejemplo, cuando este número habló con Aldana como cliente).`)) return;
+    setLimpiando(true);
+    try { await pedir(`/api/ordenes-compra/conversaciones/${sel.id}/limpiar`, { method: "POST", body: {} }); } catch { /* */ } finally { setLimpiando(false); }
+  };
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4">
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden max-h-[70vh] overflow-y-auto">
+        {lista === null ? (
+          <p className="text-xs text-zinc-500 flex items-center gap-1.5 p-4"><Loader2 size={12} className="animate-spin" /> Cargando…</p>
+        ) : lista.length === 0 ? (
+          <p className="text-xs text-zinc-500 p-4 text-center">Todavía no hay conversaciones de compras.</p>
+        ) : lista.map((c) => {
+          const tp = TIPO_CONV[c.tipo] || TIPO_CONV.OTRO;
+          return (
+            <button key={c.id} onClick={() => abrir(c)} className={`w-full text-left px-3 py-3 border-b border-white/[0.05] hover:bg-white/[0.04] transition-colors ${sel?.id === c.id ? "bg-white/[0.06]" : ""}`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-white truncate">{c.nombre || c.telefono}</span>
+                <Pill cls={tp.cls}>{tp.t}</Pill>
+              </div>
+              <p className="text-[11px] text-zinc-500 truncate mt-0.5">{c.ultimo_texto || c.telefono}</p>
+            </button>
+          );
+        })}
+      </div>
+      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 min-h-[300px] max-h-[70vh] overflow-y-auto flex flex-col">
+        {!sel ? (
+          <p className="text-sm text-zinc-600 m-auto">Elegí una conversación para ver el chat.</p>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-white/[0.06]">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-white truncate">{sel.nombre || sel.telefono}</p>
+                <p className="text-[11px] text-zinc-500 inline-flex items-center gap-1"><Phone size={11} /> {sel.telefono}</p>
+              </div>
+              <button onClick={limpiar} disabled={limpiando} className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-300 text-xs font-bold disabled:opacity-50" title="Francisco deja de mirar lo anterior">
+                {limpiando ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />} Limpiar pasado
+              </button>
+            </div>
+            <div className="space-y-2 flex-1">
+              {msgs === null ? (
+                <p className="text-xs text-zinc-500 flex items-center gap-1.5 py-2"><Loader2 size={12} className="animate-spin" /> Cargando…</p>
+              ) : msgs.length === 0 ? (
+                <p className="text-xs text-zinc-500 py-2 text-center">Sin mensajes.</p>
+              ) : msgs.map((m) => {
+                const saliente = m.direccion === "OUT";
+                return (
+                  <div key={m.id} className={`flex ${saliente ? "justify-end" : "justify-start"}`}>
+                    <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${saliente ? "bg-[#FF5A00]/15 border border-[#FF5A00]/25 text-orange-50 rounded-br-sm" : "bg-white/[0.06] border border-white/[0.08] text-zinc-100 rounded-bl-sm"}`}>
+                      <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5 opacity-60">{saliente ? "Francisco" : (sel.tipo === "EQUIPO" ? "Equipo" : "Proveedor")}</p>
+                      <p className="whitespace-pre-wrap break-words leading-snug">{m.texto}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // Panel admin: equipo de compras (jefes/colegas que hablan con Francisco como parte del equipo).
 function EquipoCompras({ onCerrar }) {
   const [lista, setLista] = useState(null);
