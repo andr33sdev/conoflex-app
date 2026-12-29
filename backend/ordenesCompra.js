@@ -172,6 +172,41 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
     } catch (e) { console.error("OC equipo borrar", e); res.status(500).json({ error: "No se pudo eliminar." }); }
   });
 
+  // Todas las conversaciones de Francisco (línea de compras) en un solo lugar, sin entrar OC por OC.
+  // Solo admin. También va antes de "/:id". Clasifica cada chat: equipo, proveedor u otro.
+  app.get("/api/ordenes-compra/conversaciones", PERM, async (req, res) => {
+    try {
+      if (!(await soloAdmin(req, res))) return;
+      const [convs] = await db.query("SELECT id, telefono, nombre, ultimo_texto, ultimo_mensaje_en, no_leidos, linea_desde FROM wa_conversaciones WHERE linea = 'COMPRAS' ORDER BY ultimo_mensaje_en DESC LIMIT 200");
+      const [equipo] = await db.query("SELECT telefono FROM oc_equipo");
+      const [provs] = await db.query("SELECT DISTINCT proveedor_telefono AS t, proveedor_nombre AS n FROM ordenes_compra WHERE proveedor_telefono IS NOT NULL");
+      const setEquipo = new Set(equipo.map((e) => ult10(e.telefono)));
+      const mapProv = new Map(provs.map((p) => [ult10(p.t), p.n]));
+      res.json(convs.map((c) => {
+        const t = ult10(c.telefono);
+        const tipo = setEquipo.has(t) ? "EQUIPO" : mapProv.has(t) ? "PROVEEDOR" : "OTRO";
+        return { id: c.id, telefono: c.telefono, nombre: c.nombre || mapProv.get(t) || null, tipo, ultimo_texto: c.ultimo_texto, ultimo_mensaje_en: c.ultimo_mensaje_en, no_leidos: Number(c.no_leidos) || 0 };
+      }));
+    } catch (e) { console.error("OC conversaciones", e); res.status(500).json({ error: "No se pudieron traer las conversaciones." }); }
+  });
+
+  app.get("/api/ordenes-compra/conversaciones/:id/mensajes", PERM, async (req, res) => {
+    try {
+      if (!(await soloAdmin(req, res))) return;
+      const [mensajes] = await db.query("SELECT id, direccion, autor, tipo, texto, created_at FROM wa_mensajes WHERE conversacion_id = ? AND error IS NULL ORDER BY id ASC", [Number(req.params.id)]);
+      res.json({ mensajes });
+    } catch (e) { console.error("OC conv mensajes", e); res.status(500).json({ error: "No se pudieron traer los mensajes." }); }
+  });
+
+  // Limpiar el pasado: Francisco deja de mirar lo anterior (p. ej. cuando el número habló con Aldana como cliente).
+  app.post("/api/ordenes-compra/conversaciones/:id/limpiar", PERM, async (req, res) => {
+    try {
+      if (!(await soloAdmin(req, res))) return;
+      await db.query("UPDATE wa_conversaciones SET linea_desde = NOW() WHERE id = ?", [Number(req.params.id)]);
+      res.json({ ok: true });
+    } catch (e) { console.error("OC conv limpiar", e); res.status(500).json({ error: "No se pudo limpiar." }); }
+  });
+
   // Listado: NUNCA devuelve nada sin un rango de fechas. Filtros opcionales por proveedor y producto.
   app.get("/api/ordenes-compra", PERM, async (req, res) => {
     try {

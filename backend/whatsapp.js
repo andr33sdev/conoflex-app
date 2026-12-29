@@ -478,7 +478,7 @@ async function asegurarTablasWhatsapp(db) {
   )`);
   // Último mensaje del cliente ya respondido, ficha de memoria, fecha del último saludo (para no saludar dos veces por día),
   // bonificación acordada del cliente (% que Aldana aplica sola), CUIT y última zona de envío juntada.
-  for (const [col, def] of [["ultimo_in_respondido", "INT NULL"], ["memoria", "TEXT NULL"], ["ultimo_saludo_en", "DATE NULL"], ["bonificacion", "DECIMAL(5,2) NOT NULL DEFAULT 0"], ["cuit", "VARCHAR(20) NULL"], ["envio_zona", "VARCHAR(200) NULL"], ["linea", "VARCHAR(10) NULL"]]) {
+  for (const [col, def] of [["ultimo_in_respondido", "INT NULL"], ["memoria", "TEXT NULL"], ["ultimo_saludo_en", "DATE NULL"], ["bonificacion", "DECIMAL(5,2) NOT NULL DEFAULT 0"], ["cuit", "VARCHAR(20) NULL"], ["envio_zona", "VARCHAR(200) NULL"], ["linea", "VARCHAR(10) NULL"], ["linea_desde", "DATETIME NULL"]]) {
     const [c] = await db.query("SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'wa_conversaciones' AND column_name = ?", [col]);
     if (!c.length) await db.query(`ALTER TABLE wa_conversaciones ADD COLUMN ${col} ${def}`);
   }
@@ -791,7 +791,9 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
     const esOC = !!(cfg().ocPhoneId && m.phoneNumberId && m.phoneNumberId === cfg().ocPhoneId);
     const conv = await asegurarConversacion(m.telefono, m.nombre);
     if (esOC && conv.linea !== "COMPRAS") {
-      await db.query("UPDATE wa_conversaciones SET linea = 'COMPRAS' WHERE id = ?", [conv.id]).catch(() => {});
+      // Al pasar a compras, se marca el corte: Francisco ignora el historial previo de ventas (Aldana),
+      // así no arrastra cotizaciones ni pedidos viejos de cuando este número habló como cliente.
+      await db.query("UPDATE wa_conversaciones SET linea = 'COMPRAS', linea_desde = COALESCE(linea_desde, NOW()) WHERE id = ?", [conv.id]).catch(() => {});
       conv.linea = "COMPRAS";
     }
     // Primero se reserva el id del mensaje (evita procesar dos veces el mismo audio).
@@ -832,7 +834,9 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
     try {
       const [[conv]] = await db.query("SELECT * FROM wa_conversaciones WHERE id = ?", [conversacionId]);
       if (!conv || !botPuedeResponder({ global: await botGlobal(), pausadoHasta: conv.pausado_hasta })) return;
-      const [mensajes] = await db.query("SELECT id, direccion, tipo, texto FROM (SELECT id, direccion, tipo, texto FROM wa_mensajes WHERE conversacion_id = ? AND error IS NULL ORDER BY id DESC LIMIT ?) t ORDER BY id", [conversacionId, MAX_HISTORIAL]);
+      // Si hay corte de línea (linea_desde), solo se mira el historial desde ese momento: así Francisco
+      // no ve lo que este número habló antes con Aldana (ventas). En ventas el corte es NULL y no filtra.
+      const [mensajes] = await db.query("SELECT id, direccion, tipo, texto FROM (SELECT id, direccion, tipo, texto FROM wa_mensajes WHERE conversacion_id = ? AND error IS NULL AND (? IS NULL OR created_at >= ?) ORDER BY id DESC LIMIT ?) t ORDER BY id", [conversacionId, conv.linea_desde, conv.linea_desde, MAX_HISTORIAL]);
       const hasta = ultimoSinResponder(mensajes, conv.ultimo_in_respondido);
       if (!hasta) return; // ya se respondió todo
       await db.query("UPDATE wa_conversaciones SET ultimo_in_respondido = ? WHERE id = ?", [hasta, conversacionId]);

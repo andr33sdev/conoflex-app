@@ -295,7 +295,7 @@ async function instruir(ocId, instruccion) {
   if (!oc) throw new Error("No existe la OC.");
   if (!oc.proveedor_telefono) throw new Error("El proveedor no tiene WhatsApp cargado.");
   const conv = await D.asegurarConversacion(oc.proveedor_telefono, oc.proveedor_nombre);
-  const [mensajes] = await db.query("SELECT id, direccion, tipo, texto FROM (SELECT id, direccion, tipo, texto FROM wa_mensajes WHERE conversacion_id = ? AND error IS NULL ORDER BY id DESC LIMIT 30) t ORDER BY id", [conv.id]);
+  const [mensajes] = await db.query("SELECT id, direccion, tipo, texto FROM (SELECT id, direccion, tipo, texto FROM wa_mensajes WHERE conversacion_id = ? AND error IS NULL AND (? IS NULL OR created_at >= ?) ORDER BY id DESC LIMIT 30) t ORDER BY id", [conv.id, conv.linea_desde, conv.linea_desde]);
   const contents = historial(mensajes);
   // Le sumamos la instrucción como último turno del equipo para que Aldana la ejecute ahora.
   contents.push({ role: "user", text: `[Indicación interna del equipo de compras, no es el proveedor: ${String(instruccion).trim()}]` });
