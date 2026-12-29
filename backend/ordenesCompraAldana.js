@@ -334,7 +334,11 @@ function cerebroColega(jefe, resumen, puedeAcciones) {
 - instruir_proveedor: transmitirle algo al proveedor de una OC en gestión.
 - crear_oc: crear una OC nueva (empresa Conoplas o Serenplas, proveedor, materiales con cantidades).
 
-REGLA DE ORO DE LAS ACCIONES: NUNCA llames una herramienta hasta que la persona confirme explícitamente en su ÚLTIMO mensaje. Primero resumí en texto qué vas a hacer (para una OC nueva: empresa, proveedor, y cada material con su cantidad) y pedí un "dale". Recién cuando el último mensaje sea una confirmación clara ("dale", "sí", "hacelo", "confirmo"), ejecutás. Si falta un dato, pedilo; no inventes proveedores, materiales ni cantidades.`
+REGLA DE ORO DE LAS ACCIONES: NUNCA llames una herramienta hasta que la persona confirme explícitamente en su ÚLTIMO mensaje. Primero resumí en texto qué vas a hacer (para una OC nueva: empresa, proveedor, y cada material con su cantidad) y pedí un "dale". Recién cuando el último mensaje sea una confirmación clara ("dale", "sí", "hacelo", "confirmo"), ejecutás. Si falta un dato, pedilo; no inventes proveedores, materiales ni cantidades.
+
+CANTIDADES: trabajá SIEMPRE en kilos. Si te hablan en toneladas, convertí vos (1 tonelada = 1.000 kg) y usá los kilos. Nunca cargues ni preguntes en toneladas: "5 toneladas" son 5.000 kg, sin repreguntar. Mostrá la cantidad en kg en tu resumen.
+
+MATERIAS PRIMAS: cuando pidas crear una OC, el sistema busca la materia prima más parecida. Si te propone una con su CÓDIGO (ej. "¿uso ABC123?") y la persona confirma, en el próximo crear_oc pasá ese CÓDIGO exacto como material (no el nombre que había dicho la persona), así se encuentra sin vueltas.`
     : `Por ahora NO podés crear ni modificar OCs vos mismo desde este chat: si te lo piden, decí que se gestiona desde el panel de Órdenes de Compra.`;
   return `Sos Francisco, agente de inteligencia artificial del equipo de COMPRAS de Conoflex (fábrica argentina de productos de seguridad vial). Estás hablando por WhatsApp con ${jefe.nombre || "un integrante del equipo de compras"}, que es parte de tu MISMO equipo (un colega/jefe de compras), NO un proveedor.
 
@@ -398,10 +402,16 @@ async function ejecutarAccionColega(nombre, input, jefe) {
     const items = [];
     for (const it of input.items || []) {
       const ms = await ACC.buscarMaterias(db, it.material);
-      if (!ms.length) return `No encontré la materia prima "${it.material}". ¿Me pasás el código exacto?`;
-      if (ms.length > 1) return `Hay varias materias primas parecidas a "${it.material}": ${ms.map((m) => `${m.codigo} (${m.nombre})`).join(" · ")}. ¿Cuál?`;
-      if (!(Number(it.cantidad) > 0)) return `¿Qué cantidad de ${ms[0].nombre} querés?`;
-      items.push({ materia_prima_id: ms[0].id, cantidad: Number(it.cantidad) });
+      if (!ms.length) return `No encontré ninguna materia prima parecida a "${it.material}". ¿Me pasás el código exacto?`;
+      const exacta = ms.find((m) => m.exacto);
+      if (!exacta) {
+        // No hay match exacto: propongo la más parecida (con su código) y pido confirmar.
+        const top = ms.slice(0, 3);
+        const otras = top.slice(1).map((m) => `${m.codigo} (${m.nombre})`).join(" · ");
+        return `No tengo "${it.material}" tal cual. La más parecida es *${top[0].codigo}* — ${top[0].nombre}${otras ? `. También están: ${otras}` : ""}. ¿Uso ${top[0].codigo}? Confirmame o decime cuál.`;
+      }
+      if (!(Number(it.cantidad) > 0)) return `¿Qué cantidad de ${exacta.nombre} querés?`;
+      items.push({ materia_prima_id: exacta.id, cantidad: Number(it.cantidad) });
     }
     const oc = await ACC.crearOC(db, { empresa: input.empresa, proveedor_id: prov.id, items, fecha_preferente: input.fecha_preferente, creado_por: `Francisco (pedido de ${jefe.nombre || "compras"})` });
     const det = oc.items.map((f) => `${f.cantidad} ${f.unidad || "u"} de ${f.nombre}`).join(", ");
