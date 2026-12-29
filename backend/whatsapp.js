@@ -13,6 +13,7 @@
 // Variables del .env:
 //   WHATSAPP_TOKEN            token permanente (usuario del sistema de Meta Business)
 //   WHATSAPP_PHONE_NUMBER_ID  id del número (no es el número de teléfono)
+//   WHATSAPP_OC_PHONE_NUMBER_ID (opcional) id del número dedicado a compras/OC (mismo WABA). Si falta, compras usa el número de siempre.
 //   WHATSAPP_VERIFY_TOKEN     texto cualquiera, el mismo que se carga en Meta al configurar el webhook
 //   WHATSAPP_APP_SECRET       "clave secreta de la app" de Meta: valida que los avisos vengan de Meta
 //   WHATSAPP_PUBLIC_BASE      (opcional) dirección pública para las fotos, por defecto https://conoflex-app.vercel.app
@@ -40,6 +41,8 @@ const ROLES_AVISO = ["ADMIN", "COMERCIAL"];
 const cfg = () => ({
   token: process.env.WHATSAPP_TOKEN || "",
   phoneId: process.env.WHATSAPP_PHONE_NUMBER_ID || "",
+  // Número aparte dedicado a compras/OC (mismo WABA y token). Opcional: si falta, todo usa el de siempre.
+  ocPhoneId: process.env.WHATSAPP_OC_PHONE_NUMBER_ID || "",
   verifyToken: process.env.WHATSAPP_VERIFY_TOKEN || "",
   appSecret: process.env.WHATSAPP_APP_SECRET || "",
   version: process.env.WHATSAPP_API_VERSION || "v23.0",
@@ -68,7 +71,7 @@ function extraerMensajes(body) {
       const nombres = new Map((v.contacts || []).map((c) => [String(c.wa_id), c?.profile?.name || null]));
       for (const m of v.messages) {
         if (!m?.id || !m?.from) continue;
-        const base = { waId: String(m.id), telefono: String(m.from), nombre: nombres.get(String(m.from)) || null, tipo: String(m.type || "desconocido"), texto: null, mediaId: null, mime: null, ts: Number(m.timestamp) || null };
+        const base = { waId: String(m.id), telefono: String(m.from), nombre: nombres.get(String(m.from)) || null, tipo: String(m.type || "desconocido"), texto: null, mediaId: null, mime: null, ts: Number(m.timestamp) || null, phoneNumberId: String(v?.metadata?.phone_number_id || "") };
         if (m.type === "text") base.texto = String(m.text?.body || "");
         else if (m.type === "image") Object.assign(base, { mediaId: m.image?.id, mime: m.image?.mime_type, texto: m.image?.caption || null });
         else if (m.type === "audio") Object.assign(base, { mediaId: m.audio?.id, mime: m.audio?.mime_type });
@@ -475,7 +478,7 @@ async function asegurarTablasWhatsapp(db) {
   )`);
   // Último mensaje del cliente ya respondido, ficha de memoria, fecha del último saludo (para no saludar dos veces por día),
   // bonificación acordada del cliente (% que Aldana aplica sola), CUIT y última zona de envío juntada.
-  for (const [col, def] of [["ultimo_in_respondido", "INT NULL"], ["memoria", "TEXT NULL"], ["ultimo_saludo_en", "DATE NULL"], ["bonificacion", "DECIMAL(5,2) NOT NULL DEFAULT 0"], ["cuit", "VARCHAR(20) NULL"], ["envio_zona", "VARCHAR(200) NULL"]]) {
+  for (const [col, def] of [["ultimo_in_respondido", "INT NULL"], ["memoria", "TEXT NULL"], ["ultimo_saludo_en", "DATE NULL"], ["bonificacion", "DECIMAL(5,2) NOT NULL DEFAULT 0"], ["cuit", "VARCHAR(20) NULL"], ["envio_zona", "VARCHAR(200) NULL"], ["linea", "VARCHAR(10) NULL"]]) {
     const [c] = await db.query("SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'wa_conversaciones' AND column_name = ?", [col]);
     if (!c.length) await db.query(`ALTER TABLE wa_conversaciones ADD COLUMN ${col} ${def}`);
   }
@@ -523,18 +526,19 @@ async function graph(ruta, { method = "GET", body, form } = {}) {
   return json;
 }
 
-const enviarTexto = (to, texto) => graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "text", text: { body: texto, preview_url: false } } });
+// Las funciones de envío aceptan por qué número salir (phoneId). Por defecto, el número de siempre.
+const enviarTexto = (to, texto, phoneId = cfg().phoneId) => graph(`${phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "text", text: { body: texto, preview_url: false } } });
 // Reacciona a un mensaje (una "manito" u otro emoji), para cuando no hace falta responder con texto.
-const enviarReaccion = (to, messageId, emoji = "👍") => graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "reaction", reaction: { message_id: messageId, emoji } } });
+const enviarReaccion = (to, messageId, emoji = "👍", phoneId = cfg().phoneId) => graph(`${phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "reaction", reaction: { message_id: messageId, emoji } } });
 const enviarImagen = (to, link, caption) => graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "image", image: { link, caption } } });
 
-async function enviarDocumento(to, { nombre, datos }) {
+async function enviarDocumento(to, { nombre, datos }, phoneId = cfg().phoneId) {
   const form = new FormData();
   form.append("messaging_product", "whatsapp");
   form.append("type", "application/pdf");
   form.append("file", new Blob([datos], { type: "application/pdf" }), nombre);
-  const subida = await graph(`${cfg().phoneId}/media`, { method: "POST", form });
-  return graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "document", document: { id: subida.id, filename: nombre } } });
+  const subida = await graph(`${phoneId}/media`, { method: "POST", form });
+  return graph(`${phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", to, type: "document", document: { id: subida.id, filename: nombre } } });
 }
 
 /** Normaliza un teléfono argentino al formato que pide Meta (sin +, con 549 adelante).
@@ -550,14 +554,14 @@ function normalizarTelefono(tel) {
 
 /** Envía una plantilla aprobada por Meta, con un PDF en el encabezado (header documento) y
  *  variables de texto en el cuerpo. Sirve para avisar fuera de la ventana de 24 hs. */
-async function enviarPlantillaDocumento(to, { plantilla, idioma = "es", variables = [], documento } = {}) {
+async function enviarPlantillaDocumento(to, { plantilla, idioma = "es", variables = [], documento } = {}, phoneId = cfg().phoneId) {
   const components = [];
   if (documento) {
     const form = new FormData();
     form.append("messaging_product", "whatsapp");
     form.append("type", "application/pdf");
     form.append("file", new Blob([documento.datos], { type: "application/pdf" }), documento.nombre);
-    const subida = await graph(`${cfg().phoneId}/media`, { method: "POST", form });
+    const subida = await graph(`${phoneId}/media`, { method: "POST", form });
     components.push({ type: "header", parameters: [{ type: "document", document: { id: subida.id, filename: documento.nombre } }] });
   }
   if (variables.length) components.push({ type: "body", parameters: variables.map((v) => ({ type: "text", text: String(v) })) });
@@ -567,7 +571,7 @@ async function enviarPlantillaDocumento(to, { plantilla, idioma = "es", variable
   let ultimoError;
   for (const code of candidatos) {
     try {
-      return await graph(`${cfg().phoneId}/messages`, {
+      return await graph(`${phoneId}/messages`, {
         method: "POST",
         body: { messaging_product: "whatsapp", to, type: "template", template: { name: plantilla, language: { code }, components } },
       });
@@ -624,7 +628,7 @@ async function enviarAudio(to, base64mp3) {
 }
 
 /** Marca como leído y muestra "escribiendo…" mientras se arma la respuesta. Si falla no importa. */
-const marcarLeido = (waId) => graph(`${cfg().phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", status: "read", message_id: waId, typing_indicator: { type: "text" } } }).catch(() => null);
+const marcarLeido = (waId, phoneId = cfg().phoneId) => graph(`${phoneId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", status: "read", message_id: waId, typing_indicator: { type: "text" } } }).catch(() => null);
 
 async function descargarMedia(mediaId) {
   const info = await graph(mediaId);
@@ -783,11 +787,17 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
   }
 
   async function recibir(m) {
+    // ¿Entró por el número de compras? Entonces esta conversación es de la línea de compras (Aldana-OC).
+    const esOC = !!(cfg().ocPhoneId && m.phoneNumberId && m.phoneNumberId === cfg().ocPhoneId);
     const conv = await asegurarConversacion(m.telefono, m.nombre);
+    if (esOC && conv.linea !== "COMPRAS") {
+      await db.query("UPDATE wa_conversaciones SET linea = 'COMPRAS' WHERE id = ?", [conv.id]).catch(() => {});
+      conv.linea = "COMPRAS";
+    }
     // Primero se reserva el id del mensaje (evita procesar dos veces el mismo audio).
     const id = await guardarMensaje(conv.id, { waId: m.waId, direccion: "IN", autor: "CLIENTE", tipo: m.tipo, texto: m.mediaId && ["audio", "image"].includes(m.tipo) ? "…" : m.texto });
     if (!id) return;
-    marcarLeido(m.waId);
+    marcarLeido(m.waId, esOC ? cfg().ocPhoneId : undefined);
     if (m.mediaId && ["audio", "image"].includes(m.tipo)) {
       // Mientras se mira la foto o se escucha el audio, el bot no responde: si no, contestaría sin verla.
       procesandoMedia.set(conv.id, (procesandoMedia.get(conv.id) || 0) + 1);
@@ -828,10 +838,13 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
       await db.query("UPDATE wa_conversaciones SET ultimo_in_respondido = ? WHERE id = ?", [hasta, conversacionId]);
       // ¿Es un proveedor con una orden de compra en gestión? Entonces responde Aldana-compras
       // (precio y disponibilidad), no la vendedora. No afecta a ningún cliente.
+      const esCompras = conv.linea === "COMPRAS";
       try {
         const ocProv = await aldanaOC.ocActivaDeTelefono(db, conv.telefono);
         if (ocProv) { await aldanaOC.responderProveedor(ocProv, conv, mensajes); return; }
-      } catch (e) { console.error("[whatsapp] OC proveedor:", e.message); }
+      } catch (e) { console.error("[whatsapp] OC proveedor:", e.message); if (esCompras) return; }
+      // En la línea de compras la vendedora nunca contesta: si no hay OC activa, lo toma una persona.
+      if (esCompras) { await derivar(conv, "Mensaje en la línea de compras sin OC activa."); return; }
       // ¿Ya lo saludamos hoy? (para que no salude dos veces en el día)
       const hoy = new Date().toISOString().slice(0, 10);
       const saludoGuardado = conv.ultimo_saludo_en ? new Date(conv.ultimo_saludo_en).toISOString().slice(0, 10) : null;
@@ -935,8 +948,17 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
   }
 
   // Aldana también gestiona órdenes de compra con proveedores: le damos la misma infraestructura
-  // de envío y de conversación (sin afectar en nada el flujo de clientes).
-  aldanaOC.configurar({ db, enviarTexto, enviarReaccion, enviarDocumento, enviarPlantilla: enviarPlantillaDocumento, guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO });
+  // de envío y de conversación (sin afectar en nada el flujo de clientes). Si hay número de compras
+  // configurado, Aldana-OC sale por ese número; si no, usa el de siempre (todo sigue igual).
+  const phoneOC = () => cfg().ocPhoneId || cfg().phoneId;
+  aldanaOC.configurar({
+    db,
+    enviarTexto: (to, texto) => enviarTexto(to, texto, phoneOC()),
+    enviarReaccion: (to, messageId, emoji) => enviarReaccion(to, messageId, emoji, phoneOC()),
+    enviarDocumento: (to, doc) => enviarDocumento(to, doc, phoneOC()),
+    enviarPlantilla: (to, opciones) => enviarPlantillaDocumento(to, opciones, phoneOC()),
+    guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO,
+  });
 
   return { recibir, pensar, enviarPersona, botGlobal, responder, contexto, guardarMensaje, asegurarConversacion, derivar, fotosDir };
 }
