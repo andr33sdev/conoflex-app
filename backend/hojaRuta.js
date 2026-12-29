@@ -201,6 +201,16 @@ async function editarDespacho(db, { id, datos, usuario }) {
   if (!puedeEditar(f, usuario)) throw err(403, `Solo ${f.creado_por || "quien lo cargó"} o un administrador puede modificar este despacho.`);
   if (f.estado !== "PROGRAMADO") throw err(409, "Este despacho ya no está programado: reabrilo para modificarlo.");
   const d = validarDespacho({ ...datos, articulos: datos?.articulos ?? aFila(f).articulos });
+  // Sumar OPs a un despacho es cargar trabajo nuevo: respeta el mismo corte de las 15:00 que crear.
+  // Editar lo demás (dirección, prioridad, etc.) sin agregar OPs se puede siempre, aunque el día ya cerró.
+  const opsAntes = new Set(listarOps(f.op));
+  const agregaOps = listarOps(d.op).some((o) => !opsAntes.has(o));
+  if (agregaOps) {
+    const minima = fechaMinimaDespacho();
+    if (d.fecha_despacho < minima) {
+      throw err(400, `No podés sumar OPs a un día que ya cerró a las 15:00. El primer día que podés cargar ahora es el ${diaBonito(minima)}.`);
+    }
+  }
   await db.query(
     `UPDATE hoja_ruta SET op=?, cliente=?, fecha_despacho=?, tipo_entrega=?, direccion=?, transporte_nombre=?, prioridad=?, contacto_nombre=?, contacto_telefono=?, observaciones=?, articulos=?, actualizado_por=?, actualizado_en=NOW() WHERE id=?`,
     [d.op, d.cliente, d.fecha_despacho, d.tipo_entrega, d.direccion, d.transporte_nombre, d.prioridad, d.contacto_nombre, d.contacto_telefono, d.observaciones, d.articulos, limpiar(usuario?.nombre, 120) || null, id],

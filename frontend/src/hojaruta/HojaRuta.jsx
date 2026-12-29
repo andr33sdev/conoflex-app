@@ -126,8 +126,29 @@ function Formulario({ inicial, onCerrar, onGuardado }) {
   const [pendientes, setPendientes] = useState(null); // OP sin despachar del cliente elegido
   const [selOps, setSelOps] = useState([]);
   const [manual, setManual] = useState(false);
+  // Edición: OPs que ya tiene el despacho (se pueden quitar) y otras OPs sin despachar del cliente para sumar.
+  const [opsDespacho, setOpsDespacho] = useState(() => listaOps(inicial?.op || ""));
+  const [agregables, setAgregables] = useState(editando ? null : []);
+  const [agregar, setAgregar] = useState([]);
   const timer = useRef(null);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  // El día ya cerró a las 15:00: no se pueden sumar OPs (sí editar lo demás). Mismo corte que el backend.
+  const cerrado = editando && !!f.fecha_despacho && f.fecha_despacho < fechaMinimaDespacho();
+
+  // Al abrir en edición, traigo las otras OPs sin despachar del cliente (las que no están ya en el despacho).
+  useEffect(() => {
+    if (!editando || !inicial?.cliente) return;
+    let vivo = true;
+    (async () => {
+      try {
+        const r = await pedir(`/api/hoja-ruta/pendientes?q=${encodeURIComponent(inicial.cliente)}&exacto=1`);
+        if (!vivo) return;
+        const ya = new Set(listaOps(inicial.op));
+        setAgregables((r.clientes?.[0]?.ops || []).filter((o) => !ya.has(o.op)));
+      } catch { if (vivo) setAgregables([]); }
+    })();
+    return () => { vivo = false; };
+  }, [editando, inicial?.cliente, inicial?.op]);
 
   // Cliente habitual: completa cómo se entregó la última vez.
   const aplicarHabitual = (c) => {
@@ -170,7 +191,18 @@ function Formulario({ inicial, onCerrar, onGuardado }) {
   const guardar = async (e) => {
     e.preventDefault(); setError(""); setGuardando(true);
     try {
-      if (editando) { onGuardado(await pedir(`/api/hoja-ruta/${inicial.id}`, { method: "PUT", body: f })); return; }
+      if (editando) {
+        const finalOps = [...opsDespacho, ...agregar];
+        if (!finalOps.length) throw new Error("El despacho tiene que tener al menos una OP.");
+        // Los artículos que ya tenía se conservan (etiquetados por OP); los de las OPs quitadas se descartan
+        // y los de las OPs nuevas se suman. Si el despacho tenía una sola OP, se etiquetan con ella.
+        const unica = listaOps(inicial.op)[0];
+        const existentes = (f.articulos || []).map((a) => (a.op ? a : { ...a, op: unica }));
+        const conservados = existentes.filter((a) => !a.op || finalOps.includes(a.op));
+        const nuevos = (agregables || []).filter((o) => agregar.includes(o.op)).flatMap((o) => (o.articulos || []).map((a) => ({ ...a, op: o.op })));
+        onGuardado(await pedir(`/api/hoja-ruta/${inicial.id}`, { method: "PUT", body: { ...f, op: finalOps.join(", "), articulos: [...conservados, ...nuevos] } }));
+        return;
+      }
       const elegidos = (pendientes || []).filter((o) => selOps.includes(o.op));
       const aMano = f.op.trim() && !elegidos.some((o) => o.op === f.op.trim()) ? [{ op: f.op.trim(), articulos: f.articulos }] : [];
       const ops = [...elegidos, ...aMano];
@@ -192,15 +224,46 @@ function Formulario({ inicial, onCerrar, onGuardado }) {
           {editando ? (
             <>
           <div>
-            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">N.º de OP</label>
-            <div className="flex gap-2 mt-1">
-              <input className={campo} placeholder="Ej: 1234" value={f.op} onChange={(e) => set("op", e.target.value)} onBlur={() => !editando && !info && buscar()} inputMode="numeric" />
-              <button type="button" onClick={buscar} disabled={buscando || !f.op.trim()} className="px-3 rounded-md border border-zinc-700 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-40 shrink-0">{buscando ? <Loader2 size={14} className="animate-spin" /> : "Buscar"}</button>
+            <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">OPs de este despacho</label>
+            <div className="flex flex-wrap gap-1.5 mt-1.5">
+              {opsDespacho.map((op) => (
+                <span key={op} className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800/60 px-2 py-1 text-xs font-semibold text-white">
+                  OP {op}
+                  {opsDespacho.length + agregar.length > 1 && (
+                    <button type="button" onClick={() => setOpsDespacho((x) => x.filter((y) => y !== op))} className="text-zinc-500 hover:text-red-400" title="Quitar esta OP"><X size={12} /></button>
+                  )}
+                </span>
+              ))}
+              {opsDespacho.length === 0 && <span className="text-xs text-amber-400">Sin OPs: sumá al menos una.</span>}
             </div>
-            {info && (info.encontrada
-              ? <p className="text-xs text-emerald-400 mt-1.5">Encontrada: {info.cliente}{info.articulos?.length ? ` · ${info.articulos.length} artículo${info.articulos.length > 1 ? "s" : ""}` : ""}</p>
-              : <p className="text-xs text-amber-400 mt-1.5">No encontré esa OP en la planilla de ventas. Escribí el cliente a mano.</p>)}
-            {info?.ya_cargados?.length > 0 && <p className="text-xs text-amber-400 mt-1">Ya tiene despachos cargados: {info.ya_cargados.map((y) => `${y.fecha_despacho.slice(8)}/${y.fecha_despacho.slice(5, 7)} (${y.creado_por || "—"})`).join(", ")}.</p>}
+            {cerrado ? (
+              <p className="text-[11px] text-amber-400 mt-2">Este día ya cerró a las 15:00: no se pueden sumar OPs. Sí podés editar el resto.</p>
+            ) : agregables === null ? (
+              <p className="text-[11px] text-zinc-500 mt-2 flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Buscando otras OPs del cliente…</p>
+            ) : agregables.length === 0 ? (
+              <p className="text-[11px] text-zinc-500 mt-2">No hay otras OPs sin despachar de este cliente.</p>
+            ) : (
+              <div className="mt-3">
+                <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Sumar otras OPs del cliente</label>
+                <ul className="mt-1 flex flex-col gap-1.5">
+                  {agregables.map((o) => {
+                    const on = agregar.includes(o.op);
+                    return (
+                      <li key={o.op}>
+                        <label className={`flex items-start gap-2.5 rounded-md border px-3 py-2 cursor-pointer ${on ? "border-orange-500 bg-orange-500/10" : "border-zinc-700 hover:bg-zinc-800/60"}`}>
+                          <input type="checkbox" checked={on} onChange={() => setAgregar((x) => (on ? x.filter((y) => y !== o.op) : [...x, o.op]))} className="mt-1 accent-orange-500" />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2"><span className="text-sm font-bold text-white">OP {o.op}</span>{o.fecha && <span className="text-[11px] text-zinc-500">Pedido {o.fecha.slice(8)}/{o.fecha.slice(5, 7)}</span>}</span>
+                            <span className="block text-xs text-zinc-400">{o.articulos.map((a) => `${a.cantidad ? `${a.cantidad} × ` : ""}${a.modelo}`).join(" · ")}</span>
+                            {o.ya?.length > 0 && <span className="block text-[11px] text-amber-400 mt-0.5">Ya cargada para el {o.ya.map((y) => `${y.fecha_despacho.slice(8)}/${y.fecha_despacho.slice(5, 7)}${y.estado === "DESPACHADO" ? " (despachada)" : ""}`).join(", ")}</span>}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
           <div>
             <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Cliente</label>
