@@ -261,7 +261,7 @@ function AppInterna() {
         activeModule === "sugerencias-compra" && <SugerenciasCompra />}
 
       {hasAccess("ordenes-compra") &&
-        activeModule === "ordenes-compra" && <OrdenesCompra />}
+        activeModule === "ordenes-compra" && <OrdenesCompra esAdmin={usuarioActual.rol?.toUpperCase() === "ADMIN"} />}
 
       {hasAccess("clientes-nuevos") &&
         activeModule === "clientes-nuevos" && <ClientesNuevos />}
