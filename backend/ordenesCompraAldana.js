@@ -43,6 +43,18 @@ async function asegurarOCAldana(db) {
     creado_por INT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+
+  // Reset de una sola vez: Francisco olvida el historial previo de TODAS las conversaciones de compras
+  // que ya existían (lo que estos números hablaron antes, p. ej. con Aldana como ventas). No se repite:
+  // queda marcado en `reglas`. Solo se corre el reset si el UPDATE no falla, para poder reintentar.
+  await db.query("CREATE TABLE IF NOT EXISTS reglas (clave VARCHAR(100) PRIMARY KEY, valor TEXT NULL)").catch(() => {});
+  const [hecho] = await db.query("SELECT 1 FROM reglas WHERE clave = 'oc_reset_historial_v1'").catch(() => [[]]);
+  if (!hecho || !hecho.length) {
+    try {
+      await db.query("UPDATE wa_conversaciones SET linea_desde = NOW() WHERE linea = 'COMPRAS' AND linea_desde IS NULL");
+      await db.query("INSERT INTO reglas (clave, valor) VALUES ('oc_reset_historial_v1', '1') ON DUPLICATE KEY UPDATE valor = valor");
+    } catch (e) { console.warn("[OC] reset historial pendiente:", e.message); }
+  }
 }
 
 // ¿Este teléfono es de un integrante del equipo de compras (jefe/colega)? Match por últimos 10 dígitos.
