@@ -23,10 +23,15 @@ El mismo token se configura en el backend de conoflex-app en la variable de ento
 ## Base URL
 
 ```
-https://<DOMINIO-DEL-BACKEND-CONOFLEX-APP>
+https://conoflex-app.vercel.app
 ```
 
-(Andrés te pasa el dominio exacto del backend.)
+Entonces las dos rutas quedan:
+
+- `https://conoflex-app.vercel.app/api/productos-web/sync`
+- `https://conoflex-app.vercel.app/api/productos-web/sync-completo`
+
+(Alternativa directa al backend, por si el proxy diera problemas: `http://66.97.34.163:3001/api/productos-web/sync`. Preferir siempre la de Vercel, que va por HTTPS.)
 
 ## 1) Cambio puntual — al crear, editar o dar de baja un producto
 
@@ -92,7 +97,7 @@ convierte a texto plano. Alcanza con mandar estos campos (no las 60 columnas de 
 ## Ejemplo con curl
 
 ```bash
-curl -X POST "https://<DOMINIO-BACKEND>/api/productos-web/sync" \
+curl -X POST "https://conoflex-app.vercel.app/api/productos-web/sync" \
   -H "X-Sync-Token: <TOKEN_SECRETO>" \
   -H "Content-Type: application/json" \
   --data '{"prod_id":2,"prod_cod":"1570L-2R","prod_modelo":"King Cone Light","prod_precio":15.52,"prod_desc":"<p>Cono…</p>","activo":1}'
