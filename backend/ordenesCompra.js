@@ -167,8 +167,26 @@ async function buscarProveedores(db, q) {
 async function buscarMaterias(db, q) {
   const t = String(q || "").trim();
   if (!t) return [];
-  const [rows] = await db.query("SELECT id, codigo, nombre, unidad_medida AS unidad FROM materias_primas WHERE codigo = ? OR nombre LIKE ? ORDER BY (codigo = ?) DESC, nombre ASC LIMIT 8", [t, `%${t}%`, t]);
-  return rows;
+  const norm = (s) => String(s || "").toLowerCase();
+  // 1) Match exacto por código: no hay dudas.
+  const [exacto] = await db.query("SELECT id, codigo, nombre, unidad_medida AS unidad FROM materias_primas WHERE codigo = ? LIMIT 1", [t]);
+  if (exacto.length) return exacto.map((m) => ({ ...m, exacto: true }));
+  // 2) Fuzzy por palabras: trae lo que contenga alguna palabra del pedido y rankea por cuántas coinciden.
+  const tokens = t.split(/[\s\-/,.]+/).map((w) => w.trim()).filter((w) => w.length >= 2);
+  if (!tokens.length) return [];
+  const cond = tokens.map(() => "(nombre LIKE ? OR codigo LIKE ?)").join(" OR ");
+  const params = tokens.flatMap((w) => [`%${w}%`, `%${w}%`]);
+  const [rows] = await db.query(`SELECT id, codigo, nombre, unidad_medida AS unidad FROM materias_primas WHERE ${cond} LIMIT 40`, params);
+  const puntuar = (m) => {
+    const hay = `${norm(m.nombre)} ${norm(m.codigo)}`;
+    const aciertos = tokens.reduce((acc, w) => acc + (hay.includes(norm(w)) ? 1 : 0), 0);
+    const exactoNombre = norm(m.nombre) === norm(t) ? 100 : 0;
+    return aciertos + exactoNombre;
+  };
+  return rows
+    .map((m) => ({ ...m, score: puntuar(m), exacto: norm(m.nombre) === norm(t) }))
+    .sort((a, b) => b.score - a.score || a.nombre.length - b.nombre.length)
+    .slice(0, 5);
 }
 
 function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
