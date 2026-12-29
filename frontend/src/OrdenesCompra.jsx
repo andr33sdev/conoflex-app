@@ -68,6 +68,7 @@ function Autocompletar({ valor, onTexto, onElegir, sugerencias, placeholder, ren
 }
 
 export default function OrdenesCompra({ esAdmin }) {
+  const [equipo, setEquipo] = useState(false);
   const [desde, setDesde] = useState(() => new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10));
   const [hasta, setHasta] = useState(() => new Date().toISOString().slice(0, 10));
   const [fProv, setFProv] = useState("");
@@ -107,9 +108,16 @@ export default function OrdenesCompra({ esAdmin }) {
           <h1 className="text-3xl font-extrabold text-white flex items-center gap-2.5"><ShoppingBag className="text-[#FF5A00]" size={28} /> Órdenes de Compra</h1>
           <p className="text-sm text-zinc-500 mt-1">Una OC por proveedor, emitida desde Conoplas o Serenplas.</p>
         </div>
-        <button onClick={() => setNueva(true)} className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF5A00] hover:bg-orange-500 text-black font-bold text-sm transition-colors">
-          <Plus size={18} /> Nueva OC
-        </button>
+        <div className="shrink-0 flex items-center gap-2">
+          {esAdmin && (
+            <button onClick={() => setEquipo(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-100 font-bold text-sm transition-colors" title="Equipo de compras que habla con Francisco">
+              <User size={16} /> Equipo
+            </button>
+          )}
+          <button onClick={() => setNueva(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF5A00] hover:bg-orange-500 text-black font-bold text-sm transition-colors">
+            <Plus size={18} /> Nueva OC
+          </button>
+        </div>
       </div>
 
       {/* Búsqueda */}
@@ -177,11 +185,74 @@ export default function OrdenesCompra({ esAdmin }) {
 
       {nueva && <NuevaOC proveedores={proveedores} onCerrar={() => setNueva(false)} onCreada={async () => { setNueva(false); await refrescar(); }} />}
       {detalle && <DetalleOC oc={detalle} esAdmin={esAdmin} onCerrar={() => setDetalle(null)} onCambio={async () => { await abrir(detalle.id); await refrescar(); }} />}
+      {equipo && <EquipoCompras onCerrar={() => setEquipo(false)} />}
     </div>
   );
 }
 
 // ---------------- Nueva OC ----------------
+// Panel admin: equipo de compras (jefes/colegas que hablan con Francisco como parte del equipo).
+function EquipoCompras({ onCerrar }) {
+  const [lista, setLista] = useState(null);
+  const [nombre, setNombre] = useState("");
+  const [tel, setTel] = useState("");
+  const [msg, setMsg] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const cargar = async () => { try { setLista(await pedir("/api/ordenes-compra/equipo")); } catch (e) { setMsg(e.message); setLista([]); } };
+  useEffect(() => {
+    let vivo = true;
+    (async () => { try { const d = await pedir("/api/ordenes-compra/equipo"); if (vivo) setLista(d); } catch (e) { if (vivo) { setMsg(e.message); setLista([]); } } })();
+    return () => { vivo = false; };
+  }, []);
+  const agregar = async () => {
+    if (!nombre.trim() || !tel.trim()) { setMsg("Poné nombre y teléfono."); return; }
+    setGuardando(true); setMsg("");
+    try { await pedir("/api/ordenes-compra/equipo", { method: "POST", body: { nombre: nombre.trim(), telefono: tel.trim() } }); setNombre(""); setTel(""); await cargar(); }
+    catch (e) { setMsg(e.message); } finally { setGuardando(false); }
+  };
+  const borrar = async (id) => { try { await pedir(`/api/ordenes-compra/equipo/${id}`, { method: "DELETE" }); await cargar(); } catch (e) { setMsg(e.message); } };
+  return (
+    <div className="fixed inset-0 z-[2000] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onCerrar}>
+      <div onClick={(e) => e.stopPropagation()} className="bg-[#141414] border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 sticky top-0 bg-[#141414] z-10">
+          <div>
+            <h3 className="text-white font-bold flex items-center gap-2"><User size={18} className="text-[#FF5A00]" /> Equipo de compras</h3>
+            <p className="text-[11px] text-zinc-500 mt-0.5">Estos números hablan con Francisco como parte del equipo, no como proveedores.</p>
+          </div>
+          <button onClick={onCerrar} className="text-zinc-500 hover:text-white"><X size={18} /></button>
+        </div>
+        <div className="p-5 space-y-4">
+          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input className={campo} placeholder="Nombre (ej: Laura)" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+              <input className={campo} placeholder="WhatsApp (ej: 11 2589 3277)" value={tel} onChange={(e) => setTel(e.target.value)} inputMode="tel" />
+            </div>
+            <button onClick={agregar} disabled={guardando || !nombre.trim() || !tel.trim()} className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#FF5A00] hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
+              {guardando ? <Loader2 size={14} className="animate-spin" /> : <Plus size={16} />} Agregar al equipo
+            </button>
+          </div>
+          {msg && <p className="text-xs text-rose-300">{msg}</p>}
+          <div className="space-y-1.5">
+            {lista === null ? (
+              <p className="text-xs text-zinc-500 flex items-center gap-1.5 py-2"><Loader2 size={12} className="animate-spin" /> Cargando…</p>
+            ) : lista.length === 0 ? (
+              <p className="text-xs text-zinc-500 py-2 text-center">Todavía no hay nadie cargado.</p>
+            ) : lista.map((j) => (
+              <div key={j.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm text-white font-semibold truncate">{j.nombre}</p>
+                  <p className="text-xs text-zinc-500 inline-flex items-center gap-1"><Phone size={11} /> {j.telefono}</p>
+                </div>
+                <button onClick={() => { if (confirm(`¿Quitar a ${j.nombre} del equipo?`)) borrar(j.id); }} className="shrink-0 p-1.5 rounded-md text-zinc-500 hover:text-red-400 hover:bg-white/[0.05]" title="Quitar"><Trash2 size={15} /></button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function NuevaOC({ proveedores, onCerrar, onCreada }) {
   const [empresa, setEmpresa] = useState("");
   const [empresas, setEmpresas] = useState([]);

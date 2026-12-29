@@ -30,6 +30,39 @@ async function asegurarOCAldana(db) {
   ]) {
     try { await db.query(`ALTER TABLE ordenes_compra ${col}`); } catch { /* ya existe */ }
   }
+  // Equipo de compras: jefes/colegas a los que Francisco atiende como parte del mismo equipo
+  // (no como proveedores). Lo gestiona un admin desde el panel de Órdenes de Compra.
+  await db.query(`CREATE TABLE IF NOT EXISTS oc_equipo (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(160) NOT NULL,
+    telefono VARCHAR(32) NOT NULL,
+    creado_por INT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+}
+
+// ¿Este teléfono es de un integrante del equipo de compras (jefe/colega)? Match por últimos 10 dígitos.
+async function jefeDeTelefono(db, telefono) {
+  const t = ult10(telefono);
+  if (t.length < 8) return null;
+  const [rows] = await db.query("SELECT * FROM oc_equipo");
+  return rows.find((j) => ult10(j.telefono) === t) || null;
+}
+
+// Estado actual de las compras, para que Francisco pueda informar al equipo con datos reales.
+async function resumenOCs(db) {
+  const [rows] = await db.query(
+    "SELECT numero, estado, proveedor_nombre, total_referencia, precio_acordado FROM ordenes_compra WHERE estado NOT IN ('CANCELADA','ENVIADA') ORDER BY id DESC LIMIT 20",
+  );
+  if (!rows.length) return "";
+  return rows
+    .map((o) => {
+      const monto = o.precio_acordado != null
+        ? ` — acordado $${Number(o.precio_acordado).toLocaleString("es-AR")}`
+        : o.total_referencia != null ? ` — referencia $${Number(o.total_referencia).toLocaleString("es-AR")}` : "";
+      return `• ${o.numero} — ${o.proveedor_nombre || "sin proveedor"} — ${o.estado}${monto}`;
+    })
+    .join("\n");
 }
 
 // Estados en los que Aldana está hablando con el proveedor por esta OC.
@@ -145,6 +178,23 @@ async function llamarIA(sistema, contents) {
   return { respuesta: txt || "Perdón, ¿me repetís?", reaccion: null, precio_ofrecido: null, disponibilidad: null, cerrado: false, derivar: false };
 }
 
+// Respuesta de texto simple (sin la herramienta de proveedor): para el chat interno con el equipo.
+async function llamarIATexto(sistema, contents) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) throw new Error("Falta ANTHROPIC_API_KEY");
+  const messages = aMensajesIA(contents);
+  if (!messages.length) return "";
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: D.modelo || "claude-sonnet-4-5", max_tokens: 1024, system: sistema, messages }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error(`IA ${res.status}`);
+  const data = await res.json();
+  return (data?.content || []).filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
+}
+
 function variacion(ofrecido, referencia) {
   if (!ofrecido || !referencia) return null;
   const d = (ofrecido - referencia) / referencia;
@@ -201,6 +251,39 @@ async function responderProveedor(oc, conv, mensajes) {
       await avisarCompras(db, oc, { tipo: "OC_ACUERDO", titulo: `Acuerdo listo para aprobar · ${oc.numero}`, texto: `${oc.proveedor_nombre} — ${resumen}. Revisalo y dale el visto bueno.` });
     }
   }
+}
+
+// -------- Francisco con el equipo de compras (colega/jefe), no con un proveedor --------
+function cerebroColega(jefe, resumen) {
+  return `Sos Francisco, agente de inteligencia artificial del equipo de COMPRAS de Conoflex (fábrica argentina de productos de seguridad vial). Estás hablando por WhatsApp con ${jefe.nombre || "un integrante del equipo de compras"}, que es parte de tu MISMO equipo (un colega/jefe de compras), NO un proveedor.
+
+CÓMO HABLÁS con el equipo:
+- Como un compañero de equipo de confianza. Español rioplatense (vos), natural, directo y colaborativo.
+- Hablás con libertad de las compras, proveedores, órdenes de compra, precios y estados: es información interna, estás del mismo lado. Podés mencionar el precio de referencia interno si te lo piden.
+- Mensajes cortos y claros. Si te piden un dato puntual, das ese dato.
+- Nunca trates a esta persona como proveedor ni uses el tono comercial de "pedir precio".
+
+ESTADO ACTUAL DE LAS COMPRAS:
+${resumen || "No hay órdenes de compra activas en este momento."}
+
+QUÉ PODÉS HACER:
+- Informar sobre el estado de las OCs: proveedor, estado, montos, qué falta.
+- Tomar nota de pedidos o indicaciones y confirmarlas.
+- Por ahora NO podés crear ni modificar OCs vos mismo desde este chat: si te lo piden, decí que se gestiona desde el panel de Órdenes de Compra.
+- Si no sabés algo o se va de tu alcance, decilo con naturalidad.
+
+Respondé directo y como un compañero, sin presentarte como si fuera un desconocido.`;
+}
+
+async function responderColega(jefe, conv, mensajes) {
+  if (!listo()) return;
+  const { db } = D;
+  const contents = historial(mensajes);
+  if (!contents.length) return;
+  let texto;
+  try { texto = await llamarIATexto(cerebroColega(jefe, await resumenOCs(db)), contents); }
+  catch (e) { console.error("[OC-Francisco colega] IA:", e.message); return; }
+  if (texto) await enviar(conv, texto);
 }
 
 // -------- Instrucción puntual del equipo: Aldana le transmite algo al proveedor --------
@@ -313,4 +396,4 @@ async function rolesCompras(db) {
   } catch { return ["ADMIN"]; }
 }
 
-module.exports = { configurar, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura, instruir };
+module.exports = { configurar, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura, instruir, jefeDeTelefono, responderColega };

@@ -839,11 +839,19 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
       // ¿Es un proveedor con una orden de compra en gestión? Entonces responde Aldana-compras
       // (precio y disponibilidad), no la vendedora. No afecta a ningún cliente.
       const esCompras = conv.linea === "COMPRAS";
+      // En la línea de compras, si quien escribe es del equipo de compras (jefe/colega), Francisco
+      // le responde como parte del mismo equipo, no como a un proveedor.
+      if (esCompras) {
+        try {
+          const jefe = await aldanaOC.jefeDeTelefono(db, conv.telefono);
+          if (jefe) { await aldanaOC.responderColega(jefe, conv, mensajes); return; }
+        } catch (e) { console.error("[whatsapp] OC colega:", e.message); return; }
+      }
       try {
         const ocProv = await aldanaOC.ocActivaDeTelefono(db, conv.telefono);
         if (ocProv) { await aldanaOC.responderProveedor(ocProv, conv, mensajes); return; }
       } catch (e) { console.error("[whatsapp] OC proveedor:", e.message); if (esCompras) return; }
-      // En la línea de compras la vendedora nunca contesta: si no hay OC activa, lo toma una persona.
+      // En la línea de compras la vendedora nunca contesta: si no hay OC activa ni es del equipo, lo toma una persona.
       if (esCompras) { await derivar(conv, "Mensaje en la línea de compras sin OC activa."); return; }
       // ¿Ya lo saludamos hoy? (para que no salude dos veces en el día)
       const hoy = new Date().toISOString().slice(0, 10);
