@@ -17,6 +17,10 @@ const { ordenCompraPdf } = require("./ordenCompraPdf");
 
 let D = null; // deps inyectadas por whatsapp.js: { db, enviarTexto, enviarDocumento, enviarPlantilla, guardarMensaje, asegurarConversacion, crearNotificacion, modelo }
 function configurar(deps) { D = { ...D, ...deps }; }
+// Acciones de OC inyectadas por ordenesCompra.js: { db, crearOC, buscarProveedores, buscarMaterias }.
+// Permiten que Francisco, en el chat con el equipo, cree OCs y resuelva proveedor/materias.
+let ACC = null;
+function configurarAcciones(deps) { ACC = { ...ACC, ...deps }; }
 function listo() { return !!(D && D.enviarTexto); }
 
 const soloDig = (s) => String(s || "").replace(/\D/g, "");
@@ -195,6 +199,33 @@ async function llamarIATexto(sistema, contents) {
   return (data?.content || []).filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
 }
 
+// Llamada con herramientas (para que Francisco ejecute acciones). Devuelve {tool:{name,input}} o {texto}.
+async function llamarIAConHerramientas(sistema, contents, tools) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) throw new Error("Falta ANTHROPIC_API_KEY");
+  const messages = aMensajesIA(contents);
+  if (!messages.length) return { texto: "" };
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: D.modelo || "claude-sonnet-4-5", max_tokens: 1024, system: sistema, messages, tools, tool_choice: { type: "auto" } }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error(`IA ${res.status}`);
+  const data = await res.json();
+  const uso = (data?.content || []).find((b) => b.type === "tool_use");
+  if (uso) return { tool: { name: uso.name, input: uso.input || {} } };
+  const texto = (data?.content || []).filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
+  return { texto };
+}
+
+async function ocPorNumero(db, numero) {
+  const n = String(numero || "").trim().toUpperCase();
+  if (!n) return null;
+  const [[o]] = await db.query("SELECT * FROM ordenes_compra WHERE UPPER(numero) = ? LIMIT 1", [n]);
+  return o || null;
+}
+
 function variacion(ofrecido, referencia) {
   if (!ofrecido || !referencia) return null;
   const d = (ofrecido - referencia) / referencia;
@@ -254,7 +285,45 @@ async function responderProveedor(oc, conv, mensajes) {
 }
 
 // -------- Francisco con el equipo de compras (colega/jefe), no con un proveedor --------
-function cerebroColega(jefe, resumen) {
+
+// Herramientas que Francisco puede ejecutar cuando habla con el equipo. Solo se ofrecen si
+// ordenesCompra.js inyectó las acciones (configurarAcciones).
+const HERRAMIENTAS_COLEGA = [
+  {
+    name: "arrancar_gestion",
+    description: "Arranca la gestión con el proveedor de una OC existente: le escribe por WhatsApp pidiendo precio y disponibilidad. Solo sirve para OCs en estado BORRADOR.",
+    input_schema: { type: "object", properties: { numero: { type: "string", description: "Número de la OC, ej: CONO-00012" } }, required: ["numero"] },
+  },
+  {
+    name: "instruir_proveedor",
+    description: "Le transmite una indicación puntual al proveedor de una OC que ya está en gestión (NEGOCIANDO o ACORDADO). Ej: pedir fecha exacta de entrega, o rechazar cordialmente por precio.",
+    input_schema: { type: "object", properties: { numero: { type: "string" }, instruccion: { type: "string", description: "Qué transmitirle al proveedor." } }, required: ["numero", "instruccion"] },
+  },
+  {
+    name: "crear_oc",
+    description: "Crea una nueva orden de compra en estado borrador. Antes de llamar esto, resolvé con la persona el proveedor, los materiales y las cantidades.",
+    input_schema: {
+      type: "object",
+      properties: {
+        empresa: { type: "string", enum: ["CONOPLAS", "SERENPLAS"], description: "Empresa emisora." },
+        proveedor: { type: "string", description: "Nombre del proveedor (se busca por nombre)." },
+        items: { type: "array", description: "Materiales con su cantidad.", items: { type: "object", properties: { material: { type: "string", description: "Código o nombre de la materia prima." }, cantidad: { type: "number" } }, required: ["material", "cantidad"] } },
+        fecha_preferente: { type: "string", description: "Fecha de entrega AAAA-MM-DD (opcional)." },
+      },
+      required: ["empresa", "proveedor", "items"],
+    },
+  },
+];
+
+function cerebroColega(jefe, resumen, puedeAcciones) {
+  const bloqueAcciones = puedeAcciones
+    ? `PODÉS EJECUTAR ACCIONES (tenés herramientas para esto), SIEMPRE confirmando primero:
+- arrancar_gestion: que una OC existente "entre en acción" (pedir precio y disponibilidad al proveedor).
+- instruir_proveedor: transmitirle algo al proveedor de una OC en gestión.
+- crear_oc: crear una OC nueva (empresa Conoplas o Serenplas, proveedor, materiales con cantidades).
+
+REGLA DE ORO DE LAS ACCIONES: NUNCA llames una herramienta hasta que la persona confirme explícitamente en su ÚLTIMO mensaje. Primero resumí en texto qué vas a hacer (para una OC nueva: empresa, proveedor, y cada material con su cantidad) y pedí un "dale". Recién cuando el último mensaje sea una confirmación clara ("dale", "sí", "hacelo", "confirmo"), ejecutás. Si falta un dato, pedilo; no inventes proveedores, materiales ni cantidades.`
+    : `Por ahora NO podés crear ni modificar OCs vos mismo desde este chat: si te lo piden, decí que se gestiona desde el panel de Órdenes de Compra.`;
   return `Sos Francisco, agente de inteligencia artificial del equipo de COMPRAS de Conoflex (fábrica argentina de productos de seguridad vial). Estás hablando por WhatsApp con ${jefe.nombre || "un integrante del equipo de compras"}, que es parte de tu MISMO equipo (un colega/jefe de compras), NO un proveedor.
 
 CÓMO HABLÁS con el equipo:
@@ -266,13 +335,9 @@ CÓMO HABLÁS con el equipo:
 ESTADO ACTUAL DE LAS COMPRAS:
 ${resumen || "No hay órdenes de compra activas en este momento."}
 
-QUÉ PODÉS HACER:
-- Informar sobre el estado de las OCs: proveedor, estado, montos, qué falta.
-- Tomar nota de pedidos o indicaciones y confirmarlas.
-- Por ahora NO podés crear ni modificar OCs vos mismo desde este chat: si te lo piden, decí que se gestiona desde el panel de Órdenes de Compra.
-- Si no sabés algo o se va de tu alcance, decilo con naturalidad.
+${bloqueAcciones}
 
-Respondé directo y como un compañero, sin presentarte como si fuera un desconocido.`;
+Si no sabés algo o se va de tu alcance, decilo con naturalidad. Respondé directo y como un compañero, sin presentarte como si fuera un desconocido.`;
 }
 
 async function responderColega(jefe, conv, mensajes) {
@@ -280,10 +345,57 @@ async function responderColega(jefe, conv, mensajes) {
   const { db } = D;
   const contents = historial(mensajes);
   if (!contents.length) return;
-  let texto;
-  try { texto = await llamarIATexto(cerebroColega(jefe, await resumenOCs(db)), contents); }
+  const puedeAcciones = !!(ACC && ACC.crearOC);
+  let r;
+  try { r = await llamarIAConHerramientas(cerebroColega(jefe, await resumenOCs(db), puedeAcciones), contents, puedeAcciones ? HERRAMIENTAS_COLEGA : []); }
   catch (e) { console.error("[OC-Francisco colega] IA:", e.message); return; }
-  if (texto) await enviar(conv, texto);
+  if (r.tool) {
+    let msg;
+    try { msg = await ejecutarAccionColega(r.tool.name, r.tool.input, jefe); }
+    catch (e) { msg = `Uy, no pude hacerlo: ${e.message}`; }
+    if (msg) await enviar(conv, msg);
+    return;
+  }
+  if (r.texto) await enviar(conv, r.texto);
+}
+
+// Ejecuta la acción que pidió Francisco (ya confirmada por la persona). Devuelve el texto a enviarle.
+async function ejecutarAccionColega(nombre, input, jefe) {
+  const { db } = D;
+  if (nombre === "arrancar_gestion") {
+    const oc = await ocPorNumero(db, input.numero);
+    if (!oc) return `No encontré la OC ${input.numero}.`;
+    if (!["BORRADOR", "NEGOCIANDO"].includes(oc.estado)) return `La OC ${oc.numero} está en ${oc.estado}, no corresponde arrancar la gestión.`;
+    if (!oc.proveedor_telefono) return `La OC ${oc.numero} no tiene el WhatsApp del proveedor cargado.`;
+    await iniciarGestion(oc.id);
+    return `Listo, le escribí a ${oc.proveedor_nombre} por la OC ${oc.numero} pidiéndole precio y disponibilidad.`;
+  }
+  if (nombre === "instruir_proveedor") {
+    const oc = await ocPorNumero(db, input.numero);
+    if (!oc) return `No encontré la OC ${input.numero}.`;
+    const r = await instruir(oc.id, input.instruccion).catch((e) => ({ error: e.message }));
+    if (r?.error) return `No pude transmitírselo: ${r.error}`;
+    return `Listo, se lo transmití a ${oc.proveedor_nombre}.`;
+  }
+  if (nombre === "crear_oc") {
+    if (!(ACC && ACC.crearOC)) return "Ahora mismo no tengo habilitado crear OCs.";
+    const provs = await ACC.buscarProveedores(db, input.proveedor);
+    if (!provs.length) return `No encontré ningún proveedor que se llame "${input.proveedor}". ¿Me lo pasás como está cargado en Proveedores?`;
+    if (provs.length > 1) return `Hay varios proveedores parecidos a "${input.proveedor}": ${provs.map((p) => p.nombre).join(", ")}. ¿Cuál es?`;
+    const prov = provs[0];
+    const items = [];
+    for (const it of input.items || []) {
+      const ms = await ACC.buscarMaterias(db, it.material);
+      if (!ms.length) return `No encontré la materia prima "${it.material}". ¿Me pasás el código exacto?`;
+      if (ms.length > 1) return `Hay varias materias primas parecidas a "${it.material}": ${ms.map((m) => `${m.codigo} (${m.nombre})`).join(" · ")}. ¿Cuál?`;
+      if (!(Number(it.cantidad) > 0)) return `¿Qué cantidad de ${ms[0].nombre} querés?`;
+      items.push({ materia_prima_id: ms[0].id, cantidad: Number(it.cantidad) });
+    }
+    const oc = await ACC.crearOC(db, { empresa: input.empresa, proveedor_id: prov.id, items, fecha_preferente: input.fecha_preferente, creado_por: `Francisco (pedido de ${jefe.nombre || "compras"})` });
+    const det = oc.items.map((f) => `${f.cantidad} ${f.unidad || "u"} de ${f.nombre}`).join(", ");
+    return `Listo, creé la OC ${oc.numero} para ${oc.proveedor_nombre} (${det}). Quedó en borrador en el panel; cuando quieras le decís que entre en acción.`;
+  }
+  return "No reconocí esa acción.";
 }
 
 // -------- Instrucción puntual del equipo: Aldana le transmite algo al proveedor --------
@@ -396,4 +508,4 @@ async function rolesCompras(db) {
   } catch { return ["ADMIN"]; }
 }
 
-module.exports = { configurar, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura, instruir, jefeDeTelefono, responderColega };
+module.exports = { configurar, configurarAcciones, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura, instruir, jefeDeTelefono, responderColega };
