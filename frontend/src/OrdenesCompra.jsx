@@ -28,7 +28,7 @@ const fechaLarga = (f) => {
 
 const ESTADO = {
   BORRADOR: { txt: "Borrador", cls: "bg-zinc-800 text-zinc-300 border-zinc-700" },
-  NEGOCIANDO: { txt: "Aldana negociando", cls: "bg-amber-950/60 text-amber-300 border-amber-800/60" },
+  NEGOCIANDO: { txt: "Francisco negociando", cls: "bg-amber-950/60 text-amber-300 border-amber-800/60" },
   ACORDADO: { txt: "Acordado · falta aprobar", cls: "bg-sky-950/60 text-sky-300 border-sky-800/60" },
   APROBADA: { txt: "Aprobada", cls: "bg-emerald-950/60 text-emerald-300 border-emerald-800/60" },
   FACTURA: { txt: "Pidiendo factura", cls: "bg-violet-950/60 text-violet-300 border-violet-800/60" },
@@ -331,7 +331,7 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
     setAcc("instruir"); setInstrMsg("");
     try {
       const d = await pedir(`/api/ordenes-compra/${oc.id}/instruir`, { method: "POST", body: { instruccion: instr.trim() } });
-      setInstr(""); setInstrMsg(d.enviado ? "Aldana se lo transmitió al proveedor ✓" : "Enviado ✓");
+      setInstr(""); setInstrMsg(d.enviado ? "Francisco se lo transmitió al proveedor ✓" : "Enviado ✓");
       await onCambio();
     } catch (e2) { setInstrMsg(e2.message); } finally { setAcc(""); }
   };
@@ -419,12 +419,12 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
               <p className="text-[11px] font-bold uppercase tracking-widest text-sky-300 mb-1.5">Acordado con el proveedor</p>
               {oc.precio_acordado != null && <p className="text-sm text-white">Precio: <b>{money(oc.precio_acordado)}</b>{oc.precio_variacion ? <span className="text-sky-300/80 text-xs ml-1.5">({oc.precio_variacion})</span> : null}</p>}
               {oc.disponibilidad_acordada && <p className="text-sm text-white">Disponibilidad: <b>{oc.disponibilidad_acordada}</b></p>}
-              <p className="text-[11px] text-sky-300/70 mt-1.5">Dale el visto bueno para que Aldana envíe la OC y pida la factura.</p>
+              <p className="text-[11px] text-sky-300/70 mt-1.5">Dale el visto bueno para que Francisco envíe la OC y pida la factura.</p>
             </div>
           )}
           {enGestion && (
             <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Pedirle algo a Aldana</p>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Pedirle algo a Francisco</p>
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {PRESETS_ALDANA.map((p) => (
                   <button key={p.chip} onClick={() => setInstr(p.txt)} className="text-[11px] px-2.5 py-1 rounded-md bg-white/[0.05] border border-white/[0.08] text-zinc-300 hover:bg-white/[0.1] transition-colors">{p.chip}</button>
@@ -434,7 +434,7 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
               <div className="flex items-center justify-between gap-2 mt-2">
                 <span className={`text-[11px] ${/no se|error|escribí|cargado|gestionando/i.test(instrMsg) ? "text-rose-300" : "text-emerald-400"}`}>{instrMsg}</span>
                 <button onClick={pedirAldana} disabled={acc === "instruir" || !instr.trim()} className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] text-white text-sm font-bold disabled:opacity-50">
-                  {acc === "instruir" ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />} Pedir a Aldana
+                  {acc === "instruir" ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />} Pedir a Francisco
                 </button>
               </div>
             </div>
@@ -447,7 +447,7 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
             <button onClick={verPdf} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-100 text-sm font-bold"><FileText size={16} /> Ver PDF</button>
             {oc.estado === "BORRADOR" && (
               <button onClick={() => accion("aldana", "aldana")} disabled={!!acc} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#FF5A00] hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
-                {acc === "aldana" ? <Loader2 size={16} className="animate-spin" /> : <MessageCircle size={16} />} Aldana entra en acción
+                {acc === "aldana" ? <Loader2 size={16} className="animate-spin" /> : <MessageCircle size={16} />} Francisco entra en acción
               </button>
             )}
             {oc.estado === "ACORDADO" && (
@@ -456,7 +456,7 @@ function DetalleOC({ oc, onCerrar, onCambio }) {
               </button>
             )}
           </div>
-          {oc.estado === "NEGOCIANDO" && <p className="text-[12px] text-amber-400/90 text-center">Aldana está gestionando precio y disponibilidad con el proveedor.</p>}
+          {oc.estado === "NEGOCIANDO" && <p className="text-[12px] text-amber-400/90 text-center">Francisco está gestionando precio y disponibilidad con el proveedor.</p>}
           {!["CANCELADA", "ENVIADA"].includes(oc.estado) && (
             <button onClick={() => { if (confirm("¿Anular esta orden de compra?")) accion("anular", "anular"); }} disabled={!!acc} className="w-full text-center text-[12px] text-zinc-500 hover:text-red-400 py-1">Anular OC</button>
           )}

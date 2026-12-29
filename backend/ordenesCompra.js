@@ -239,7 +239,7 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso) {
     try {
       const [[o]] = await db.query("SELECT id, estado FROM ordenes_compra WHERE id = ?", [Number(req.params.id)]);
       if (!o) return res.status(404).json({ error: "No existe esa orden de compra." });
-      if (!["NEGOCIANDO", "ACORDADO"].includes(o.estado)) return res.status(409).json({ error: "Aldana puede recibir indicaciones mientras está gestionando la OC." });
+      if (!["NEGOCIANDO", "ACORDADO"].includes(o.estado)) return res.status(409).json({ error: "Francisco puede recibir indicaciones mientras está gestionando la OC." });
       const r = await aldanaOC.instruir(o.id, req.body?.instruccion);
       res.json({ ok: true, enviado: r.enviado });
     } catch (e) { console.error("OC instruir", e); res.status(e.message && e.message.length < 120 ? 400 : 500).json({ error: e.message || "No se pudo enviar la indicación." }); }
