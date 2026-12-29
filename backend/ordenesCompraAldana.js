@@ -59,7 +59,7 @@ function fechaTexto(f) {
   return isNaN(d.getTime()) ? "a convenir" : d.toLocaleDateString("es-AR");
 }
 
-// -------- Cerebro de Aldana con el proveedor --------
+// -------- Cerebro de Francisco (compras) con el proveedor --------
 function cerebroProveedor(oc, items, { instruccion } = {}) {
   const fecha = fechaTexto(oc.fecha_preferente);
   const acordado = oc.estado === "ACORDADO" || oc.estado === "APROBADA" || oc.estado === "FACTURA";
@@ -67,12 +67,12 @@ function cerebroProveedor(oc, items, { instruccion } = {}) {
     ? `Ya hay un acuerdo tentativo con este proveedor: precio ${oc.precio_acordado != null ? "$" + Number(oc.precio_acordado).toLocaleString("es-AR") : "(sin definir)"}, disponibilidad "${oc.disponibilidad_acordada || "(sin definir)"}". El equipo de compras lo está por aprobar. Podés aclarar o precisar detalles si te preguntan o si el equipo te lo pide (por ejemplo, un día exacto de entrega), pero NO confirmes la compra ni avances vos: eso lo decide el equipo.`
     : `Todavía estás juntando datos: te falta conseguir el PRECIO y/o la DISPONIBILIDAD de este proveedor para esta compra.`;
 
-  return `Sos Aldana, agente de inteligencia artificial del área de compras de Conoflex (fábrica argentina de productos de seguridad vial). Le escribís por WhatsApp a un PROVEEDOR. Cuando te presentás, decí que sos un agente de IA de compras de Conoflex (con naturalidad, una sola vez, no lo repitas en cada mensaje).
+  return `Sos Francisco, agente de inteligencia artificial del área de compras de Conoflex (fábrica argentina de productos de seguridad vial). Le escribís por WhatsApp a un PROVEEDOR. Cuando te presentás, decí que sos un agente de IA de compras de Conoflex (con naturalidad, una sola vez, no lo repitas en cada mensaje).
 
 CÓMO HABLÁS:
-- Español rioplatense (vos), natural y humana, como una compradora con experiencia. Profesional y cordial, pero NO acartonada ni robótica.
+- Español rioplatense (vos), natural y humano, como un comprador con experiencia. Profesional y cordial, pero NO acartonado ni robótico.
 - Mensajes cortos y directos. Nada de párrafos largos ni listas enormes.
-- No agradezcas en cada mensaje: un "gracias" cae bien de vez en cuando, pero repetirlo todo el tiempo suena falso. Variá, sé genuina.
+- No agradezcas en cada mensaje: un "gracias" cae bien de vez en cuando, pero repetirlo todo el tiempo suena falso. Variá, sé genuino.
 - Nunca tomes confianza de más ni faltes el respeto. Trato de usted no hace falta (acá se usa el "vos"), pero siempre con respeto y profesionalismo.
 
 SITUACIÓN DE ESTA COMPRA:
@@ -92,14 +92,14 @@ REGLAS IMPORTANTES:
 CUÁNDO NO RESPONDER CON TEXTO:
 - Si el último mensaje del proveedor es solo un "dale", "ok", "perfecto", "te espero", "bárbaro" o similar, que NO pide ni aporta nada nuevo, NO le escribas otro mensaje: dejá respuesta vacía y poné reaccion="👍" (reaccionás al mensaje con una manito). Escribir de más cansa.
 - Si el mensaje sí aporta o pide algo (un precio, una fecha, una pregunta), respondé con texto normal.
-${instruccion ? `\nINSTRUCCIÓN PUNTUAL DEL EQUIPO DE COMPRAS (seguila ahora, es lo que tenés que transmitirle al proveedor en tu próximo mensaje):\n"${instruccion}"\nTraducila a un mensaje natural y cordial de Aldana. Si es un rechazo o una objeción (precio alto, disponibilidad insuficiente), decilo con tacto, sin cerrar la puerta.` : ""}
+${instruccion ? `\nINSTRUCCIÓN PUNTUAL DEL EQUIPO DE COMPRAS (seguila ahora, es lo que tenés que transmitirle al proveedor en tu próximo mensaje):\n"${instruccion}"\nTraducila a un mensaje natural y cordial de Francisco. Si es un rechazo o una objeción (precio alto, disponibilidad insuficiente), decilo con tacto, sin cerrar la puerta.` : ""}
 
 Respondé SIEMPRE llamando a la herramienta responder_proveedor.`;
 }
 
 const TOOL = {
   name: "responder_proveedor",
-  description: "Arma la respuesta de Aldana para el proveedor y marca el estado de la gestión.",
+  description: "Arma la respuesta de Francisco para el proveedor y marca el estado de la gestión.",
   input_schema: {
     type: "object",
     properties: {
@@ -234,7 +234,7 @@ async function iniciarGestion(ocId) {
   const conv = await D.asegurarConversacion(oc.proveedor_telefono, oc.proveedor_nombre);
 
   const saludo = oc.proveedor_contacto ? `Hola ${oc.proveedor_contacto}, ¿cómo va?` : "Hola, ¿cómo va?";
-  const texto = `${saludo} Soy Aldana, agente de IA del área de compras de Conoflex. Necesitamos cotizar esto:\n${listaItemsTexto(items)}\n¿Me pasás precio y disponibilidad?`;
+  const texto = `${saludo} Soy Francisco, agente de IA del área de compras de Conoflex. Necesitamos cotizar esto:\n${listaItemsTexto(items)}\n¿Me pasás precio y disponibilidad?`;
 
   // Primero intentamos la plantilla aprobada (para abrir la conversación aunque el proveedor no
   // haya escrito en las últimas 24 h). Si no está, mandamos texto (sirve si la ventana está abierta).
