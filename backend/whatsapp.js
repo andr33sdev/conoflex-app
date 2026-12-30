@@ -978,6 +978,7 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
     enviarDocumento: (to, doc) => enviarDocumento(to, doc, phoneOC()),
     enviarPlantilla: (to, opciones) => enviarPlantillaDocumento(to, opciones, phoneOC()),
     guardarMensaje, asegurarConversacion, crearNotificacion, modelo: CLAUDE_MODELO,
+    responder, // para el botón "Responder ahora" del panel de OC
   });
 
   return { recibir, pensar, enviarPersona, botGlobal, responder, contexto, guardarMensaje, asegurarConversacion, derivar, fotosDir };
