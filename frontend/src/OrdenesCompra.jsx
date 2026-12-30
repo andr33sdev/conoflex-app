@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   ShoppingBag, Search, Plus, X, Loader2, Trash2, FileText, Building2,
-  Calendar, MessageCircle, Check, Phone, User, ChevronRight, PackageSearch, RotateCcw,
+  Calendar, MessageCircle, Check, Phone, User, ChevronRight, PackageSearch, RotateCcw, Send,
 } from "lucide-react";
 
 const API_BASE_URL = import.meta.env?.VITE_API_URL || "";
@@ -214,6 +214,7 @@ function ConversacionesPanel() {
   const [sel, setSel] = useState(null);
   const [msgs, setMsgs] = useState(null);
   const [limpiando, setLimpiando] = useState(false);
+  const [respondiendo, setRespondiendo] = useState(false);
   useEffect(() => {
     let vivo = true;
     (async () => { try { const d = await pedir("/api/ordenes-compra/conversaciones"); if (vivo) setLista(d); } catch { if (vivo) setLista([]); } })();
@@ -228,6 +229,15 @@ function ConversacionesPanel() {
     if (!confirm(`¿Limpiar el pasado de ${sel.nombre || sel.telefono}? Francisco deja de mirar lo que se habló antes (por ejemplo, cuando este número habló con Aldana como cliente).`)) return;
     setLimpiando(true);
     try { await pedir(`/api/ordenes-compra/conversaciones/${sel.id}/limpiar`, { method: "POST", body: {} }); } catch { /* */ } finally { setLimpiando(false); }
+  };
+  const responderAhora = async () => {
+    if (!sel) return;
+    setRespondiendo(true);
+    try {
+      await pedir(`/api/ordenes-compra/conversaciones/${sel.id}/responder-ahora`, { method: "POST", body: {} });
+      const d = await pedir(`/api/ordenes-compra/conversaciones/${sel.id}/mensajes`); // refrescar: ya respondió
+      setMsgs(d.mensajes || []);
+    } catch { /* lo toma una persona si no pudo */ } finally { setRespondiendo(false); }
   };
   return (
     <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4">
@@ -259,9 +269,14 @@ function ConversacionesPanel() {
                 <p className="text-sm font-bold text-white truncate">{sel.nombre || sel.telefono}</p>
                 <p className="text-[11px] text-zinc-500 inline-flex items-center gap-1"><Phone size={11} /> {sel.telefono}</p>
               </div>
-              <button onClick={limpiar} disabled={limpiando} className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-300 text-xs font-bold disabled:opacity-50" title="Francisco deja de mirar lo anterior">
-                {limpiando ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />} Limpiar pasado
-              </button>
+              <div className="shrink-0 flex items-center gap-2">
+                <button onClick={responderAhora} disabled={respondiendo} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FF5A00]/15 hover:bg-[#FF5A00]/25 border border-[#FF5A00]/30 text-orange-100 text-xs font-bold disabled:opacity-50" title="Francisco responde ahora al último mensaje, sin esperar a que escriban de nuevo">
+                  {respondiendo ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Responder ahora
+                </button>
+                <button onClick={limpiar} disabled={limpiando} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-300 text-xs font-bold disabled:opacity-50" title="Francisco deja de mirar lo anterior">
+                  {limpiando ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />} Limpiar pasado
+                </button>
+              </div>
             </div>
             <div className="space-y-2 flex-1">
               {msgs === null ? (

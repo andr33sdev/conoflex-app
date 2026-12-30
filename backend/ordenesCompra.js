@@ -292,6 +292,18 @@ function registrarRutasOrdenesCompra(app, db, requirePermiso, requireAdmin) {
     } catch (e) { console.error("OC conv limpiar", e); res.status(500).json({ error: "No se pudo limpiar." }); }
   });
 
+  // Que Francisco responda YA a esta conversación, sin esperar a que la persona escriba de nuevo.
+  // Se limpia cualquier pausa/derivación heredada y se dispara la misma respuesta que ante un mensaje real.
+  app.post("/api/ordenes-compra/conversaciones/:id/responder-ahora", PERM, async (req, res) => {
+    try {
+      if (!(await soloAdmin(req, res))) return;
+      const id = Number(req.params.id);
+      await db.query("UPDATE wa_conversaciones SET pausado_hasta = NULL, derivada = 0, motivo_derivacion = NULL WHERE id = ?", [id]);
+      await aldanaOC.forzarRespuesta(id);
+      res.json({ ok: true });
+    } catch (e) { console.error("OC conv responder-ahora", e); res.status(500).json({ error: "No se pudo disparar la respuesta." }); }
+  });
+
   // Listado: NUNCA devuelve nada sin un rango de fechas. Filtros opcionales por proveedor y producto.
   app.get("/api/ordenes-compra", PERM, async (req, res) => {
     try {

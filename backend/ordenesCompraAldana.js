@@ -22,6 +22,9 @@ function configurar(deps) { D = { ...D, ...deps }; }
 let ACC = null;
 function configurarAcciones(deps) { ACC = { ...ACC, ...deps }; }
 function listo() { return !!(D && D.enviarTexto); }
+// Dispara, desde el panel, la misma respuesta que ante un mensaje real (Francisco contesta al último
+// mensaje de la conversación). Lo usa el botón "Responder ahora" para no depender de que la persona reescriba.
+async function forzarRespuesta(convId) { if (D.responder) await D.responder(convId); }
 
 const soloDig = (s) => String(s || "").replace(/\D/g, "");
 const ult10 = (s) => soloDig(s).slice(-10);
@@ -530,4 +533,4 @@ async function rolesCompras(db) {
   } catch { return ["ADMIN"]; }
 }
 
-module.exports = { configurar, configurarAcciones, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura, instruir, jefeDeTelefono, responderColega };
+module.exports = { configurar, configurarAcciones, asegurarOCAldana, ocActivaDeTelefono, responderProveedor, iniciarGestion, pedirFactura, instruir, jefeDeTelefono, responderColega, forzarRespuesta };
