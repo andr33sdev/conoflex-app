@@ -175,7 +175,7 @@ async function parsearPdfML(buffer) {
     for (let bi = 0; bi < n; bi++) {
       const start = iEtiq[bi];
       const end = bi + 1 < iEtiq.length ? iEtiq[bi + 1] : (iFactura > start ? iFactura : L.length);
-      paquetes.push({ campos: { ...compartido, ...camposDeBloque(L.slice(start, end)), envio_id: enviosPaq[bi] || null } });
+      paquetes.push({ campos: { ...compartido, ...camposDeBloque(L.slice(start, end)), envio_id: enviosPaq[bi] || null, envio_id_izq: enviosPaq[bi] || null, envio_id_medio: enviosPaq[bi] || null } });
     }
   } else {
     // Un solo paquete (formato habitual): el bloque de producto es todo el contenido.
@@ -191,10 +191,11 @@ async function parsearPdfML(buffer) {
       );
       if (prod) b.producto = prod.split(/\s+#\d/)[0].replace(/\s*\|.*$/, "").trim();
     }
-    // Número identificador de envío = el de la IZQUIERDA del encabezado "#IZQ | #MEDIO | fecha"
-    // (antes se tomaba el del medio). Fallbacks: etiqueta "Envío #..." o "#número | fecha".
-    const envio_id = m(/#(\d{12,})\s*\|\s*#\d{6,}/) || m(/Env[íi]o\s*#?\s*(\d{6,})/) || m(/#(\d{9,13})\s*\|\s*\d+ \w+ \d{1,2}:\d{2}/);
-    paquetes = [{ campos: { ...compartido, ...b, envio_id } }];
+    // Número identificador de envío. Del encabezado "#IZQ | #MEDIO | fecha" guardamos los dos:
+    // por defecto se usa el de la IZQUIERDA; en los envíos FLEX se usa el del MEDIO (como era antes).
+    const envioIzq = m(/#(\d{12,})\s*\|\s*#\d{6,}/) || m(/Env[íi]o\s*#?\s*(\d{6,})/) || m(/#(\d{9,13})\s*\|\s*\d+ \w+ \d{1,2}:\d{2}/);
+    const envioMedio = m(/#\d{12,}\s*\|\s*#(\d{6,})/) || envioIzq; // el del medio; si no hay, el mismo
+    paquetes = [{ campos: { ...compartido, ...b, envio_id: envioIzq, envio_id_izq: envioIzq, envio_id_medio: envioMedio } }];
   }
 
   // 3) Fotos: una por paquete. Se ubican por posición: la foto del producto es una imagen
@@ -279,7 +280,7 @@ async function asegurarTablaDespachoML(db) {
     UNIQUE KEY uniq_venta (venta)
   )`);
   // Columnas nuevas para instalaciones existentes (idempotente)
-  for (const col of ["ADD COLUMN envio_id VARCHAR(40)", "ADD COLUMN destino VARCHAR(160)", "ADD COLUMN etiqueta VARCHAR(10)"]) {
+  for (const col of ["ADD COLUMN envio_id VARCHAR(40)", "ADD COLUMN destino VARCHAR(160)", "ADD COLUMN etiqueta VARCHAR(10)", "ADD COLUMN envio_id_izq VARCHAR(40)", "ADD COLUMN envio_id_medio VARCHAR(40)"]) {
     try { await db.query(`ALTER TABLE despacho_ml ${col}`); } catch { /* ya existe */ }
   }
   // Una venta con varios paquetes comparte el mismo número de venta pero cada paquete tiene su
@@ -344,9 +345,9 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
         let fotoNombre = null;
         if (pk.fotoBuffer) { fotoNombre = `${base}_${creados.length}.jpg`; fs.writeFileSync(path.join(IMAGENES_DIR, fotoNombre), pk.fotoBuffer); }
         const [r] = await db.query(
-          `INSERT INTO despacho_ml (producto,color,sku,cantidad,comprador,recibe,envio,razon_social,cuit,condicion,venta,envio_id,destino,fecha_venta,pdf_archivo,foto_archivo,autor)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [pc.producto, pc.color, pc.sku, pc.cantidad, pc.comprador, pc.recibe, pc.envio, pc.razon_social, pc.cuit, pc.condicion, pc.venta, pc.envio_id, pc.destino, pc.fecha_venta, pdfNombre, fotoNombre, quien(req)]
+          `INSERT INTO despacho_ml (producto,color,sku,cantidad,comprador,recibe,envio,razon_social,cuit,condicion,venta,envio_id,envio_id_izq,envio_id_medio,destino,fecha_venta,pdf_archivo,foto_archivo,autor)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          [pc.producto, pc.color, pc.sku, pc.cantidad, pc.comprador, pc.recibe, pc.envio, pc.razon_social, pc.cuit, pc.condicion, pc.venta, pc.envio_id, pc.envio_id_izq ?? pc.envio_id, pc.envio_id_medio ?? pc.envio_id, pc.destino, pc.fecha_venta, pdfNombre, fotoNombre, quien(req)]
         );
         creados.push({ id: r.insertId, producto: pc.producto, sku: pc.sku, foto: fotoNombre ? `/imagenes/${fotoNombre}` : null });
       }
@@ -466,10 +467,19 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
   };
   app.patch("/api/despacho-ml/:id/etiqueta", PERM_EXP, soloMlOficina, async (req, res) => {
     try {
+      const id = Number(req.params.id);
       const raw = String(req.body?.etiqueta || "").toUpperCase().trim();
       const et = ETIQUETAS.includes(raw) ? raw : null; // vacío u otro valor = quitar la etiqueta
-      await db.query("UPDATE despacho_ml SET etiqueta = ? WHERE id = ?", [et, Number(req.params.id)]);
-      res.json({ ok: true, etiqueta: et });
+      // En FLEX el número de envío vuelve a ser el del MEDIO (como era antes); sin FLEX, el de la IZQUIERDA.
+      const [[row]] = await db.query("SELECT envio_id_izq, envio_id_medio FROM despacho_ml WHERE id = ?", [id]);
+      const nuevoEnvio = et === "FLEX" ? (row?.envio_id_medio || null) : (row?.envio_id_izq || null);
+      if (nuevoEnvio) {
+        try { await db.query("UPDATE despacho_ml SET etiqueta = ?, envio_id = ? WHERE id = ?", [et, nuevoEnvio, id]); }
+        catch { await db.query("UPDATE despacho_ml SET etiqueta = ? WHERE id = ?", [et, id]); } // choque de índice: al menos la etiqueta
+      } else {
+        await db.query("UPDATE despacho_ml SET etiqueta = ? WHERE id = ?", [et, id]);
+      }
+      res.json({ ok: true, etiqueta: et, envio_id: nuevoEnvio || undefined });
     } catch (e) { console.error("despacho-ml etiqueta", e); res.status(500).json({ error: "No se pudo aplicar la etiqueta." }); }
   });
 
