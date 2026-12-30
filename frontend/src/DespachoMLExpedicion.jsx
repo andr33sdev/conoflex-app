@@ -54,8 +54,13 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
   const aplicarEtiqueta = async (id, etiqueta) => {
     setMenu(null);
     setItems((xs) => (xs || []).map((x) => (x.id === id ? { ...x, etiqueta } : x))); // optimista
-    try { await api(`/api/despacho-ml/${id}/etiqueta`, { method: "PATCH", body: { etiqueta } }); }
-    catch { cargar(); }
+    try {
+      // El número de envío puede cambiar (FLEX usa el del medio), así que lo actualizamos con lo que
+      // devuelve el server; si no vino, recargamos para reflejar el valor real.
+      const r = await api(`/api/despacho-ml/${id}/etiqueta`, { method: "PATCH", body: { etiqueta } });
+      if (r?.envio_id) setItems((xs) => (xs || []).map((x) => (x.id === id ? { ...x, envio_id: r.envio_id } : x)));
+      else cargar();
+    } catch { cargar(); }
   };
 
   const cargar = async () => {

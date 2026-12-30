@@ -366,7 +366,7 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
       // habían tomado la cara del comprador. Sin esto, solo se completan las que faltan.
       const rehacer = req.body?.rehacerFotos === true;
       const [rows] = await db.query(
-        `SELECT id, pdf_archivo, foto_archivo, sku, envio_id FROM despacho_ml
+        `SELECT id, pdf_archivo, foto_archivo, sku, envio_id, envio_id_izq, envio_id_medio, etiqueta FROM despacho_ml
          WHERE pdf_archivo IS NOT NULL${todos || rehacer ? "" : " AND (foto_archivo IS NULL OR sku IS NULL OR sku = '' OR sku = 'o #')"}
          ORDER BY id DESC`
       );
@@ -379,7 +379,7 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
         catch { fallidos++; continue; }
         const paqs = parsed.paquetes && parsed.paquetes.length ? parsed.paquetes : [{ campos: parsed.campos, fotoBuffer: parsed.fotoBuffer }];
         // ¿Qué paquete es esta fila? El del mismo envío; si no, el primero.
-        let idx = paqs.findIndex((pk) => pk.campos.envio_id && pk.campos.envio_id === row.envio_id);
+        let idx = paqs.findIndex((pk) => pk.campos.envio_id && [row.envio_id, row.envio_id_izq, row.envio_id_medio].includes(pk.campos.envio_id));
         if (idx < 0) idx = 0;
         const mine = paqs[idx];
 
@@ -391,11 +391,23 @@ function registrarRutasDespachoML(app, db, requirePermiso, opts = {}) {
           fs.writeFileSync(path.join(IMAGENES_DIR, nombre), mine.fotoBuffer);
           sets.push("foto_archivo = ?"); vals.push(nombre); fotos++;
         }
+        // Backfill de los dos números de envío (para los despachos ya cargados sin ellos) y ajuste del
+        // número efectivo según la etiqueta actual: FLEX usa el del medio; el resto, el de la izquierda.
+        {
+          const pc = mine.campos;
+          const izq = pc.envio_id_izq ?? pc.envio_id;
+          const medio = pc.envio_id_medio ?? pc.envio_id;
+          if (izq || medio) {
+            sets.push("envio_id_izq = ?", "envio_id_medio = ?"); vals.push(izq ?? null, medio ?? null);
+            const efectivo = row.etiqueta === "FLEX" ? medio : izq;
+            if (efectivo && efectivo !== row.envio_id) { sets.push("envio_id = ?"); vals.push(efectivo); }
+          }
+        }
         if (paqs.length > 1) {
           // Multi-paquete que se había cargado mal: corregimos esta fila al paquete que le toca.
           const pc = mine.campos;
-          sets.push("producto = ?", "color = ?", "sku = ?", "cantidad = ?", "envio = ?", "destino = ?", "envio_id = ?");
-          vals.push(pc.producto, pc.color, pc.sku, pc.cantidad, pc.envio, pc.destino, pc.envio_id);
+          sets.push("producto = ?", "color = ?", "sku = ?", "cantidad = ?", "envio = ?", "destino = ?");
+          vals.push(pc.producto, pc.color, pc.sku, pc.cantidad, pc.envio, pc.destino);
           if (pc.sku && pc.sku !== row.sku) skus++;
         } else {
           const skuNuevo = mine.campos.sku;
