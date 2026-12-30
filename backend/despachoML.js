@@ -191,7 +191,9 @@ async function parsearPdfML(buffer) {
       );
       if (prod) b.producto = prod.split(/\s+#\d/)[0].replace(/\s*\|.*$/, "").trim();
     }
-    const envio_id = m(/#\d{12,}\s*\|\s*#(\d{6,})/) || m(/Env[íi]o\s*#?\s*(\d{6,})/) || m(/#(\d{9,13})\s*\|\s*\d+ \w+ \d{1,2}:\d{2}/);
+    // Número identificador de envío = el de la IZQUIERDA del encabezado "#IZQ | #MEDIO | fecha"
+    // (antes se tomaba el del medio). Fallbacks: etiqueta "Envío #..." o "#número | fecha".
+    const envio_id = m(/#(\d{12,})\s*\|\s*#\d{6,}/) || m(/Env[íi]o\s*#?\s*(\d{6,})/) || m(/#(\d{9,13})\s*\|\s*\d+ \w+ \d{1,2}:\d{2}/);
     paquetes = [{ campos: { ...compartido, ...b, envio_id } }];
   }
 
