@@ -792,9 +792,11 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
     const conv = await asegurarConversacion(m.telefono, m.nombre);
     if (esOC && conv.linea !== "COMPRAS") {
       // Al pasar a compras, se marca el corte: Francisco ignora el historial previo de ventas (Aldana),
-      // así no arrastra cotizaciones ni pedidos viejos de cuando este número habló como cliente.
-      await db.query("UPDATE wa_conversaciones SET linea = 'COMPRAS', linea_desde = COALESCE(linea_desde, NOW()) WHERE id = ?", [conv.id]).catch(() => {});
+      // así no arrastra cotizaciones ni pedidos viejos de cuando este número habló como cliente. Además se
+      // limpia una eventual pausa/derivación heredada de ventas, que si no dejaría a Francisco mudo.
+      await db.query("UPDATE wa_conversaciones SET linea = 'COMPRAS', linea_desde = COALESCE(linea_desde, NOW()), pausado_hasta = NULL, derivada = 0, motivo_derivacion = NULL WHERE id = ?", [conv.id]).catch(() => {});
       conv.linea = "COMPRAS";
+      conv.pausado_hasta = null;
     }
     // Primero se reserva el id del mensaje (evita procesar dos veces el mismo audio).
     const id = await guardarMensaje(conv.id, { waId: m.waId, direccion: "IN", autor: "CLIENTE", tipo: m.tipo, texto: m.mediaId && ["audio", "image"].includes(m.tipo) ? "…" : m.texto });
@@ -833,7 +835,13 @@ function crearBotWhatsapp({ db, ai, leerLista, notasTexto, crearNotificacion, im
     ocupadas.add(conversacionId);
     try {
       const [[conv]] = await db.query("SELECT * FROM wa_conversaciones WHERE id = ?", [conversacionId]);
-      if (!conv || !botPuedeResponder({ global: await botGlobal(), pausadoHasta: conv.pausado_hasta })) return;
+      if (!conv) return;
+      // Un jefe/colega del equipo de compras SIEMPRE recibe respuesta: una pausa heredada (p. ej. de cuando
+      // este número hablaba como cliente con Aldana) no debe dejar a Francisco mudo con un colega. Los
+      // proveedores y la línea de ventas respetan la pausa como siempre.
+      let jefeCompras = null;
+      if (conv.linea === "COMPRAS") { try { jefeCompras = await aldanaOC.jefeDeTelefono(db, conv.telefono); } catch { jefeCompras = null; } }
+      if (!botPuedeResponder({ global: await botGlobal(), pausadoHasta: jefeCompras ? null : conv.pausado_hasta })) return;
       // Si hay corte de línea (linea_desde), solo se mira el historial desde ese momento: así Francisco
       // no ve lo que este número habló antes con Aldana (ventas). En ventas el corte es NULL y no filtra.
       const [mensajes] = await db.query("SELECT id, direccion, tipo, texto FROM (SELECT id, direccion, tipo, texto FROM wa_mensajes WHERE conversacion_id = ? AND error IS NULL AND (? IS NULL OR created_at >= ?) ORDER BY id DESC LIMIT ?) t ORDER BY id", [conversacionId, conv.linea_desde, conv.linea_desde, MAX_HISTORIAL]);
