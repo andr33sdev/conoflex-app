@@ -261,10 +261,10 @@ html[data-tema="claro"] .text-zinc-600 { color: #7a7a84 !important; }
 html[data-tema="claro"] .text-zinc-700 { color: #9a9aa6 !important; }
 
 /* El texto blanco sobre botones/chips de color DEBE seguir blanco (acento y colores sólidos). */
-html[data-tema="claro"] [class*="bg-cono"][class*="text-white"], html[data-tema="claro"] [class*="bg-cono"] [class*="text-white"],
-html[data-tema="claro"] [class*="bg-[#25D366]"] [class*="text-white"], html[data-tema="claro"] [class*="bg-[#25D366]"][class*="text-white"],
-html[data-tema="claro"] [class*="bg-[#2ee077]"] [class*="text-white"], html[data-tema="claro"] [class*="bg-[#2ee077]"][class*="text-white"],
-html[data-tema="claro"] [class*="bg-[#FF0055]"] [class*="text-white"], html[data-tema="claro"] [class*="bg-[#FF0055]"][class*="text-white"] { color: #ffffff !important; }
+html[data-tema="claro"] [class~="bg-cono"][class*="text-white"], html[data-tema="claro"] [class~="bg-cono"] [class*="text-white"],
+html[data-tema="claro"] [class~="bg-[#25D366]"] [class*="text-white"], html[data-tema="claro"] [class~="bg-[#25D366]"][class*="text-white"],
+html[data-tema="claro"] [class~="bg-[#2ee077]"] [class*="text-white"], html[data-tema="claro"] [class~="bg-[#2ee077]"][class*="text-white"],
+html[data-tema="claro"] [class~="bg-[#FF0055]"] [class*="text-white"], html[data-tema="claro"] [class~="bg-[#FF0055]"][class*="text-white"] { color: #ffffff !important; }
 
 /* Bordes. */
 html[data-tema="claro"] [class*="border-white/"] { border-color: rgba(0, 0, 0, 0.10) !important; }
