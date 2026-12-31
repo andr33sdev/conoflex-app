@@ -7,14 +7,12 @@ const Inventory = lazy(() => import("./Inventory"));
 const Proveedores = lazy(() => import("./Proveedores"));
 const ClientesNuevos = lazy(() => import("./ClientesNuevos"));
 const Semielaborados = lazy(() => import("./Semielaborados"));
-const MovimientosPlanta = lazy(() => import("./MovimientosPlanta"));
 const Reflectivas = lazy(() => import("./Reflectivas"));
 const Metricas = lazy(() => import("./Metricas"));
 const VentasSemielaborados = lazy(() => import("./VentasSemielaborados"));
 const FueraDeLinea = lazy(() => import("./FueraDeLinea"));
 const DespachoMLCargar = lazy(() => import("./DespachoMLCargar"));
 const DespachoMLExpedicion = lazy(() => import("./DespachoMLExpedicion"));
-const Connie = lazy(() => import("./Connie"));
 import Home from "./Home";
 const Ingenieria = lazy(() => import("./Ingenieria"));
 const PlanificacionProduccion = lazy(() => import("./PlanificacionProduccion"));
@@ -23,7 +21,6 @@ const ComercialIA = lazy(() => import("./ComercialIA"));
 const WhatsApp = lazy(() => import("./WhatsApp"));
 const Costos = lazy(() => import("./Costos"));
 const DesarrolloProductos = lazy(() => import("./DesarrolloProductos"));
-const ProyectosPruebas = lazy(() => import("./ProyectosPruebas"));
 const Deposito = lazy(() => import("./Deposito"));
 const SolicitudesInternas = lazy(() => import("./SolicitudesInternas"));
 const DespacharPedidos = lazy(() => import("./DespacharPedidos"));
@@ -51,14 +48,12 @@ const PRECARGA = {
   "materias-primas": () => import("./Inventory"),
   proveedores: () => import("./Proveedores"),
   semielaborados: () => import("./Semielaborados"),
-  "movimientos-planta": () => import("./MovimientosPlanta"),
   reflectivas: () => import("./Reflectivas"),
   metricas: () => import("./Metricas"),
   "ventas-semielaborados": () => import("./VentasSemielaborados"),
   "fuera-de-linea": () => import("./FueraDeLinea"),
   "despacho-ml-carga": () => import("./DespachoMLCargar"),
   "despacho-ml-expedicion": () => import("./DespachoMLExpedicion"),
-  connie: () => import("./Connie"),
   ingenieria: () => import("./Ingenieria"),
   planificacion: () => import("./PlanificacionProduccion"),
   "carga-produccion": () => import("./CargaProduccion"),
@@ -66,7 +61,6 @@ const PRECARGA = {
   whatsapp: () => import("./WhatsApp"),
   costos: () => import("./Costos"),
   desarrollo: () => import("./DesarrolloProductos"),
-  proyectos: () => import("./ProyectosPruebas"),
   deposito: () => import("./Deposito"),
   "solicitudes-internas": () => import("./SolicitudesInternas"),
   "despachar-pedidos": () => import("./DespacharPedidos"),
@@ -266,7 +260,6 @@ function AppInterna() {
       {hasAccess("clientes-nuevos") &&
         activeModule === "clientes-nuevos" && <ClientesNuevos />}
 
-      {hasAccess("movimientos-planta") && activeModule === "movimientos-planta" && <MovimientosPlanta />}
       {hasAccess("semielaborados") && activeModule === "semielaborados" && (
         <Semielaborados
           key={`se-${reloadKey}`}
@@ -313,7 +306,6 @@ function AppInterna() {
         <Agentes usuarioActual={usuarioActual} />
       )}
 
-      {hasAccess("connie") && activeModule === "connie" && <Connie />}
 
       {hasAccess("ingenieria") && activeModule === "ingenieria" && (
         <Ingenieria usuarioActual={usuarioActual} />
@@ -346,7 +338,6 @@ function AppInterna() {
       {hasAccess("whatsapp") && activeModule === "whatsapp" && <WhatsApp />}
       {usuarioActual.rol?.toUpperCase() === "ADMIN" && activeModule === "costos" && <Costos />}
       {hasAccess("desarrollo") && activeModule === "desarrollo" && <DesarrolloProductos />}
-      {hasAccess("proyectos") && activeModule === "proyectos" && <ProyectosPruebas />}
       {hasAccess("deposito") && activeModule === "deposito" && <Deposito />}
 
       </Suspense>
