@@ -182,7 +182,7 @@ export function CargandoModulo() {
           <img src={logo} alt="" className="relative w-16 h-16 rounded-full cf-carga-anim" style={{ animation: "cf-bob 1.6s ease-in-out infinite" }} />
         </div>
         <div className="w-44 h-2 rounded-full bg-white/[0.07] overflow-hidden">
-          <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#e85c0d] to-[#ffd60a] cf-carga-anim" style={{ animation: "cf-slide 1.2s ease-in-out infinite" }} />
+          <div className="h-full w-1/3 rounded-full bg-[#e85c0d] cf-carga-anim" style={{ animation: "cf-slide 1.2s ease-in-out infinite" }} />
         </div>
         <p className="font-mono text-[11px] font-bold tracking-[0.3em] text-zinc-500">CARGANDO</p>
       </div>

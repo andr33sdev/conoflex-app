@@ -65,7 +65,7 @@ export default function Visor3D({ archivo, color, alto = 280 }) {
   useEffect(() => { recolor.current?.pintar(color); }, [color]);
 
   return (
-    <div className="relative rounded-2xl border border-white/[0.07] bg-gradient-to-b from-white/[0.12] to-white/[0.04] overflow-hidden" style={{ minHeight: alto }}>
+    <div className="relative rounded-2xl border border-white/[0.07] bg-white/[0.06] overflow-hidden" style={{ minHeight: alto }}>
       <div ref={caja} className="w-full" style={{ height: alto }} />
       {estado === "cargando" && <div className="absolute inset-0 grid place-items-center text-zinc-500"><Loader2 size={22} className="animate-spin" /></div>}
       {estado === "error" && <div className="absolute inset-0 grid place-items-center text-xs text-zinc-500 px-6 text-center">No se pudo cargar el modelo 3D.</div>}
