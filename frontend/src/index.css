@@ -297,3 +297,29 @@ html.cf-cambiando-acento, html.cf-cambiando-acento * { transition: none !importa
 .cf-elevar { transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
 .cf-elevar:hover { transform: translateY(-3px); }
 @media (prefers-reduced-motion: reduce) { .cf-entrada { animation: none; } .cf-elevar:hover { transform: none; } }
+
+/* ====== Modo claro: familias de gris que faltaban (slate / gray / neutral / stone) ======
+   Mismo criterio que zinc: texto claro -> gris oscuro, fondos oscuros -> superficies claras, bordes sutiles. */
+html[data-tema="claro"] [class*="text-slate-50"], html[data-tema="claro"] [class*="text-slate-100"], html[data-tema="claro"] [class*="text-slate-200"],
+html[data-tema="claro"] [class*="text-gray-50"], html[data-tema="claro"] [class*="text-gray-100"], html[data-tema="claro"] [class*="text-gray-200"],
+html[data-tema="claro"] [class*="text-neutral-50"], html[data-tema="claro"] [class*="text-neutral-100"], html[data-tema="claro"] [class*="text-neutral-200"],
+html[data-tema="claro"] [class*="text-stone-50"], html[data-tema="claro"] [class*="text-stone-100"], html[data-tema="claro"] [class*="text-stone-200"] { color: #27272a !important; }
+html[data-tema="claro"] [class*="text-slate-300"], html[data-tema="claro"] [class*="text-gray-300"], html[data-tema="claro"] [class*="text-neutral-300"], html[data-tema="claro"] [class*="text-stone-300"] { color: #3f3f46 !important; }
+html[data-tema="claro"] [class*="text-slate-400"], html[data-tema="claro"] [class*="text-gray-400"], html[data-tema="claro"] [class*="text-neutral-400"], html[data-tema="claro"] [class*="text-stone-400"] { color: #52525b !important; }
+html[data-tema="claro"] [class*="text-slate-500"], html[data-tema="claro"] [class*="text-gray-500"], html[data-tema="claro"] [class*="text-neutral-500"], html[data-tema="claro"] [class*="text-stone-500"] { color: #6b6b73 !important; }
+html[data-tema="claro"] [class*="text-slate-600"], html[data-tema="claro"] [class*="text-gray-600"], html[data-tema="claro"] [class*="text-neutral-600"], html[data-tema="claro"] [class*="text-stone-600"] { color: #7a7a84 !important; }
+html[data-tema="claro"] [class*="text-slate-700"], html[data-tema="claro"] [class*="text-gray-700"], html[data-tema="claro"] [class*="text-neutral-700"], html[data-tema="claro"] [class*="text-stone-700"] { color: #9a9aa6 !important; }
+
+html[data-tema="claro"] [class*="bg-slate-900"], html[data-tema="claro"] [class*="bg-slate-950"],
+html[data-tema="claro"] [class*="bg-gray-900"], html[data-tema="claro"] [class*="bg-gray-950"],
+html[data-tema="claro"] [class*="bg-neutral-900"], html[data-tema="claro"] [class*="bg-neutral-950"],
+html[data-tema="claro"] [class*="bg-stone-900"], html[data-tema="claro"] [class*="bg-stone-950"] { background-color: #f3f4f6 !important; }
+html[data-tema="claro"] [class*="bg-slate-700"], html[data-tema="claro"] [class*="bg-slate-800"],
+html[data-tema="claro"] [class*="bg-gray-700"], html[data-tema="claro"] [class*="bg-gray-800"],
+html[data-tema="claro"] [class*="bg-neutral-700"], html[data-tema="claro"] [class*="bg-neutral-800"],
+html[data-tema="claro"] [class*="bg-stone-700"], html[data-tema="claro"] [class*="bg-stone-800"] { background-color: #ffffff !important; }
+
+html[data-tema="claro"] [class*="border-slate-6"], html[data-tema="claro"] [class*="border-slate-7"], html[data-tema="claro"] [class*="border-slate-8"], html[data-tema="claro"] [class*="border-slate-9"],
+html[data-tema="claro"] [class*="border-gray-6"], html[data-tema="claro"] [class*="border-gray-7"], html[data-tema="claro"] [class*="border-gray-8"], html[data-tema="claro"] [class*="border-gray-9"],
+html[data-tema="claro"] [class*="border-neutral-6"], html[data-tema="claro"] [class*="border-neutral-7"], html[data-tema="claro"] [class*="border-neutral-8"], html[data-tema="claro"] [class*="border-neutral-9"],
+html[data-tema="claro"] [class*="border-stone-6"], html[data-tema="claro"] [class*="border-stone-7"], html[data-tema="claro"] [class*="border-stone-8"], html[data-tema="claro"] [class*="border-stone-9"] { border-color: rgba(0, 0, 0, 0.12) !important; }
