@@ -37,8 +37,7 @@ function Tarjeta({ a, lanzado, onAbrir, onAprobar, onSoltarCard }) {
       onDragStart={() => { arrastrado.current = true; }}
       onDragEnd={(ev, info) => { if (onSoltarCard) onSoltarCard(a, info.point); setTimeout(() => { arrastrado.current = false; }, 60); }}
       whileHover={{ y: -2 }} whileDrag={{ scale: 1.04, zIndex: 50, boxShadow: "0 24px 50px -12px rgba(0,0,0,0.9)" }} transition={SPRING}
-      className="group relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_6px_20px_-12px_rgba(0,0,0,0.9)]"
-      style={{ background: `linear-gradient(135deg, ${e.c}18 0%, #16161b 46%)` }}>
+      className="group relative rounded-2xl overflow-hidden border border-white/[0.09] shadow-[0_6px_20px_-12px_rgba(0,0,0,0.9)] bg-[#16161b]">
       <span className="absolute inset-y-0 left-0 w-[4px]" style={{ background: e.c, boxShadow: `0 0 14px ${e.c}cc` }} />
       <button onClick={() => { if (arrastrado.current) return; onAbrir(); }} className="w-full text-left pl-4 pr-3 pt-2.5 pb-2.5 cursor-pointer">
         <div className="flex items-start justify-between gap-2">
@@ -52,7 +51,7 @@ function Tarjeta({ a, lanzado, onAbrir, onAprobar, onSoltarCard }) {
           <span className="text-[15px] font-extrabold text-white tabular-nums leading-none">{num(cant)}<span className="text-[11px] font-bold text-zinc-500 ml-0.5">u</span></span>
           {a.operario ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] pl-0.5 pr-2 py-0.5">
-              <span className="w-4 h-4 rounded-full grid place-items-center text-[8px] font-extrabold bg-gradient-to-br from-cono to-[#ff8a4d] text-black">{iniciales(a.operario)}</span>
+              <span className="w-4 h-4 rounded-full grid place-items-center text-[8px] font-extrabold bg-cono text-black">{iniciales(a.operario)}</span>
               <span className="text-[11px] font-semibold text-zinc-300 max-w-[110px] truncate">{a.operario}</span>
             </span>
           ) : (
@@ -138,7 +137,7 @@ function Fila({ maq, i, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, aprobar
       initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE, delay: Math.min(i * 0.035, 0.3) }}
       className="grid gap-2.5 items-stretch" style={{ gridTemplateColumns: COLS }}>
       <div className={`flex items-center gap-2.5 rounded-2xl px-3 py-2.5 border ${sinMaq ? "border-[#FFD60A]/25 bg-[#FFD60A]/[0.06]" : "border-white/[0.07] bg-[#131317]"}`}>
-        <span className={`shrink-0 w-9 h-9 rounded-xl grid place-items-center ${sinMaq ? "bg-[#FFD60A]/15 text-[#FFD60A]" : "bg-gradient-to-br from-white/[0.12] to-white/[0.02] text-zinc-300"}`}>
+        <span className={`shrink-0 w-9 h-9 rounded-xl grid place-items-center ${sinMaq ? "bg-[#FFD60A]/15 text-[#FFD60A]" : "bg-white/[0.06] text-zinc-300"}`}>
           <Cog size={17} />
         </span>
         <div className="min-w-0">
@@ -168,7 +167,7 @@ function FilaReorder({ maq, asigsDia, asigsDe, infoDe, onAbrirTurno, diaSel, apr
           className="shrink-0 text-zinc-600 hover:text-zinc-300 cursor-grab active:cursor-grabbing transition-colors" aria-label="Arrastrar para reordenar">
           <GripVertical size={16} />
         </button>
-        <span className="shrink-0 w-9 h-9 rounded-xl grid place-items-center bg-gradient-to-br from-white/[0.12] to-white/[0.02] text-zinc-300"><Cog size={16} /></span>
+        <span className="shrink-0 w-9 h-9 rounded-xl grid place-items-center bg-white/[0.06] text-zinc-300"><Cog size={16} /></span>
         <div className="min-w-0">
           <span className="block text-[13.5px] font-bold truncate text-white">{maq.nombre}</span>
           <span className="block text-[11px] text-zinc-500">{cuenta ? `${cuenta} ${cuenta === 1 ? "producción" : "producciones"}` : "libre hoy"}</span>
@@ -266,7 +265,7 @@ export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, onMaq
           const conCosas = plan.asignaciones.some((a) => a.fecha === fecha);
           return (
             <motion.button key={fecha} whileTap={{ scale: 0.95 }} onClick={() => setElegido(fecha)}
-              className={`relative shrink-0 min-w-[62px] py-2.5 rounded-2xl border text-center cursor-pointer transition-colors ${sel ? "bg-gradient-to-b from-cono to-[#e64e00] border-cono text-black shadow-[0_10px_26px_-8px_rgba(255,90,0,0.6)]" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]"}`}>
+              className={`relative shrink-0 min-w-[62px] py-2.5 rounded-2xl border text-center cursor-pointer transition-colors ${sel ? "bg-cono border-cono text-black shadow-[0_10px_26px_-8px_rgba(255,90,0,0.6)]" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]"}`}>
               <span className="block text-[11px] font-extrabold uppercase">{diaCorto(fecha)}</span>
               <span className={`block text-xl font-extrabold tabular-nums leading-tight ${sel ? "text-black" : "text-white"}`}>{diaMes(fecha).split(" ")[0]}</span>
               {fecha === hoy && <span className={`absolute top-1 right-1.5 text-[8px] font-extrabold ${sel ? "text-black/70" : "text-cono"}`}>HOY</span>}

@@ -31,7 +31,7 @@ export default function Receta({ r, onActivar, onEditar, onEliminar, ocupado }) 
   const modificada = r.updated_at && r.created_at && Math.abs(new Date(r.updated_at) - new Date(r.created_at)) > 60000;
 
   return (
-    <motion.article layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className={`rounded-3xl border p-4 sm:p-5 ${r.es_activa ? "border-emerald-500/40 bg-gradient-to-b from-emerald-500/[0.07] to-transparent" : "border-white/[0.08] bg-[#111114]"}`}>
+    <motion.article layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className={`rounded-3xl border p-4 sm:p-5 ${r.es_activa ? "border-emerald-500/40 bg-emerald-500/[0.06]" : "border-white/[0.08] bg-[#111114]"}`}>
       <header className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

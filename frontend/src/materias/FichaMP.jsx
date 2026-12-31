@@ -77,7 +77,7 @@ export default function FichaMP({ m, proveedor, plan, planCargando, usos, esAdmi
     <Drawer abierto={abierto} onCerrar={onCerrar} titulo={m?.nombre || ""} subtitulo={m && <span className="font-mono text-[#ff8a4d] font-bold">{m.codigo}</span>} derecha={m && <button onClick={() => onEditar(m)} className="min-h-[40px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.08] text-sm font-bold text-zinc-100 inline-flex items-center gap-2 cursor-pointer"><Pencil size={15} /> Editar</button>}>
       {m && (
         <motion.div initial="oculto" animate="visto" variants={{ visto: { transition: { staggerChildren: 0.07 } } }} className="flex flex-col gap-4">
-          <motion.div variants={{ oculto: { opacity: 0, y: 16 }, visto: { opacity: 1, y: 0 } }} transition={{ duration: 0.4, ease: EASE }} className="rounded-3xl border border-white/[0.07] bg-gradient-to-br from-white/[0.05] to-transparent p-5 flex flex-col sm:flex-row items-center gap-5">
+          <motion.div variants={{ oculto: { opacity: 0, y: 16 }, visto: { opacity: 1, y: 0 } }} transition={{ duration: 0.4, ease: EASE }} className="rounded-3xl border border-white/[0.07] bg-white/[0.04] p-5 flex flex-col sm:flex-row items-center gap-5">
             <Anillo m={m} tono={tono} />
             <div className="min-w-0 flex-1 w-full">
               <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-extrabold ${tono.chip}`}>{tono.texto}</span>

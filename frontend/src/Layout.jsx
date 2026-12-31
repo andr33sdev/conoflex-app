@@ -219,7 +219,7 @@ function Usuario({ usuario, onLogout, colapsado }) {
     <div
       className={`p-3 border-t border-white/[0.06] ${colapsado ? "flex flex-col items-center gap-2" : "flex items-center gap-3"}`}
     >
-      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cono to-[#c23f00] grid place-items-center text-[13px] font-bold text-black shrink-0">
+      <div className="w-9 h-9 rounded-full bg-cono grid place-items-center text-[13px] font-bold text-black shrink-0">
         {iniciales(usuario.nombre || usuario.email)}
       </div>
       {!colapsado && (

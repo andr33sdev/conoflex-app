@@ -22,7 +22,7 @@ export function Recorrido({ estado }) {
   return (
     <div className="flex gap-1" role="img" aria-label={`Paso ${idx + 1} de 4: ${ESTADO[estado]?.texto || ""}`}>
       {PASOS.map((p, i) => (
-        <span key={p} className={`h-1 flex-1 rounded-full transition-colors ${i <= idx ? (estado === "ENTREGADO" ? "bg-emerald-400" : "bg-gradient-to-r from-cono to-[#FFD60A]") : "bg-white/[0.08]"}`} />
+        <span key={p} className={`h-1 flex-1 rounded-full transition-colors ${i <= idx ? (estado === "ENTREGADO" ? "bg-emerald-400" : "bg-cono") : "bg-white/[0.08]"}`} />
       ))}
     </div>
   );
@@ -32,7 +32,7 @@ export function BarraRetiro({ retirada, total }) {
   const pct = total > 0 ? Math.min(100, (retirada / total) * 100) : 0;
   return (
     <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-      <div className="h-full rounded-full bg-gradient-to-r from-cono to-[#FFD60A] transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-cono transition-[width] duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }

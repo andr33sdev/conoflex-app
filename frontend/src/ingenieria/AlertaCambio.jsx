@@ -17,7 +17,7 @@ export default function AlertaCambio({ alerta, ocupado, onAdoptar, onDescartar }
   const peso = alerta.diferencias?.peso;
 
   return (
-    <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-[#FFD60A]/40 bg-gradient-to-b from-[#FFD60A]/[0.09] to-transparent p-4 sm:p-5">
+    <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-[#FFD60A]/40 bg-[#FFD60A]/[0.08] p-4 sm:p-5">
       <header className="flex items-start gap-3">
         <span className="shrink-0 w-11 h-11 rounded-2xl bg-[#FFD60A]/15 border border-[#FFD60A]/30 grid place-items-center text-[#FFD60A]"><BellRing size={20} /></span>
         <div className="min-w-0">

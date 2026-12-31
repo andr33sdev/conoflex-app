@@ -17,7 +17,7 @@ export function ChipOP({ op }) {
 export function BarraAvance({ pct, completo }) {
   return (
     <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className={`h-full rounded-full transition-[width] duration-500 ${completo ? "bg-emerald-400" : "bg-gradient-to-r from-cono to-[#FFD60A]"}`} style={{ width: `${pct}%` }} />
+      <div className={`h-full rounded-full transition-[width] duration-500 ${completo ? "bg-emerald-400" : "bg-cono"}`} style={{ width: `${pct}%` }} />
     </div>
   );
 }

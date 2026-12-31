@@ -39,7 +39,7 @@ function AvisoCierre() {
   if (!esHabil(fecha) || min < AVISO_MIN || min >= CIERRE_MIN) return null;
   const quedan = CIERRE_MIN - min;
   return (
-    <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/[0.12] to-amber-500/[0.04] px-4 py-3">
+    <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.08] px-4 py-3">
       <span className="shrink-0 mt-0.5 w-9 h-9 grid place-items-center rounded-xl bg-amber-500/15 text-amber-300"><Clock size={18} /></span>
       <div className="min-w-0">
         <p className="text-sm font-bold text-amber-200">Cierre de carga en {quedan} min <span className="font-normal text-amber-200/70">· hasta las 15:00</span></p>
