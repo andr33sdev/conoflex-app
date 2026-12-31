@@ -250,7 +250,9 @@ html[data-tema="claro"] [class*="bg-[#1a1012]"], html[data-tema="claro"] [class*
 html[data-tema="claro"] [class*="bg-[#16140a]"], html[data-tema="claro"] [class*="bg-[#1a1707]"], html[data-tema="claro"] [class*="bg-[#1c120d]"], html[data-tema="claro"] [class*="bg-[#17120f]"] { background-color: rgba(234, 176, 32, 0.14) !important; }
 
 /* Texto: blancos/claros -> gris oscuro. */
-html[data-tema="claro"] .text-white, html[data-tema="claro"] .text-zinc-100, html[data-tema="claro"] .text-black { color: #1a1a1a !important; }
+html[data-tema="claro"] [class*="text-white"], html[data-tema="claro"] .text-zinc-100, html[data-tema="claro"] .text-black { color: #1a1a1a !important; }
+/* Títulos con degradado (bg-clip-text / text-transparent): en claro, color sólido legible. */
+html[data-tema="claro"] [class*="text-transparent"] { color: #1a1a1a !important; -webkit-text-fill-color: #1a1a1a !important; }
 html[data-tema="claro"] .text-zinc-200 { color: #27272a !important; }
 html[data-tema="claro"] .text-zinc-300 { color: #3f3f46 !important; }
 html[data-tema="claro"] .text-zinc-400 { color: #52525b !important; }
@@ -259,10 +261,10 @@ html[data-tema="claro"] .text-zinc-600 { color: #7a7a84 !important; }
 html[data-tema="claro"] .text-zinc-700 { color: #9a9aa6 !important; }
 
 /* El texto blanco sobre botones/chips de color DEBE seguir blanco (acento y colores sólidos). */
-html[data-tema="claro"] [class*="bg-cono"].text-white, html[data-tema="claro"] [class*="bg-cono"] .text-white,
-html[data-tema="claro"] [class*="bg-[#25D366]"] .text-white, html[data-tema="claro"] [class*="bg-[#25D366]"].text-white,
-html[data-tema="claro"] [class*="bg-[#2ee077]"] .text-white, html[data-tema="claro"] [class*="bg-[#2ee077]"].text-white,
-html[data-tema="claro"] [class*="bg-[#FF0055]"] .text-white, html[data-tema="claro"] [class*="bg-[#FF0055]"].text-white { color: #ffffff !important; }
+html[data-tema="claro"] [class*="bg-cono"][class*="text-white"], html[data-tema="claro"] [class*="bg-cono"] [class*="text-white"],
+html[data-tema="claro"] [class*="bg-[#25D366]"] [class*="text-white"], html[data-tema="claro"] [class*="bg-[#25D366]"][class*="text-white"],
+html[data-tema="claro"] [class*="bg-[#2ee077]"] [class*="text-white"], html[data-tema="claro"] [class*="bg-[#2ee077]"][class*="text-white"],
+html[data-tema="claro"] [class*="bg-[#FF0055]"] [class*="text-white"], html[data-tema="claro"] [class*="bg-[#FF0055]"][class*="text-white"] { color: #ffffff !important; }
 
 /* Bordes. */
 html[data-tema="claro"] [class*="border-white/"] { border-color: rgba(0, 0, 0, 0.10) !important; }
@@ -279,3 +281,19 @@ html[data-tema="claro"] [class*="text-[#4fe28a]"], html[data-tema="claro"] [clas
 html[data-tema="claro"] [class*="shadow-"] { --tw-shadow-color: rgba(0, 0, 0, 0.08); }
 html[data-tema="claro"] [class*="color-scheme:dark"] { color-scheme: light; }
 html[data-tema="claro"] ::selection { background: rgba(255, 90, 0, 0.22); color: #1a1a1a; }
+
+/* ====== Acento sin mezclas de color ======
+   Al cambiar el acento no debe animarse la transición de color (quedaba un fade feo
+   pasando por colores intermedios). Mientras se cambia, se desactivan las transiciones. */
+html.cf-cambiando-acento, html.cf-cambiando-acento * { transition: none !important; }
+
+/* Los degradados de acento sólido (from-cono ... to-otro-color) se ven como color plano,
+   así nunca mezclan el color elegido con el naranja. Los glow suaves (from-cono/NN) se mantienen. */
+[class*="from-cono"]:not([class*="from-cono/"]) { background-image: none !important; background-color: var(--cono) !important; }
+
+/* ====== Dinamismo (solo transform/opacity, nunca color) ====== */
+@keyframes cf-subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.cf-entrada { animation: cf-subir 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cf-elevar { transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
+.cf-elevar:hover { transform: translateY(-3px); }
+@media (prefers-reduced-motion: reduce) { .cf-entrada { animation: none; } .cf-elevar:hover { transform: none; } }
