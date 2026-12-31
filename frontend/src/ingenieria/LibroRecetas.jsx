@@ -82,7 +82,7 @@ export default function LibroRecetas({ parent, abierto, onCerrar, onCambio, onNu
             {alertas.map((a) => <AlertaCambio key={a.id} alerta={a} ocupado={ocupado} onAdoptar={(n) => adoptar(a, n)} onDescartar={() => descartar(a)} />)}
             {recetas.length === 0 ? (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-3xl border border-dashed border-white/[0.14] px-6 py-14 text-center">
-                <span className="mx-auto w-16 h-16 rounded-3xl bg-gradient-to-br from-cono/25 to-[#FFD60A]/10 border border-cono/25 grid place-items-center text-[#ff9a63]"><ScrollText size={28} /></span>
+                <span className="mx-auto w-16 h-16 rounded-3xl bg-cono/15 border border-cono/25 grid place-items-center text-[#ff9a63]"><ScrollText size={28} /></span>
                 <p className="mt-4 text-lg font-extrabold text-white">Este producto no tiene recetas</p>
                 <p className="mt-1 text-sm text-zinc-400">Creá la primera con la fórmula por tachada.</p>
               </motion.div>

@@ -38,8 +38,8 @@ function estadoReceta(r) {
 function Kpi({ icono: Icono, label, valor, color, pct, pulso }) {
   return (
     <motion.div whileHover={{ y: -3 }} transition={{ type: "spring", stiffness: 420, damping: 30 }}
-      className="relative rounded-2xl border p-4 overflow-hidden"
-      style={{ borderColor: `${color}33`, background: `linear-gradient(135deg, ${color}14 0%, #111114 62%)` }}>
+      className="relative rounded-2xl border p-4 overflow-hidden bg-[#141418]"
+      style={{ borderColor: `${color}33` }}>
       <div className="flex items-center justify-between">
         <span className="w-10 h-10 rounded-xl grid place-items-center" style={{ background: `${color}22`, color }}><Icono size={18} /></span>
         {pct != null && <span className="text-[12px] font-extrabold tabular-nums" style={{ color }}>{pct}%</span>}
@@ -242,7 +242,7 @@ export default function Ingenieria({ usuarioActual }) {
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-10">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
           <div className="flex items-center gap-3.5">
-            <span aria-hidden className="shrink-0 w-12 h-12 rounded-2xl grid place-items-center bg-gradient-to-br from-[#FFD60A]/25 to-cono/15 border border-[#FFD60A]/25 text-[#FFD60A]">
+            <span aria-hidden className="shrink-0 w-12 h-12 rounded-2xl grid place-items-center bg-[#FFD60A]/15 border border-[#FFD60A]/25 text-[#FFD60A]">
               <FlaskConical size={22} />
             </span>
             <div>

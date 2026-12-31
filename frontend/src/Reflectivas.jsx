@@ -44,7 +44,7 @@ function sello(nombre) {
 
 function Dato({ icono: Icono, t, v, tono = "text-white", className = "" }) {
   return (
-    <div className={`rounded-2xl border border-white/[0.07] bg-gradient-to-b from-[#141418] to-[#0f0f12] px-4 py-3 min-w-0 ${className}`}>
+    <div className={`rounded-2xl border border-white/[0.07] bg-[#141418] px-4 py-3 min-w-0 ${className}`}>
       <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500">
         {Icono && <Icono size={13} />} {t}
       </span>
@@ -95,7 +95,7 @@ function Variantes({ r, abierto, alternar, busqueda }) {
 
 function Sello({ nombre }) {
   return (
-    <span aria-hidden className="shrink-0 min-w-11 h-11 px-2 rounded-xl bg-gradient-to-br from-cono/25 to-[#FFD60A]/10 border border-cono/25 grid place-items-center text-[13px] font-extrabold text-[#ffb386] tabular-nums tracking-tight">
+    <span aria-hidden className="shrink-0 min-w-11 h-11 px-2 rounded-xl bg-cono/15 border border-cono/25 grid place-items-center text-[13px] font-extrabold text-[#ffb386] tabular-nums tracking-tight">
       {sello(nombre)}
     </span>
   );
@@ -184,7 +184,7 @@ function Tarjetas({ cambiados, recien, filas, admin, seleccion, alternar, cambia
             initial={i < 8 ? { opacity: 0, y: 14 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: i < 8 ? i * 0.04 : 0, ease: suave }}
-            className={`rounded-3xl border p-4 transition-colors duration-700 ${sel ? "border-cono/50 bg-cono/[0.06]" : cambiados.has(r.id) ? "border-[#FFD60A]/50 bg-[#FFD60A]/[0.05]" : recien.has(r.id) ? "border-emerald-400/50 bg-emerald-500/[0.07]" : "border-white/[0.08] bg-gradient-to-b from-[#141418] to-[#111114]"}`}
+            className={`rounded-3xl border p-4 transition-colors duration-700 ${sel ? "border-cono/50 bg-cono/[0.06]" : cambiados.has(r.id) ? "border-[#FFD60A]/50 bg-[#FFD60A]/[0.05]" : recien.has(r.id) ? "border-emerald-400/50 bg-emerald-500/[0.07]" : "border-white/[0.08] bg-[#141418]"}`}
           >
             <div className="flex items-start gap-3">
               {admin && <Casilla on={sel} onChange={() => alternar(r.id)} etiqueta={`Seleccionar ${r.nombre}`} tam="h-11 w-11 shrink-0" />}
@@ -557,7 +557,7 @@ export default function Reflectivas({ usuarioActual }) {
           <Esqueleto />
         ) : !hayArticulos ? (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: suave }} className="rounded-3xl border border-dashed border-white/[0.14] bg-white/[0.02] px-6 py-16 text-center">
-            <span className="mx-auto w-20 h-20 rounded-3xl bg-gradient-to-br from-cono/25 to-[#FFD60A]/10 border border-cono/25 grid place-items-center text-[#ff9a63]"><Sparkles size={34} /></span>
+            <span className="mx-auto w-20 h-20 rounded-3xl bg-cono/15 border border-cono/25 grid place-items-center text-[#ff9a63]"><Sparkles size={34} /></span>
             <p className="mt-5 text-xl font-extrabold text-white">Todavía no hay artículos</p>
             <p className="mt-2 text-sm text-zinc-400 max-w-md mx-auto">
               {admin ? "Creá un artículo (por ejemplo “2071 Econo”) y elegí qué variantes incluye: 2071NA, 2071RO, 2071AM… Cargás la reflectiva una sola vez para todas." : "El administrador todavía no cargó ningún artículo."}

@@ -31,7 +31,7 @@ const TABS = [
 function Foto({ src, alt }) {
   const [err, setErr] = useState(false);
   if (!src || err) return (
-    <div className="w-full h-full grid place-items-center bg-gradient-to-br from-white/[0.06] to-white/[0.02] text-zinc-500"><Package size={18} /></div>
+    <div className="w-full h-full grid place-items-center bg-white/[0.04] text-zinc-500"><Package size={18} /></div>
   );
   return <img src={getApiUrl(src)} alt={alt} onError={() => setErr(true)} className="w-full h-full object-contain bg-white" />;
 }
