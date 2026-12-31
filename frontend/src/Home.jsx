@@ -41,6 +41,8 @@ function Tile({ item, i, onIr, grande }) {
       initial="oculto"
       animate="visible"
       whileTap={{ scale: 0.98 }}
+      whileHover={{ y: -4 }}
+      transition={{ type: "spring", stiffness: 400, damping: 26 }}
       onClick={() => onIr(item.id)}
       className={`group relative flex flex-col items-stretch justify-start text-left rounded-2xl border border-white/[0.07] bg-[#111114] hover:border-cono/50 hover:bg-[#15151a] transition-colors p-4 ${grande ? "md:p-5" : ""}`}
     >

@@ -48,7 +48,13 @@ function aplicar(t) {
 function aplicarAcento(a) {
   actualAcento = a;
   if (typeof document !== "undefined") {
-    document.documentElement.style.setProperty("--cono", ACENTOS[a]);
+    const el = document.documentElement;
+    // Desactivamos las transiciones mientras cambia el color, así no se anima un fade feo entre acentos.
+    el.classList.add("cf-cambiando-acento");
+    el.style.setProperty("--cono", ACENTOS[a]);
+    void el.offsetWidth; // forzar reflow con las transiciones apagadas
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => el.classList.remove("cf-cambiando-acento"));
+    else el.classList.remove("cf-cambiando-acento");
   }
   escribir(A_ULTIMO, a);
   if (usuarioId) escribir(claveAcento(usuarioId), a);
