@@ -17,7 +17,7 @@ function Cobertura({ dias, urgente }) {
   const pct = dias == null ? 100 : Math.max(2, Math.min(100, (dias / 60) * 100));
   return (
     <div className="relative h-1.5 bg-white/[0.07]" role="img" aria-label={dias == null ? "sin consumo" : `alcanza para ${Math.round(dias)} días`}>
-      <div className={`absolute inset-y-0 left-0 ${urgente ? "bg-[#FF5A00]" : "bg-zinc-500"}`} style={{ width: `${pct}%` }} />
+      <div className={`absolute inset-y-0 left-0 ${urgente ? "bg-cono" : "bg-zinc-500"}`} style={{ width: `${pct}%` }} />
       <span className="absolute inset-y-0 w-px bg-black/70" style={{ left: `${(7 / 60) * 100}%` }} />
       <span className="absolute inset-y-0 w-px bg-black/70" style={{ left: `${(15 / 60) * 100}%` }} />
     </div>

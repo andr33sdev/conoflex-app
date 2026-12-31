@@ -468,7 +468,7 @@ export default function Pantalla({ agente, usuario, pregunta, onPreguntaUsada, o
             >
               {t.texto}
               {t.n > 0 && <span className="text-[11.5px] font-bold text-zinc-400 tabular-nums">{t.n}</span>}
-              {activo && <span className="absolute left-2 right-2 -bottom-px h-[2px] bg-[#FF5A00]" />}
+              {activo && <span className="absolute left-2 right-2 -bottom-px h-[2px] bg-cono" />}
             </button>
           );
         })}

@@ -13,7 +13,7 @@ async function pedir(path, opciones) {
   return d;
 }
 
-const campo = "w-full bg-[#0d0d0d] border border-zinc-700/80 rounded-lg px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-[#FF5A00] transition-colors";
+const campo = "w-full bg-[#0d0d0d] border border-zinc-700/80 rounded-lg px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-cono transition-colors";
 const money = (n) => (n == null ? "—" : new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }).format(n));
 const fechaCorta = (f) => {
   if (!f) return null;
@@ -106,7 +106,7 @@ export default function OrdenesCompra({ esAdmin }) {
       {/* Encabezado */}
       <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-extrabold text-white flex items-center gap-2.5"><ShoppingBag className="text-[#FF5A00]" size={28} /> Órdenes de Compra</h1>
+          <h1 className="text-3xl font-extrabold text-white flex items-center gap-2.5"><ShoppingBag className="text-cono" size={28} /> Órdenes de Compra</h1>
           <p className="text-sm text-zinc-500 mt-1">Una OC por proveedor, emitida desde Conoplas o Serenplas.</p>
         </div>
         <div className="shrink-0 flex items-center gap-2">
@@ -115,7 +115,7 @@ export default function OrdenesCompra({ esAdmin }) {
               <User size={16} /> Equipo
             </button>
           )}
-          <button onClick={() => setNueva(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF5A00] hover:bg-orange-500 text-black font-bold text-sm transition-colors">
+          <button onClick={() => setNueva(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cono hover:bg-orange-500 text-black font-bold text-sm transition-colors">
             <Plus size={18} /> Nueva OC
           </button>
         </div>
@@ -123,8 +123,8 @@ export default function OrdenesCompra({ esAdmin }) {
 
       {esAdmin && (
         <div className="flex items-center gap-1 mb-6 bg-white/[0.04] border border-white/[0.07] rounded-xl p-1 w-fit">
-          <button onClick={() => setTab("ordenes")} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${tab === "ordenes" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>Órdenes</button>
-          <button onClick={() => setTab("conversaciones")} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${tab === "conversaciones" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>Conversaciones</button>
+          <button onClick={() => setTab("ordenes")} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${tab === "ordenes" ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>Órdenes</button>
+          <button onClick={() => setTab("conversaciones")} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${tab === "conversaciones" ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>Conversaciones</button>
         </div>
       )}
 
@@ -270,7 +270,7 @@ function ConversacionesPanel() {
                 <p className="text-[11px] text-zinc-500 inline-flex items-center gap-1"><Phone size={11} /> {sel.telefono}</p>
               </div>
               <div className="shrink-0 flex items-center gap-2">
-                <button onClick={responderAhora} disabled={respondiendo} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FF5A00]/15 hover:bg-[#FF5A00]/25 border border-[#FF5A00]/30 text-orange-100 text-xs font-bold disabled:opacity-50" title="Francisco responde ahora al último mensaje, sin esperar a que escriban de nuevo">
+                <button onClick={responderAhora} disabled={respondiendo} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cono/15 hover:bg-cono/25 border border-cono/30 text-orange-100 text-xs font-bold disabled:opacity-50" title="Francisco responde ahora al último mensaje, sin esperar a que escriban de nuevo">
                   {respondiendo ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Responder ahora
                 </button>
                 <button onClick={limpiar} disabled={limpiando} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-300 text-xs font-bold disabled:opacity-50" title="Francisco deja de mirar lo anterior">
@@ -287,7 +287,7 @@ function ConversacionesPanel() {
                 const saliente = m.direccion === "OUT";
                 return (
                   <div key={m.id} className={`flex ${saliente ? "justify-end" : "justify-start"}`}>
-                    <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${saliente ? "bg-[#FF5A00]/15 border border-[#FF5A00]/25 text-orange-50 rounded-br-sm" : "bg-white/[0.06] border border-white/[0.08] text-zinc-100 rounded-bl-sm"}`}>
+                    <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${saliente ? "bg-cono/15 border border-cono/25 text-orange-50 rounded-br-sm" : "bg-white/[0.06] border border-white/[0.08] text-zinc-100 rounded-bl-sm"}`}>
                       <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5 opacity-60">{saliente ? "Francisco" : (sel.tipo === "EQUIPO" ? "Equipo" : "Proveedor")}</p>
                       <p className="whitespace-pre-wrap break-words leading-snug">{m.texto}</p>
                     </div>
@@ -327,7 +327,7 @@ function EquipoCompras({ onCerrar }) {
       <div onClick={(e) => e.stopPropagation()} className="bg-[#141414] border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 sticky top-0 bg-[#141414] z-10">
           <div>
-            <h3 className="text-white font-bold flex items-center gap-2"><User size={18} className="text-[#FF5A00]" /> Equipo de compras</h3>
+            <h3 className="text-white font-bold flex items-center gap-2"><User size={18} className="text-cono" /> Equipo de compras</h3>
             <p className="text-[11px] text-zinc-500 mt-0.5">Estos números hablan con Francisco como parte del equipo, no como proveedores.</p>
           </div>
           <button onClick={onCerrar} className="text-zinc-500 hover:text-white"><X size={18} /></button>
@@ -338,7 +338,7 @@ function EquipoCompras({ onCerrar }) {
               <input className={campo} placeholder="Nombre (ej: Laura)" value={nombre} onChange={(e) => setNombre(e.target.value)} />
               <input className={campo} placeholder="WhatsApp (ej: 11 2589 3277)" value={tel} onChange={(e) => setTel(e.target.value)} inputMode="tel" />
             </div>
-            <button onClick={agregar} disabled={guardando || !nombre.trim() || !tel.trim()} className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#FF5A00] hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
+            <button onClick={agregar} disabled={guardando || !nombre.trim() || !tel.trim()} className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-cono hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
               {guardando ? <Loader2 size={14} className="animate-spin" /> : <Plus size={16} />} Agregar al equipo
             </button>
           </div>
@@ -424,7 +424,7 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
             <label className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">Se emite desde</label>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {empresas.map((e) => (
-                <button key={e.id} onClick={() => setEmpresa(e.id)} className={`rounded-xl border px-4 py-3 text-left transition-colors ${empresa === e.id ? "border-[#FF5A00] bg-[#FF5A00]/10" : "border-zinc-700 bg-[#0d0d0d] hover:bg-zinc-900"}`}>
+                <button key={e.id} onClick={() => setEmpresa(e.id)} className={`rounded-xl border px-4 py-3 text-left transition-colors ${empresa === e.id ? "border-cono bg-cono/10" : "border-zinc-700 bg-[#0d0d0d] hover:bg-zinc-900"}`}>
                   <span className="flex items-center gap-2 text-sm font-bold text-white"><Building2 size={15} className="text-zinc-400" /> {e.nombre}</span>
                   <span className="block text-[11px] text-zinc-500 mt-0.5">CUIT {e.cuit}</span>
                 </button>
@@ -457,15 +457,15 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
               {items.map((i) => (
                 <div key={i.materia_prima_id} className="flex items-start gap-2 rounded-lg border border-zinc-800 bg-[#0d0d0d] px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-mono text-[#FF5A00] break-all">{i.codigo}</p>
+                    <p className="text-[11px] font-mono text-cono break-all">{i.codigo}</p>
                     <p className="text-sm text-white font-semibold break-words leading-snug">{i.nombre}</p>
                   </div>
-                  <input type="number" min="0" step="any" value={i.cantidad} onChange={(e) => setCant(i.materia_prima_id, e.target.value)} className="w-24 bg-[#0d0d0d] border border-zinc-700 rounded-md px-2 py-1.5 text-sm text-white text-right focus:outline-none focus:border-[#FF5A00]" />
+                  <input type="number" min="0" step="any" value={i.cantidad} onChange={(e) => setCant(i.materia_prima_id, e.target.value)} className="w-24 bg-[#0d0d0d] border border-zinc-700 rounded-md px-2 py-1.5 text-sm text-white text-right focus:outline-none focus:border-cono" />
                   <span className="text-xs text-zinc-500 w-10 shrink-0">{i.unidad || "u"}</span>
                   <button onClick={() => quitar(i.materia_prima_id)} className="text-zinc-500 hover:text-red-400 p-1 shrink-0"><Trash2 size={15} /></button>
                 </div>
               ))}
-              <Autocompletar valor={mpTxt} onTexto={setMpTxt} onElegir={agregar} sugerencias={mpSug} placeholder="Buscá una materia prima por código o nombre…" render={(m) => <span className="block"><span className="text-[#FF5A00] font-mono text-xs mr-1.5">{m.codigo}</span><span className="text-sm text-white">{m.nombre}</span></span>} />
+              <Autocompletar valor={mpTxt} onTexto={setMpTxt} onElegir={agregar} sugerencias={mpSug} placeholder="Buscá una materia prima por código o nombre…" render={(m) => <span className="block"><span className="text-cono font-mono text-xs mr-1.5">{m.codigo}</span><span className="text-sm text-white">{m.nombre}</span></span>} />
             </div>
           </div>
 
@@ -485,7 +485,7 @@ function NuevaOC({ proveedores, onCerrar, onCreada }) {
         </div>
         <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-zinc-800 sticky bottom-0 bg-[#141414]">
           <button onClick={onCerrar} className="px-4 py-2 rounded-lg text-sm text-zinc-300 hover:bg-zinc-800">Cancelar</button>
-          <button onClick={crear} disabled={guardando} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF5A00] hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
+          <button onClick={crear} disabled={guardando} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cono hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
             {guardando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Crear OC
           </button>
         </div>
@@ -536,7 +536,7 @@ function ConversacionProveedor({ ocId }) {
           const saliente = m.direccion === "OUT";
           return (
             <div key={m.id} className={`flex ${saliente ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${saliente ? "bg-[#FF5A00]/15 border border-[#FF5A00]/25 text-orange-50 rounded-br-sm" : "bg-white/[0.06] border border-white/[0.08] text-zinc-100 rounded-bl-sm"}`}>
+              <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${saliente ? "bg-cono/15 border border-cono/25 text-orange-50 rounded-br-sm" : "bg-white/[0.06] border border-white/[0.08] text-zinc-100 rounded-bl-sm"}`}>
                 <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5 opacity-60">{saliente ? "Francisco" : "Proveedor"}</p>
                 <p className="whitespace-pre-wrap break-words leading-snug">{m.texto}</p>
               </div>
@@ -634,7 +634,7 @@ function DetalleOC({ oc, esAdmin, onCerrar, onCambio }) {
               {(oc.items || []).map((i, idx) => (
                 <div key={i.id} className={`flex items-start gap-3 px-3 py-2.5 ${idx ? "border-t border-white/[0.06]" : ""}`}>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-mono text-[#FF5A00] break-all">{i.codigo}</p>
+                    <p className="text-[11px] font-mono text-cono break-all">{i.codigo}</p>
                     <p className="text-sm text-white break-words leading-snug">{i.nombre}</p>
                     <p className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">{Number(i.cantidad)} {i.unidad || "u"} × {i.precio_unitario != null ? money(i.precio_unitario) : "s/ costo"}</p>
                   </div>
@@ -683,7 +683,7 @@ function DetalleOC({ oc, esAdmin, onCerrar, onCambio }) {
           <div className="flex gap-2">
             <button onClick={verPdf} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-100 text-sm font-bold"><FileText size={16} /> Ver PDF</button>
             {oc.estado === "BORRADOR" && (
-              <button onClick={() => accion("aldana", "aldana")} disabled={!!acc} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#FF5A00] hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
+              <button onClick={() => accion("aldana", "aldana")} disabled={!!acc} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-cono hover:bg-orange-500 text-black text-sm font-bold disabled:opacity-50">
                 {acc === "aldana" ? <Loader2 size={16} className="animate-spin" /> : <MessageCircle size={16} />} Francisco entra en acción
               </button>
             )}

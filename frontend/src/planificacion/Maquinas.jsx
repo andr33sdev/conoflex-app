@@ -54,7 +54,7 @@ export default function Maquinas({ abierto, onCerrar, maquinas, onCambio, toast 
 
   return (
     <Modal abierto={abierto} onCerrar={onCerrar} titulo="Máquinas de la planta" subtitulo="Son las que se pueden elegir al armar un turno. Si una máquina ya no se usa, desactivala (no se borra, para conservar el historial)." ancho="max-w-3xl">
-      <div className="rounded-2xl border border-[#FF5A00]/25 bg-[#FF5A00]/[0.04] p-4 mb-5">
+      <div className="rounded-2xl border border-cono/25 bg-cono/[0.04] p-4 mb-5">
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">
           <div>
             <Etiqueta>Nueva máquina</Etiqueta>

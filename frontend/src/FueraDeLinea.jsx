@@ -92,14 +92,14 @@ function BuscadorProductos({ productos, onElegir, placeholder, bloquearIds = [],
   const lista = (filtro ? productos.filter((p) => (p.nombre || "").toLowerCase().includes(filtro) || String(p.codigo || "").toLowerCase().includes(filtro)) : productos).slice(0, 60);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setAbierto((v) => !v)} className="w-full inline-flex items-center gap-2 h-11 px-3 rounded-xl border border-white/[0.1] bg-[#111114] text-left text-sm text-zinc-400 hover:border-[#FF5A00]/50 cursor-pointer">
+      <button type="button" onClick={() => setAbierto((v) => !v)} className="w-full inline-flex items-center gap-2 h-11 px-3 rounded-xl border border-white/[0.1] bg-[#111114] text-left text-sm text-zinc-400 hover:border-cono/50 cursor-pointer">
         <Search size={15} className="text-zinc-500 shrink-0" />
         <span className="truncate flex-1">{placeholder}</span>
         <ChevronDown size={15} className="text-zinc-500 shrink-0" />
       </button>
       {abierto && (
         <div className="absolute z-30 mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#15151a] shadow-xl shadow-black/50 p-1.5">
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o código…" className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o código…" className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-cono/50" />
           <div className="max-h-[300px] overflow-y-auto custom-scrollbar flex flex-col gap-0.5">
             {lista.map((p) => {
               const bloqueado = bloquearIds.includes(p.id) || (marcarEnLista && p.en_lista);
@@ -138,7 +138,7 @@ function SelectorSemi({ semis, valor, onElegir }) {
   const lista = (filtro ? semis.filter((s) => (s.nombre || "").toLowerCase().includes(filtro) || String(s.codigo || "").toLowerCase().includes(filtro)) : semis).slice(0, 60);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setAbierto((v) => !v)} className="w-full inline-flex items-center gap-2 h-11 px-3 rounded-xl border border-white/[0.1] bg-[#111114] text-left text-sm hover:border-[#FF5A00]/50 cursor-pointer">
+      <button type="button" onClick={() => setAbierto((v) => !v)} className="w-full inline-flex items-center gap-2 h-11 px-3 rounded-xl border border-white/[0.1] bg-[#111114] text-left text-sm hover:border-cono/50 cursor-pointer">
         <Search size={15} className="text-zinc-500 shrink-0" />
         <span className="flex-1 min-w-0">{valor ? <span className="text-white">{valor.nombre} <span className="text-zinc-500">· stock {num(valor.stock ?? 0)}</span></span> : <span className="text-zinc-400">Calcular desde la ingeniería (variantes)</span>}</span>
         {valor && <X size={15} className="text-zinc-500 hover:text-white shrink-0" onClick={(e) => { e.stopPropagation(); onElegir(null); }} />}
@@ -146,11 +146,11 @@ function SelectorSemi({ semis, valor, onElegir }) {
       </button>
       {abierto && (
         <div className="absolute z-30 mt-1.5 w-full rounded-xl border border-white/[0.1] bg-[#15151a] shadow-xl shadow-black/50 p-1.5">
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar semielaborado…" className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar semielaborado…" className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-cono/50" />
           <div className="max-h-[260px] overflow-y-auto custom-scrollbar flex flex-col gap-0.5">
-            <button type="button" onClick={() => { onElegir(null); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-white/[0.06] cursor-pointer ${!valor ? "text-[#FF5A00] font-semibold" : "text-zinc-300"}`}>Calcular desde la ingeniería (variantes)</button>
+            <button type="button" onClick={() => { onElegir(null); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-white/[0.06] cursor-pointer ${!valor ? "text-cono font-semibold" : "text-zinc-300"}`}>Calcular desde la ingeniería (variantes)</button>
             {lista.map((s) => (
-              <button key={s.id} type="button" onClick={() => { onElegir(s); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-white/[0.06] cursor-pointer ${s.id === valor?.id ? "bg-[#FF5A00]/[0.12]" : ""}`}>
+              <button key={s.id} type="button" onClick={() => { onElegir(s); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg hover:bg-white/[0.06] cursor-pointer ${s.id === valor?.id ? "bg-cono/[0.12]" : ""}`}>
                 <span className="block text-sm font-semibold text-white">{s.nombre}</span>
                 <span className="block text-[11px] text-zinc-500">{s.codigo} · stock {num(s.stock ?? 0)}</span>
               </button>
@@ -172,7 +172,7 @@ function Uploader({ titulo, url, file, onFile, onQuitar }) {
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold text-zinc-300">{titulo}</p>
         <div className="flex items-center gap-3 mt-1.5">
-          <label className="text-[11px] font-bold text-[#FF5A00] cursor-pointer hover:underline">
+          <label className="text-[11px] font-bold text-cono cursor-pointer hover:underline">
             {preview ? "Cambiar" : "Subir imagen"}
             <input type="file" accept="image/*" className="hidden" onChange={(e) => { const fl = e.target.files?.[0]; if (fl) onFile(fl); e.target.value = ""; }} />
           </label>
@@ -199,7 +199,7 @@ function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, g
       <div>
         <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Producto fuera de línea</label>
         {f.producto ? (
-          <div className="flex items-center gap-3 rounded-xl border border-[#FF5A00]/40 bg-[#FF5A00]/[0.06] p-2.5">
+          <div className="flex items-center gap-3 rounded-xl border border-cono/40 bg-cono/[0.06] p-2.5">
             <Foto url={f.producto.foto} nombre={f.producto.nombre} />
             <div className="min-w-0 flex-1"><p className="text-sm font-bold text-white">{f.producto.nombre}</p><p className="text-[11px] text-zinc-500">{f.producto.codigo}</p></div>
             {!inicial.id && <button onClick={() => setF((x) => ({ ...x, producto: null }))} className="text-xs text-zinc-400 hover:text-white cursor-pointer px-2">Cambiar</button>}
@@ -232,8 +232,8 @@ function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, g
             {canales.map((c) => {
               const act = f.canales.includes(c.id);
               return (
-                <button key={c.id} type="button" onClick={() => toggleCanal(c.id)} className={`inline-flex items-center gap-1.5 px-3 h-11 rounded-xl border text-sm font-semibold cursor-pointer ${act ? "border-[#FF5A00] bg-[#FF5A00]/[0.1] text-white" : "border-white/[0.1] bg-[#111114] text-zinc-400 hover:border-white/20"}`}>
-                  {act && <Check size={14} className="text-[#FF5A00]" />} {c.nombre}
+                <button key={c.id} type="button" onClick={() => toggleCanal(c.id)} className={`inline-flex items-center gap-1.5 px-3 h-11 rounded-xl border text-sm font-semibold cursor-pointer ${act ? "border-cono bg-cono/[0.1] text-white" : "border-white/[0.1] bg-[#111114] text-zinc-400 hover:border-white/20"}`}>
+                  {act && <Check size={14} className="text-cono" />} {c.nombre}
                 </button>
               );
             })}
@@ -242,7 +242,7 @@ function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, g
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Se ofrece desde</label>
-            <input type="date" value={f.fecha_inicio || ""} max={hoyISO()} onChange={(e) => setF((x) => ({ ...x, fecha_inicio: e.target.value }))} className="w-full h-11 px-3 rounded-xl bg-[#111114] border border-white/[0.1] text-sm text-white outline-none focus:border-[#FF5A00] [color-scheme:dark]" />
+            <input type="date" value={f.fecha_inicio || ""} max={hoyISO()} onChange={(e) => setF((x) => ({ ...x, fecha_inicio: e.target.value }))} className="w-full h-11 px-3 rounded-xl bg-[#111114] border border-white/[0.1] text-sm text-white outline-none focus:border-cono [color-scheme:dark]" />
           </div>
           <div>
             <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Estado</label>
@@ -263,7 +263,7 @@ function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, g
         <div>
           <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Descuento adicional <span className="text-zinc-600">(%, opcional — se suma al del presupuesto)</span></label>
           <div className="relative">
-            <input type="number" min="0" max="100" step="0.5" value={f.descuento} onChange={(e) => setF((x) => ({ ...x, descuento: e.target.value }))} placeholder="Sin descuento" className="w-full h-11 px-3 pr-8 rounded-xl bg-[#111114] border border-white/[0.1] text-sm text-white outline-none focus:border-[#FF5A00] placeholder:text-zinc-600" />
+            <input type="number" min="0" max="100" step="0.5" value={f.descuento} onChange={(e) => setF((x) => ({ ...x, descuento: e.target.value }))} placeholder="Sin descuento" className="w-full h-11 px-3 pr-8 rounded-xl bg-[#111114] border border-white/[0.1] text-sm text-white outline-none focus:border-cono placeholder:text-zinc-600" />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">%</span>
           </div>
         </div>
@@ -278,7 +278,7 @@ function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, g
 
       <div>
         <label className="block text-[11px] font-bold text-zinc-400 mb-1.5">Nota <span className="text-zinc-600">(ej: avisar al cliente que es un modelo compatible, hasta agotar stock)</span></label>
-        <textarea value={f.nota} onChange={(e) => setF((x) => ({ ...x, nota: e.target.value }))} rows={2} className="w-full rounded-xl bg-[#111114] border border-white/[0.1] focus:border-[#FF5A00] p-3 text-sm text-white outline-none resize-y placeholder:text-zinc-600" placeholder="Opcional" />
+        <textarea value={f.nota} onChange={(e) => setF((x) => ({ ...x, nota: e.target.value }))} rows={2} className="w-full rounded-xl bg-[#111114] border border-white/[0.1] focus:border-cono p-3 text-sm text-white outline-none resize-y placeholder:text-zinc-600" placeholder="Opcional" />
       </div>
 
       <div>
@@ -291,7 +291,7 @@ function Formulario({ productos, semis, canales, inicial, onGuardar, onCerrar, g
 
       {error && <p className="text-sm text-rose-300 flex items-center gap-1.5"><AlertTriangle size={14} /> {error}</p>}
       <div className="flex items-center gap-2">
-        <button onClick={() => onGuardar(f)} disabled={guardando || !f.producto} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer disabled:opacity-50">{guardando && <Loader2 size={15} className="animate-spin" />} Guardar</button>
+        <button onClick={() => onGuardar(f)} disabled={guardando || !f.producto} className="inline-flex items-center gap-1.5 px-4 h-11 rounded-xl bg-cono hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer disabled:opacity-50">{guardando && <Loader2 size={15} className="animate-spin" />} Guardar</button>
         <button onClick={onCerrar} className="px-4 h-11 rounded-xl text-sm text-zinc-400 hover:text-white cursor-pointer">Cancelar</button>
       </div>
     </div>
@@ -357,7 +357,7 @@ function Detalle({ it, onEditar, onBaja, onZoom }) {
                 {it.imagenes.actual && it.imagenes.reemplazo && <ArrowRight size={18} className="text-zinc-500 shrink-0" />}
                 {it.imagenes.reemplazo && (
                   <figure className="flex flex-col items-center gap-1">
-                    <img src={imgUrl(it.imagenes.reemplazo)} alt="Reemplazo" onClick={() => onZoom(imgUrl(it.imagenes.reemplazo))} className="h-28 w-28 rounded-xl object-cover bg-white border border-[#FF5A00]/40 cursor-zoom-in" />
+                    <img src={imgUrl(it.imagenes.reemplazo)} alt="Reemplazo" onClick={() => onZoom(imgUrl(it.imagenes.reemplazo))} className="h-28 w-28 rounded-xl object-cover bg-white border border-cono/40 cursor-zoom-in" />
                     <figcaption className="text-[11px] text-[#FFB184]">Reemplazo</figcaption>
                   </figure>
                 )}
@@ -407,12 +407,12 @@ function ExportModal({ activos, onCerrar }) {
           <button onClick={onCerrar} aria-label="Cerrar" className="w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={16} /></button>
         </div>
         <div className="flex items-center gap-2 px-4 pt-3">
-          <button onClick={() => setSel(new Set(activos.map((i) => i.id)))} className="text-[11px] font-bold text-[#FF5A00] hover:underline cursor-pointer">Todos</button>
+          <button onClick={() => setSel(new Set(activos.map((i) => i.id)))} className="text-[11px] font-bold text-cono hover:underline cursor-pointer">Todos</button>
           <span className="text-zinc-600">·</span>
           <button onClick={() => setSel(new Set())} className="text-[11px] font-bold text-zinc-400 hover:text-white cursor-pointer">Ninguno</button>
           <div className="relative ml-auto">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="h-8 w-40 pl-7 pr-2 rounded-lg bg-black/40 border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="h-8 w-40 pl-7 pr-2 rounded-lg bg-black/40 border border-white/[0.08] text-xs text-white placeholder-zinc-600 outline-none focus:border-cono/50" />
           </div>
         </div>
         <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-0.5">
@@ -420,7 +420,7 @@ function ExportModal({ activos, onCerrar }) {
             const marcado = sel.has(i.id);
             return (
               <button key={i.id} onClick={() => toggle(i.id)} className="flex items-center gap-3 w-full text-left px-2 py-2 rounded-lg hover:bg-white/[0.05] cursor-pointer">
-                <span className={`w-4 h-4 rounded grid place-items-center shrink-0 border ${marcado ? "bg-[#FF5A00] border-[#FF5A00]" : "border-white/20"}`}>{marcado && <Check size={12} className="text-black" />}</span>
+                <span className={`w-4 h-4 rounded grid place-items-center shrink-0 border ${marcado ? "bg-cono border-cono" : "border-white/20"}`}>{marcado && <Check size={12} className="text-black" />}</span>
                 <span className="min-w-0 flex-1"><span className="block text-sm text-white">{i.producto.nombre}</span><span className="block text-[11px] text-zinc-500">{i.producto.codigo}</span></span>
                 <StockPill u={i.stock} />
               </button>
@@ -431,7 +431,7 @@ function ExportModal({ activos, onCerrar }) {
         {err && <p className="px-4 text-xs text-rose-300">{err}</p>}
         <div className="flex items-center justify-between gap-2 p-4 border-t border-white/[0.06]">
           <span className="text-xs text-zinc-500">{sel.size} seleccionado{sel.size === 1 ? "" : "s"}</span>
-          <button onClick={exportar} disabled={bajando || sel.size === 0} className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer disabled:opacity-50">{bajando ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={16} />} Exportar PDF</button>
+          <button onClick={exportar} disabled={bajando || sel.size === 0} className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-cono hover:bg-[#ff7a2e] text-black text-sm font-bold cursor-pointer disabled:opacity-50">{bajando ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={16} />} Exportar PDF</button>
         </div>
       </div>
     </div>
@@ -667,25 +667,25 @@ export default function FueraDeLinea() {
   const abrirForm = (inicial) => { setErrForm(""); setForm(inicial); setAbierta(null); };
 
   return (
-    <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-[#FF5A00]/30">
+    <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-cono/30">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[300px] bg-[radial-gradient(60%_100%_at_15%_0%,rgba(255,90,0,0.16),transparent_70%),radial-gradient(40%_80%_at_95%_0%,rgba(255,214,10,0.07),transparent_70%)]" />
       <div className="relative max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-24 flex flex-col gap-5">
         <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <div className="mr-auto min-w-0">
-            <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Fuera <span className="text-[#FF5A00]">de línea</span></h1>
+            <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Fuera <span className="text-cono">de línea</span></h1>
             <p className="mt-2.5 text-[15px] text-zinc-500">{items.length > 0 ? (<><b className="text-zinc-200 font-bold">{items.length}</b> producto{items.length === 1 ? "" : "s"} · <b className="text-zinc-200 font-bold">{activos}</b> activo{activos === 1 ? "" : "s"}</>) : "Sin productos cargados todavía"}</p>
           </div>
           {!form && (
             <div className="flex items-center gap-2.5">
               {activos > 0 && <button onClick={() => setWaOpen(true)} className="min-h-[46px] px-4 rounded-xl bg-[#25D366]/[0.12] hover:bg-[#25D366]/[0.2] border border-[#25D366]/30 text-sm font-bold text-[#4fe28a] inline-flex items-center gap-2 cursor-pointer transition-colors"><MessageCircle size={16} /> Enviar por WhatsApp</button>}
               {activos > 0 && <button onClick={() => setExportando(true)} className="min-h-[46px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.09] text-sm font-bold text-zinc-100 inline-flex items-center gap-2 cursor-pointer transition-colors"><FileDown size={16} /> Exportar PDF</button>}
-              <button onClick={() => abrirForm({ ...vacio })} className="min-h-[46px] px-4 rounded-xl bg-[#FF5A00] text-black text-sm font-extrabold inline-flex items-center gap-2 hover:bg-[#ff7a2e] active:scale-[0.98] transition-all cursor-pointer"><Plus size={18} /> Agregar</button>
+              <button onClick={() => abrirForm({ ...vacio })} className="min-h-[46px] px-4 rounded-xl bg-cono text-black text-sm font-extrabold inline-flex items-center gap-2 hover:bg-[#ff7a2e] active:scale-[0.98] transition-all cursor-pointer"><Plus size={18} /> Agregar</button>
             </div>
           )}
         </header>
 
         <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-sm text-zinc-400 flex items-start gap-2.5">
-          <Info size={16} className="text-[#FF5A00] mt-0.5 shrink-0" />
+          <Info size={16} className="text-cono mt-0.5 shrink-0" />
           <span>Estos productos se <b className="text-zinc-100 font-semibold">ofrecen</b> al cliente hasta agotar stock — no son cambios automáticos. El vendedor los ofrece como alternativa y, si corresponde, con un descuento adicional.</span>
         </div>
 
@@ -729,7 +729,7 @@ export default function FueraDeLinea() {
                         <td className="px-3 text-right"><StockPill u={it.stock} /></td>
                         <td className="px-3">
                           <div className="flex flex-wrap gap-1">
-                            {it.canales.length ? it.canales.map((c) => <span key={c} className="inline-flex items-center px-2 py-0.5 rounded bg-[#FF5A00]/[0.1] border border-[#FF5A00]/30 text-[10px] font-bold text-[#FFB184] whitespace-nowrap">{nombreCanal(c)}</span>) : <span className="text-[11px] text-zinc-600">—</span>}
+                            {it.canales.length ? it.canales.map((c) => <span key={c} className="inline-flex items-center px-2 py-0.5 rounded bg-cono/[0.1] border border-cono/30 text-[10px] font-bold text-[#FFB184] whitespace-nowrap">{nombreCanal(c)}</span>) : <span className="text-[11px] text-zinc-600">—</span>}
                             {it.descuento != null && <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/30 text-[10px] font-bold text-amber-300 whitespace-nowrap">−{num(it.descuento, 2)}% adic.</span>}
                           </div>
                         </td>

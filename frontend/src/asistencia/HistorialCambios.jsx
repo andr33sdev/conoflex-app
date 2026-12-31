@@ -47,7 +47,7 @@ export default function HistorialCambios({ operario, onCerrar }) {
         {operario && (
           <div className="px-5 py-3 border-b border-zinc-800 flex gap-1.5">
             {[[true, operario], [false, "Todos"]].map(([v, t]) => (
-              <button key={String(v)} onClick={() => setSolo(v)} className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${soloOperario === v ? "bg-[#FF5A00] text-white" : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>{t}</button>
+              <button key={String(v)} onClick={() => setSolo(v)} className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${soloOperario === v ? "bg-cono text-white" : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>{t}</button>
             ))}
           </div>
         )}

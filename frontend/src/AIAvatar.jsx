@@ -17,12 +17,12 @@ export default function AIAvatar({
         <div
           className={`w-12 h-12 rounded-full overflow-hidden bg-[#1c1c22] grid place-items-center ring-2 transition-shadow duration-300 ${
             pensando
-              ? "ring-[#FF5A00] shadow-[0_0_0_6px_rgba(255,90,0,0.15)]"
+              ? "ring-cono shadow-[0_0_0_6px_rgba(255,90,0,0.15)]"
               : "ring-white/10"
           }`}
         >
           {fotoRota ? (
-            <Sparkles size={20} className="text-[#FF5A00]" />
+            <Sparkles size={20} className="text-cono" />
           ) : (
             <img
               src={FOTO_CONNIE}
@@ -43,7 +43,7 @@ export default function AIAvatar({
           {nombre}
         </p>
         <p
-          className={`text-[13px] leading-tight mt-0.5 ${pensando ? "text-[#FF5A00]" : "text-zinc-500"}`}
+          className={`text-[13px] leading-tight mt-0.5 ${pensando ? "text-cono" : "text-zinc-500"}`}
         >
           {pensando ? "Consultando la base de datos…" : "En línea"}
         </p>

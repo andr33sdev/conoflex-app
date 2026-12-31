@@ -25,7 +25,7 @@ export const ESPERA = {
 };
 
 export const BOTON = {
-  naranja: "bg-[#FF5A00] text-black hover:bg-[#ff7a30]",
+  naranja: "bg-cono text-black hover:bg-[#ff7a30]",
   amarillo: "bg-[#FFD60A] text-black hover:bg-white",
   violeta: "bg-violet-500 text-white hover:bg-violet-400",
 };

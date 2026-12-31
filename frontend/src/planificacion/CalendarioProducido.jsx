@@ -50,7 +50,7 @@ function SelectorSemi({ semis, valor, nombreSel, onElegir }) {
       <button
         onClick={() => setAbierto((v) => !v)}
         className={`inline-flex items-center gap-2 h-10 px-3 rounded-xl border text-[14px] font-bold cursor-pointer max-w-[300px] ${
-          valor ? "border-[#FF5A00]/60 bg-[#FF5A00]/[0.08] text-white" : "border-white/[0.08] bg-[#111114] text-zinc-200 hover:border-[#FF5A00]/50"
+          valor ? "border-cono/60 bg-cono/[0.08] text-white" : "border-white/[0.08] bg-[#111114] text-zinc-200 hover:border-cono/50"
         }`}
       >
         <Filter size={15} className="text-zinc-400 shrink-0" />
@@ -67,15 +67,15 @@ function SelectorSemi({ semis, valor, nombreSel, onElegir }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar semielaborado…"
-            className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-[#FF5A00]/50"
+            className="w-full h-9 px-3 mb-1.5 rounded-lg bg-black/40 border border-white/[0.08] text-sm text-white placeholder-zinc-600 outline-none focus:border-cono/50"
           />
           <div className="max-h-[280px] overflow-y-auto custom-scrollbar">
-            <button onClick={() => { onElegir(null); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-white/[0.06] cursor-pointer ${!valor ? "text-[#FF5A00] font-semibold" : "text-zinc-300"}`}>Todos los semielaborados</button>
+            <button onClick={() => { onElegir(null); setAbierto(false); setQ(""); }} className={`w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-white/[0.06] cursor-pointer ${!valor ? "text-cono font-semibold" : "text-zinc-300"}`}>Todos los semielaborados</button>
             {lista.map((s) => (
               <button
                 key={s.codigo}
                 onClick={() => { onElegir(s.codigo, s.nombre); setAbierto(false); setQ(""); }}
-                className={`w-full text-left px-3 py-2 rounded-lg hover:bg-white/[0.06] cursor-pointer ${s.codigo === valor ? "bg-[#FF5A00]/[0.12]" : ""}`}
+                className={`w-full text-left px-3 py-2 rounded-lg hover:bg-white/[0.06] cursor-pointer ${s.codigo === valor ? "bg-cono/[0.12]" : ""}`}
               >
                 <span className="block text-sm font-semibold text-white truncate">{sinSemi(s.nombre)}</span>
                 <span className="block text-[11px] text-zinc-500">{s.codigo} · {num(s.buenas)} u</span>
@@ -228,10 +228,10 @@ export default function CalendarioProducido() {
                   className={`min-h-[76px] sm:min-h-[84px] text-left rounded-xl border p-2 transition-colors ${
                     conProd || info?.por_aprobar ? "cursor-pointer" : "cursor-default"
                   } ${
-                    sel ? "border-[#FF5A00] bg-[#FF5A00]/[0.08]" : esHoy ? "border-[#FF5A00]/50 bg-[#1a1109]" : conProd || info?.por_aprobar ? "border-white/[0.08] bg-[#131317] hover:border-[#FF5A00]/50" : "border-white/[0.05] bg-[#0e0e11]"
+                    sel ? "border-cono bg-cono/[0.08]" : esHoy ? "border-cono/50 bg-[#1a1109]" : conProd || info?.por_aprobar ? "border-white/[0.08] bg-[#131317] hover:border-cono/50" : "border-white/[0.05] bg-[#0e0e11]"
                   }`}
                 >
-                  <span className={`block text-[12px] ${esHoy ? "text-[#FF5A00] font-bold" : "text-zinc-500"}`}>{dnum}{esHoy ? " · hoy" : ""}</span>
+                  <span className={`block text-[12px] ${esHoy ? "text-cono font-bold" : "text-zinc-500"}`}>{dnum}{esHoy ? " · hoy" : ""}</span>
                   {conProd ? (
                     <>
                       <span className="block text-[15px] sm:text-[16px] font-extrabold text-white tabular-nums leading-tight mt-0.5">{num(info.buenas)}</span>

@@ -7,7 +7,7 @@ function conNegrita(texto) {
 
 const ESTILO = {
   CLIENTE: { lado: "justify-start", caja: "bg-zinc-900 border-zinc-800 rounded-bl-sm", etiqueta: null },
-  BOT: { lado: "justify-end", caja: "bg-[#FF5A00]/10 border-[#FF5A00]/25 rounded-br-sm", etiqueta: "Bot" },
+  BOT: { lado: "justify-end", caja: "bg-cono/10 border-cono/25 rounded-br-sm", etiqueta: "Bot" },
   PERSONA: { lado: "justify-end", caja: "bg-emerald-500/10 border-emerald-500/25 rounded-br-sm", etiqueta: "Equipo" },
 };
 

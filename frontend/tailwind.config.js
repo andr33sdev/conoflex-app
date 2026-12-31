@@ -7,6 +7,7 @@ export default {
   theme: {
     extend: {
       colors: {
+        cono: 'var(--cono)',
         conoflex: {
           orange: '#F05A28',       // Naranja Conoflex
           'orange-hover': '#FF6A38',

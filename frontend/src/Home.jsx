@@ -42,15 +42,15 @@ function Tile({ item, i, onIr, grande }) {
       animate="visible"
       whileTap={{ scale: 0.98 }}
       onClick={() => onIr(item.id)}
-      className={`group relative flex flex-col items-stretch justify-start text-left rounded-2xl border border-white/[0.07] bg-[#111114] hover:border-[#FF5A00]/50 hover:bg-[#15151a] transition-colors p-4 ${grande ? "md:p-5" : ""}`}
+      className={`group relative flex flex-col items-stretch justify-start text-left rounded-2xl border border-white/[0.07] bg-[#111114] hover:border-cono/50 hover:bg-[#15151a] transition-colors p-4 ${grande ? "md:p-5" : ""}`}
     >
       <div className="flex items-start justify-between">
-        <span className="w-10 h-10 rounded-xl grid place-items-center bg-white/[0.05] text-zinc-300 group-hover:bg-[#FF5A00] group-hover:text-black transition-colors">
+        <span className="w-10 h-10 rounded-xl grid place-items-center bg-white/[0.05] text-zinc-300 group-hover:bg-cono group-hover:text-black transition-colors">
           <Icon size={19} />
         </span>
         <ArrowUpRight
           size={16}
-          className="text-zinc-700 group-hover:text-[#FF5A00] transition-colors"
+          className="text-zinc-700 group-hover:text-cono transition-colors"
         />
       </div>
       <p className="mt-4 text-[15px] font-bold text-white leading-tight">
@@ -108,7 +108,7 @@ export default function Home({ usuarioActual, onIr }) {
           </p>
           <button
             onClick={() => window.dispatchEvent(new Event("cf:buscar"))}
-            className="mt-6 w-full md:w-[460px] flex items-center gap-3 h-12 px-4 rounded-2xl bg-white/[0.05] border border-white/10 text-zinc-400 hover:border-[#FF5A00]/60 hover:text-white transition-colors"
+            className="mt-6 w-full md:w-[460px] flex items-center gap-3 h-12 px-4 rounded-2xl bg-white/[0.05] border border-white/10 text-zinc-400 hover:border-cono/60 hover:text-white transition-colors"
           >
             <Search size={18} />{" "}
             <span className="text-[15px]">Ir a un módulo…</span>

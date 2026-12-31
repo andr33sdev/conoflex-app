@@ -53,7 +53,7 @@ export default function LiquidacionChat({ operario, mes }) {
     <>
       {!abierto && (
         <button onClick={() => setAbierto(true)} title={`Preguntar sobre la liquidación de ${operario}`}
-          className="fixed bottom-5 right-5 z-[60] inline-flex items-center gap-2 pl-3.5 pr-4 py-3 rounded-full bg-[#FF5A00] hover:bg-[#ff6d1f] text-black font-bold shadow-xl shadow-black/40 cursor-pointer print:hidden">
+          className="fixed bottom-5 right-5 z-[60] inline-flex items-center gap-2 pl-3.5 pr-4 py-3 rounded-full bg-cono hover:bg-[#ff6d1f] text-black font-bold shadow-xl shadow-black/40 cursor-pointer print:hidden">
           <MessageCircle size={20} /> <span className="hidden sm:inline text-sm">Dudas de liquidación</span>
         </button>
       )}
@@ -61,7 +61,7 @@ export default function LiquidacionChat({ operario, mes }) {
       {abierto && (
         <div className="fixed bottom-5 right-5 z-[60] w-[min(400px,calc(100vw-2rem))] h-[min(620px,calc(100vh-6rem))] flex flex-col rounded-2xl border border-zinc-700 bg-[#0E0E0E] shadow-2xl shadow-black/60 overflow-hidden print:hidden">
           <div className="shrink-0 flex items-center gap-2 px-4 py-3 bg-[#141418] border-b border-white/[0.08]">
-            <div className="w-8 h-8 grid place-items-center rounded-full bg-[#FF5A00]/15 text-[#ff8a4d] shrink-0"><Sparkles size={16} /></div>
+            <div className="w-8 h-8 grid place-items-center rounded-full bg-cono/15 text-[#ff8a4d] shrink-0"><Sparkles size={16} /></div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-white leading-tight">Dudas de liquidación</p>
               <p className="text-[11px] text-zinc-500 truncate">Sobre {operario}</p>
@@ -97,8 +97,8 @@ export default function LiquidacionChat({ operario, mes }) {
             <textarea value={texto} onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } }}
               rows={1} placeholder={`Preguntá sobre ${operario}…`}
-              className="flex-1 resize-none max-h-24 bg-[#18181b] border border-zinc-700 focus:border-[#FF5A00] rounded-xl px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 [color-scheme:dark]" />
-            <button onClick={() => enviar()} disabled={enviando || !texto.trim()} aria-label="Enviar" className="w-9 h-9 grid place-items-center rounded-xl bg-[#FF5A00] hover:bg-[#ff6d1f] text-black disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"><Send size={16} /></button>
+              className="flex-1 resize-none max-h-24 bg-[#18181b] border border-zinc-700 focus:border-cono rounded-xl px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 [color-scheme:dark]" />
+            <button onClick={() => enviar()} disabled={enviando || !texto.trim()} aria-label="Enviar" className="w-9 h-9 grid place-items-center rounded-xl bg-cono hover:bg-[#ff6d1f] text-black disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"><Send size={16} /></button>
           </div>
         </div>
       )}

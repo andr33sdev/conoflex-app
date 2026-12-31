@@ -4,7 +4,7 @@ import { Loader2, X } from "lucide-react";
 
 export function Boton({ children, variante = "primario", cargando, className = "", ...p }) {
   const estilos = {
-    primario: "bg-[#FF5A00] hover:bg-[#ff6d1f] text-black font-semibold",
+    primario: "bg-cono hover:bg-[#ff6d1f] text-black font-semibold",
     suave: "bg-zinc-900 hover:bg-zinc-800 text-zinc-100 border border-zinc-800",
     peligro: "bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30",
     fantasma: "text-zinc-300 hover:bg-zinc-900",
@@ -20,7 +20,7 @@ export function Boton({ children, variante = "primario", cargando, className = "
 export function Chip({ children, tono = "neutro", className = "" }) {
   const t = {
     neutro: "bg-zinc-900 text-zinc-300 border-zinc-800",
-    naranja: "bg-[#FF5A00]/10 text-[#ff8a4d] border-[#FF5A00]/25",
+    naranja: "bg-cono/10 text-[#ff8a4d] border-cono/25",
     verde: "bg-emerald-500/10 text-emerald-400 border-emerald-500/25",
     ambar: "bg-amber-500/10 text-amber-400 border-amber-500/25",
     rojo: "bg-red-500/10 text-red-400 border-red-500/25",

@@ -31,7 +31,7 @@ function PrecioResumen({ p, grande }) {
 function Tarjeta({ p, onAbrir }) {
   const foto = fotoDe(p);
   return (
-    <button onClick={() => onAbrir(p)} className="group text-left rounded-xl border border-zinc-800 bg-[#0d0d0e] hover:border-[#FF5A00]/60 transition-colors overflow-hidden flex flex-col cursor-pointer">
+    <button onClick={() => onAbrir(p)} className="group text-left rounded-xl border border-zinc-800 bg-[#0d0d0e] hover:border-cono/60 transition-colors overflow-hidden flex flex-col cursor-pointer">
       <div className="aspect-[4/3] bg-[#121214] relative grid place-items-center overflow-hidden">
         {foto ? <img src={urlImagen(foto)} alt={p.nombre} loading="lazy" className="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <Package size={34} className="text-zinc-800" />}
         {!p.estado.completo && <span className="absolute top-2 left-2"><Chip tono="ambar"><AlertTriangle size={11} /> Falta {p.estado.faltan.length === 1 ? p.estado.faltan[0] : `${p.estado.faltan.length} datos`}</Chip></span>}
@@ -106,9 +106,9 @@ function SlotFoto({ p, tipo, titulo, ayuda, onCambio, aviso }) {
         onDragOver={(e) => { e.preventDefault(); setArrastra(true); }}
         onDragLeave={() => setArrastra(false)}
         onDrop={(e) => { e.preventDefault(); setArrastra(false); subir(e.dataTransfer.files?.[0]); }}
-        className={`aspect-[4/3] rounded-xl border-2 border-dashed grid place-items-center relative overflow-hidden transition-colors ${arrastra ? "border-[#FF5A00] bg-[#FF5A00]/5" : "border-zinc-800 bg-[#0b0b0c]"}`}
+        className={`aspect-[4/3] rounded-xl border-2 border-dashed grid place-items-center relative overflow-hidden transition-colors ${arrastra ? "border-cono bg-cono/5" : "border-zinc-800 bg-[#0b0b0c]"}`}
       >
-        {subiendo ? <Loader2 className="animate-spin text-[#FF5A00]" /> : url ? <img src={urlImagen(url)} alt={titulo} className="w-full h-full object-contain p-2" /> : (
+        {subiendo ? <Loader2 className="animate-spin text-cono" /> : url ? <img src={urlImagen(url)} alt={titulo} className="w-full h-full object-contain p-2" /> : (
           <button onClick={() => inputRef.current?.click()} className="text-center text-zinc-500 hover:text-zinc-300 cursor-pointer p-4"><Camera size={26} className="mx-auto mb-1.5" /><span className="text-xs">Arrastrá una foto o tocá para elegirla</span></button>
         )}
       </div>
@@ -185,7 +185,7 @@ function Drawer({ p, categorias, onCerrar, onGuardado, onBorrado, aviso }) {
     >
       <div className="px-5 pt-3 flex gap-1 border-b border-zinc-800 sticky top-0 bg-[#0c0c0d] z-10">
         {[["ficha", "Ficha"], ["precio", "Precio"], ["fotos", "Fotos"]].map(([id, t]) => (
-          <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id} className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px cursor-pointer transition-colors ${tab === id ? "border-[#FF5A00] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>{t}</button>
+          <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id} className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px cursor-pointer transition-colors ${tab === id ? "border-cono text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>{t}</button>
         ))}
       </div>
       <div className="p-5 space-y-4">
@@ -203,7 +203,7 @@ function Drawer({ p, categorias, onCerrar, onGuardado, onBorrado, aviso }) {
             <div><label className={etiqueta} htmlFor="p-desc">Descripción comercial</label><textarea id="p-desc" rows={4} className={campo} value={f.descripcion} onChange={(e) => set("descripcion", e.target.value)} placeholder="Qué es y para qué sirve, en palabras que entienda un cliente." /></div>
             <div><label className={etiqueta} htmlFor="p-usos">Usos recomendados <span className="text-zinc-600">(uno por línea: “Rubro: para qué”)</span></label><textarea id="p-usos" rows={6} className={campo} value={f.usos} onChange={(e) => set("usos", e.target.value)} placeholder={"Fútbol: marcar estaciones de práctica\nLogística: organizar sectores"} /></div>
             <div><label className={etiqueta} htmlFor="p-adv">Cuándo NO ofrecerlo</label><textarea id="p-adv" rows={3} className={campo} value={f.advertencias} onChange={(e) => set("advertencias", e.target.value)} placeholder="Ej: no sirve para canalizar tránsito en rutas." /></div>
-            <label className="flex items-start gap-2.5 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" checked={f.proteger} onChange={(e) => set("proteger", e.target.checked)} className="mt-1 accent-[#FF5A00]" /><span>Proteger esta ficha: si más adelante subís el PDF de fichas, no la pisa.</span></label>
+            <label className="flex items-start gap-2.5 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" checked={f.proteger} onChange={(e) => set("proteger", e.target.checked)} className="mt-1 accent-cono" /><span>Proteger esta ficha: si más adelante subís el PDF de fichas, no la pisa.</span></label>
             <div className="pt-3 border-t border-zinc-800/70"><Boton variante="peligro" onClick={borrar}><Trash2 size={15} /> Borrar producto</Boton></div>
           </>
         )}
@@ -376,11 +376,11 @@ function ModalFichasPdf({ categorias, onCerrar, onListo, aviso }) {
         <p className="text-sm text-zinc-400">La IA lee cada PDF y completa descripción, usos y medidas de los productos. <b className="text-zinc-200 font-medium">No toca los precios</b> ni pisa las fichas que corregiste a mano.</p>
         <div><label className={etiqueta} htmlFor="c-cat">Categoría de estos PDFs</label><input id="c-cat" list="cat-pdf" className={campo} value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Ej: Conos, Vallas, Espejos" /><datalist id="cat-pdf">{categorias.map((c) => <option key={c} value={c} />)}</datalist></div>
         <label className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-800 hover:border-zinc-600 p-6 text-center cursor-pointer">
-          <FileText size={26} className="text-[#FF5A00]" />
+          <FileText size={26} className="text-cono" />
           <span className="text-sm text-zinc-200">{archivos.length ? archivos.map((a) => a.name).join(", ") : "Elegir uno o varios PDFs"}</span>
           <input type="file" multiple accept="application/pdf" className="hidden" onChange={(e) => setArchivos(Array.from(e.target.files || []))} />
         </label>
-        {subiendo && <p className="text-sm text-zinc-400 flex items-center gap-2"><Loader2 size={15} className="animate-spin text-[#FF5A00]" /> Leyendo los PDFs, puede tardar un par de minutos…</p>}
+        {subiendo && <p className="text-sm text-zinc-400 flex items-center gap-2"><Loader2 size={15} className="animate-spin text-cono" /> Leyendo los PDFs, puede tardar un par de minutos…</p>}
         {error && <Aviso tono="rojo">{error}</Aviso>}
       </div>
     </Modal>
@@ -422,12 +422,12 @@ function ModalFotosLote({ onCerrar, onListo }) {
         <div className="space-y-4">
           <p className="text-sm text-zinc-400">Nombrá cada archivo con el <b className="text-zinc-200 font-medium">código del producto</b> (por ejemplo <code className="text-[#ff8a4d]">1025.jpg</code> o <code className="text-[#ff8a4d]">1570L-2R NA.png</code>) y el sistema la asigna sola. Hasta 60 fotos por vez.</p>
           <div className="flex flex-wrap gap-4 text-sm">
-            <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="tipo" className="accent-[#FF5A00]" checked={tipo === "catalogo"} onChange={() => setTipo("catalogo")} /> Foto del producto</label>
-            <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="tipo" className="accent-[#FF5A00]" checked={tipo === "tecnica"} onChange={() => setTipo("tecnica")} /> Foto técnica</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="tipo" className="accent-cono" checked={tipo === "catalogo"} onChange={() => setTipo("catalogo")} /> Foto del producto</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="tipo" className="accent-cono" checked={tipo === "tecnica"} onChange={() => setTipo("tecnica")} /> Foto técnica</label>
           </div>
-          <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" className="accent-[#FF5A00]" checked={pisar} onChange={(e) => setPisar(e.target.checked)} /> Reemplazar las fotos que ya existen</label>
+          <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" className="accent-cono" checked={pisar} onChange={(e) => setPisar(e.target.checked)} /> Reemplazar las fotos que ya existen</label>
           <label className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-zinc-800 hover:border-zinc-600 p-6 text-center cursor-pointer">
-            <Images size={26} className="text-[#FF5A00]" />
+            <Images size={26} className="text-cono" />
             <span className="text-sm text-zinc-200">{archivos.length ? `${archivos.length} ${archivos.length === 1 ? "imagen elegida" : "imágenes elegidas"}` : "Elegir imágenes"}</span>
             <span className="text-xs text-zinc-600">JPG, PNG o WEBP · hasta 8 MB cada una</span>
             <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => setArchivos(Array.from(e.target.files || []))} />
@@ -500,10 +500,10 @@ export default function Productos({ aviso, refrescarKey, onCambio }) {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px] max-w-md">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código, nombre o medidas" aria-label="Buscar productos" className="w-full bg-[#0b0b0c] border border-zinc-800 focus:border-[#FF5A00] rounded-lg pl-9 pr-8 min-h-[42px] text-sm text-zinc-100 outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código, nombre o medidas" aria-label="Buscar productos" className="w-full bg-[#0b0b0c] border border-zinc-800 focus:border-cono rounded-lg pl-9 pr-8 min-h-[42px] text-sm text-zinc-100 outline-none" />
             {q && <button onClick={() => setQ("")} aria-label="Borrar búsqueda" className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white cursor-pointer"><X size={15} /></button>}
           </div>
-          <select value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Categoría" className="bg-[#0b0b0c] border border-zinc-800 rounded-lg px-3 min-h-[42px] text-sm text-zinc-200 outline-none focus:border-[#FF5A00] max-w-[220px]">
+          <select value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Categoría" className="bg-[#0b0b0c] border border-zinc-800 rounded-lg px-3 min-h-[42px] text-sm text-zinc-200 outline-none focus:border-cono max-w-[220px]">
             <option value="todas">Todas las categorías</option>
             {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -516,7 +516,7 @@ export default function Productos({ aviso, refrescarKey, onCambio }) {
 
         <div className="flex flex-wrap gap-2">
           {FILTROS.map(([id, t]) => (
-            <button key={id} onClick={() => setFiltro(id)} aria-pressed={filtro === id} className={`px-3 min-h-[34px] rounded-lg text-sm border cursor-pointer transition-colors ${filtro === id ? "bg-[#FF5A00] border-[#FF5A00] text-black font-semibold" : "border-zinc-800 text-zinc-300 hover:bg-zinc-900"}`}>{t} <span className={filtro === id ? "text-black/60" : "text-zinc-600"}>{cuenta[id]}</span></button>
+            <button key={id} onClick={() => setFiltro(id)} aria-pressed={filtro === id} className={`px-3 min-h-[34px] rounded-lg text-sm border cursor-pointer transition-colors ${filtro === id ? "bg-cono border-cono text-black font-semibold" : "border-zinc-800 text-zinc-300 hover:bg-zinc-900"}`}>{t} <span className={filtro === id ? "text-black/60" : "text-zinc-600"}>{cuenta[id]}</span></button>
           ))}
         </div>
 

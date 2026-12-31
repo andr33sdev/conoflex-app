@@ -590,12 +590,12 @@ export default function Metricas() {
     setActiveCategories(activeCategories.filter((c) => c !== cat));
 
   return (
-    <div className="flex-1 flex flex-col h-full min-h-0 bg-black font-sans text-zinc-200 overflow-hidden relative selection:bg-[#FF5A00]/30">
+    <div className="flex-1 flex flex-col h-full min-h-0 bg-black font-sans text-zinc-200 overflow-hidden relative selection:bg-cono/30">
       {/* 1. HEADER HERO */}
       <div className="border-b border-zinc-800/50 p-6 md:p-10 flex flex-col md:flex-row md:items-end justify-between gap-6 shrink-0 bg-[#050505] relative overflow-hidden transition-all duration-300">
         <div className="z-10">
           <h1 className="text-4xl md:text-5xl font-extrabold italic tracking-tighter text-white uppercase leading-none">
-            Métricas <span className="text-[#FF5A00]">& KPI</span>
+            Métricas <span className="text-cono">& KPI</span>
           </h1>
           <p className="text-zinc-500 text-sm mt-2 max-w-md uppercase tracking-widest font-bold flex items-center gap-2">
             PANEL DE CONTROL OPERATIVO E INTERACCIÓN
@@ -632,10 +632,10 @@ export default function Metricas() {
                     handleSyncEstadoPedidos();
                   }}
                   disabled={isSyncingPedidos}
-                  className="w-full text-left p-3.5 bg-black hover:bg-zinc-900 border border-zinc-800 hover:border-[#FF5A00] text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-between cursor-pointer disabled:opacity-50"
+                  className="w-full text-left p-3.5 bg-black hover:bg-zinc-900 border border-zinc-800 hover:border-cono text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-between cursor-pointer disabled:opacity-50"
                 >
                   <span>SINCRONIZAR PEDIDOS</span>
-                  <DownloadCloud size={16} className="text-[#FF5A00]" />
+                  <DownloadCloud size={16} className="text-cono" />
                 </button>
 
                 <button
@@ -657,7 +657,7 @@ export default function Metricas() {
 
           {/* RANGO DE FECHAS */}
           <div className="flex items-center gap-2 bg-[#050505] border border-zinc-800 px-3 py-2 shrink-0 w-full sm:w-auto">
-            <Calendar size={13} className="text-[#FF5A00]" />
+            <Calendar size={13} className="text-cono" />
             <input
               type="date"
               value={fechaDesde}
@@ -682,10 +682,10 @@ export default function Metricas() {
         {/* TABLERO GENERAL DE KPIS */}
         <div className="flex-1 flex flex-col gap-6 w-full max-w-[1400px] mx-auto transition-all duration-300 ease-out">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-[#050505] border border-zinc-800 p-5 flex flex-col justify-between gap-3 shadow-sm group hover:border-[#FF5A00]/50 transition-colors">
+            <div className="bg-[#050505] border border-zinc-800 p-5 flex flex-col justify-between gap-3 shadow-sm group hover:border-cono/50 transition-colors">
               <div className="flex justify-between items-center text-zinc-500 text-[10px] font-bold uppercase tracking-widest">
                 <span>TOTAL PIEZAS PROCESADAS</span>
-                <TrendingUp size={14} className="text-[#FF5A00]" />
+                <TrendingUp size={14} className="text-cono" />
               </div>
               <div className="text-3xl font-extrabold italic tracking-tighter text-white uppercase font-sans">
                 {loading ? (
@@ -764,10 +764,10 @@ export default function Metricas() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-[#050505] border border-zinc-800 p-5 flex flex-col justify-between gap-3 shadow-sm group hover:border-[#FF5A00]/50 transition-colors">
+            <div className="bg-[#050505] border border-zinc-800 p-5 flex flex-col justify-between gap-3 shadow-sm group hover:border-cono/50 transition-colors">
               <div className="flex justify-between items-center text-zinc-500 text-[10px] font-bold uppercase tracking-widest">
                 <span>CANTIDAD KG TOTAL</span>
-                <Scale size={14} className="text-[#FF5A00]" />
+                <Scale size={14} className="text-cono" />
               </div>
               <div className="text-3xl font-extrabold italic tracking-tighter text-white uppercase font-sans">
                 {loading ? (
@@ -849,7 +849,7 @@ export default function Metricas() {
             <div className="bg-[#050505] border border-zinc-800 p-6 sm:p-8 flex flex-col justify-between gap-6 transition-colors">
               <div className="space-y-3">
                 <div className="p-2 border border-zinc-800 bg-black w-fit">
-                  <BarChart3 size={20} className="text-[#FF5A00]" />
+                  <BarChart3 size={20} className="text-cono" />
                 </div>
                 <h3 className="text-sm font-extrabold italic text-white uppercase tracking-tighter">
                   COMPARADOR EVOLUTIVO DRAG & DROP
@@ -862,7 +862,7 @@ export default function Metricas() {
               </div>
               <button
                 onClick={() => setIsChartModalOpen(true)}
-                className="w-full bg-black hover:bg-zinc-900 border border-zinc-800 text-[#FF5A00] hover:text-white py-3.5 text-xs font-bold uppercase tracking-widest transition cursor-pointer flex items-center justify-center gap-2"
+                className="w-full bg-black hover:bg-zinc-900 border border-zinc-800 text-cono hover:text-white py-3.5 text-xs font-bold uppercase tracking-widest transition cursor-pointer flex items-center justify-center gap-2"
               >
                 <Maximize2 size={14} />
                 <span>ABRIR COMPARADOR BÉZIER</span>
@@ -910,18 +910,18 @@ export default function Metricas() {
             </button>
 
             <div className="border-b border-zinc-800/80 pb-3 shrink-0 pr-8">
-              <span className="text-[10px] font-bold text-[#FF5A00] bg-[#FF5A00]/10 border border-[#FF5A00]/20 px-2 py-0.5 tracking-widest uppercase">
+              <span className="text-[10px] font-bold text-cono bg-cono/10 border border-cono/20 px-2 py-0.5 tracking-widest uppercase">
                 ANÁLISIS EVOLUTIVO
               </span>
               <h3 className="text-xl font-extrabold italic text-white uppercase tracking-tighter mt-2 flex items-center gap-2">
-                <BarChart3 size={20} className="text-[#FF5A00]" />
+                <BarChart3 size={20} className="text-cono" />
                 HISTORIAL DE DEFECTOS
               </h3>
             </div>
 
             <div className="bg-black border border-zinc-800 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0 my-4">
               <div className="flex items-center gap-2 text-[10px] text-zinc-500 font-bold tracking-widest uppercase">
-                <GripVertical size={14} className="text-[#FF5A00]" />
+                <GripVertical size={14} className="text-cono" />
                 <span>SELECCIONÁ CATEGORÍA PARA TRAZAR:</span>
               </div>
 
@@ -1163,7 +1163,7 @@ export default function Metricas() {
                       setCurrentPageSE(1);
                     }
                   }}
-                  className="bg-transparent text-[#FF5A00] font-bold outline-none text-[11px] uppercase cursor-pointer"
+                  className="bg-transparent text-cono font-bold outline-none text-[11px] uppercase cursor-pointer"
                 >
                   {gruposAlerta.map((g) => (
                     <option
@@ -1207,7 +1207,7 @@ export default function Metricas() {
                     setSearchTermSE(e.target.value);
                     setCurrentPageSE(1);
                   }}
-                  className="w-full bg-black border border-zinc-800 text-xs text-white pl-9 pr-3 py-2 focus:outline-none focus:border-[#FF5A00] transition-colors"
+                  className="w-full bg-black border border-zinc-800 text-xs text-white pl-9 pr-3 py-2 focus:outline-none focus:border-cono transition-colors"
                 />
               </div>
 
@@ -1387,7 +1387,7 @@ export default function Metricas() {
                   <span className="text-[9px] text-zinc-500 block uppercase font-bold tracking-widest mb-1">
                     DEMANDA MENSUAL:
                   </span>
-                  <strong className="text-[#FF5A00] text-sm">
+                  <strong className="text-cono text-sm">
                     {simulatedItem.demanda_mensual.toLocaleString()}{" "}
                     <span className="text-[10px] text-zinc-600">u.</span>
                   </strong>
@@ -1450,7 +1450,7 @@ export default function Metricas() {
 
             <div className="border-b border-zinc-800/80 pb-3 pr-6">
               <h3 className="text-sm font-extrabold italic text-white uppercase tracking-tighter flex items-center gap-2">
-                <Settings size={18} className="text-[#FF5A00]" /> UMBRALES DE
+                <Settings size={18} className="text-cono" /> UMBRALES DE
                 RIESGO
               </h3>
             </div>
@@ -1467,7 +1467,7 @@ export default function Metricas() {
                   onChange={(e) =>
                     setGroupForm({ ...groupForm, nombre: e.target.value })
                   }
-                  className="w-full bg-black border border-zinc-800 text-white px-3 py-2.5 outline-none focus:border-[#FF5A00] text-xs uppercase"
+                  className="w-full bg-black border border-zinc-800 text-white px-3 py-2.5 outline-none focus:border-cono text-xs uppercase"
                 />
               </div>
 
@@ -1526,7 +1526,7 @@ export default function Metricas() {
                     alert("Error al guardar grupo.");
                   }
                 }}
-                className="w-full bg-[#FF5A00] hover:bg-white text-black font-bold uppercase tracking-widest py-3 text-xs shadow-md transition cursor-pointer"
+                className="w-full bg-cono hover:bg-white text-black font-bold uppercase tracking-widest py-3 text-xs shadow-md transition cursor-pointer"
               >
                 GUARDAR UMBRALES
               </button>

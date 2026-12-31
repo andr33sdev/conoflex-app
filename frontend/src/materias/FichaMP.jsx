@@ -136,7 +136,7 @@ export default function FichaMP({ m, proveedor, plan, planCargando, usos, esAdmi
                   {usos.length > 6 && (
                     <div className="relative mb-3">
                       <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-                      <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Filtrar productos…" className="w-full min-h-[44px] rounded-xl bg-[#17171c] border border-white/[0.09] pl-10 pr-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70" />
+                      <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Filtrar productos…" className="w-full min-h-[44px] rounded-xl bg-[#17171c] border border-white/[0.09] pl-10 pr-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70" />
                     </div>
                   )}
                   <ul className="flex flex-col gap-1.5 max-h-72 overflow-y-auto custom-scrollbar pr-1">

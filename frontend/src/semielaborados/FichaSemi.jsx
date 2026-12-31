@@ -27,7 +27,7 @@ function StockMinimo({ item, onClasificar }) {
             const v = Number(e.target.value);
             if (Number.isFinite(v) && v >= 0 && v !== minimo) onClasificar(item, { stock_minimo: v });
           }}
-          className="w-32 rounded-xl border border-white/[0.09] bg-black/30 px-3 py-2 text-white text-lg font-bold tabular-nums focus:border-[#FF5A00] focus:outline-none"
+          className="w-32 rounded-xl border border-white/[0.09] bg-black/30 px-3 py-2 text-white text-lg font-bold tabular-nums focus:border-cono focus:outline-none"
         />
         <span className="text-zinc-400 font-bold">unidades</span>
         <span className="text-zinc-600 text-xs ml-1">Se guarda al salir del campo.</span>
@@ -51,7 +51,7 @@ function ProductoCaliente({ item, onCaliente }) {
       {activo && !editando && item.caliente_motivo && <p className="mt-2 text-sm text-amber-200"><span className="font-bold">Motivo:</span> {item.caliente_motivo}</p>}
       {editando ? (
         <div className="mt-3 flex flex-col gap-2">
-          <input type="text" maxLength={255} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo (ej: reservado para licitación)" className="w-full min-h-[46px] rounded-xl border border-white/[0.09] bg-black/30 px-3 text-white focus:border-[#FF5A00] focus:outline-none" />
+          <input type="text" maxLength={255} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo (ej: reservado para licitación)" className="w-full min-h-[46px] rounded-xl border border-white/[0.09] bg-black/30 px-3 text-white focus:border-cono focus:outline-none" />
           <div className="flex gap-2">
             <button onClick={() => { onCaliente(item, { caliente: true, motivo: motivo.trim() }); setEditando(false); }} className="flex-1 min-h-[46px] rounded-xl bg-amber-500 text-black font-extrabold cursor-pointer">Guardar</button>
             <button onClick={() => { setEditando(false); setMotivo(item.caliente_motivo || ""); }} className="min-h-[46px] px-4 rounded-xl text-zinc-300 font-bold hover:bg-white/[0.07] cursor-pointer">Cancelar</button>
@@ -98,14 +98,14 @@ export default function FichaSemi({ item, seguir, onCerrar, onClasificar, onCamb
               {ORIGENES.map(([v, t]) => {
                 const sel = (item.origen || "FABRICA") === v;
                 return (
-                  <button key={v} onClick={() => onClasificar(item, { origen: v })} aria-pressed={sel} className={`min-h-[46px] rounded-xl text-sm font-bold border cursor-pointer transition-colors ${sel ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "border-white/[0.09] bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.07]"}`}>
+                  <button key={v} onClick={() => onClasificar(item, { origen: v })} aria-pressed={sel} className={`min-h-[46px] rounded-xl text-sm font-bold border cursor-pointer transition-colors ${sel ? "bg-cono border-cono text-black" : "border-white/[0.09] bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.07]"}`}>
                     {t}
                   </button>
                 );
               })}
             </div>
             <label className="mt-4 flex items-start gap-3 cursor-pointer rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
-              <input type="checkbox" checked={seguir} onChange={(e) => onClasificar(item, { seguir_demanda: e.target.checked ? 1 : 0 })} className="mt-0.5 w-5 h-5 accent-[#FF5A00] cursor-pointer" />
+              <input type="checkbox" checked={seguir} onChange={(e) => onClasificar(item, { seguir_demanda: e.target.checked ? 1 : 0 })} className="mt-0.5 w-5 h-5 accent-cono cursor-pointer" />
               <span className="text-sm text-zinc-200 font-semibold">
                 Seguir su stock contra la demanda
                 <span className="block text-zinc-500 font-normal mt-0.5">Si lo apagás, solo se muestra la demanda promedio y no se avisa ni se prioriza.</span>
@@ -132,7 +132,7 @@ export default function FichaSemi({ item, seguir, onCerrar, onClasificar, onCamb
                     const v = Number(e.target.value);
                     if (Number.isFinite(v) && v >= 0 && v <= 1000 && v !== Number(item.margen_web ?? 10)) onClasificar(item, { margen_web: v });
                   }}
-                  className="w-28 rounded-xl border border-white/[0.09] bg-black/30 px-3 py-2 text-white text-lg font-bold tabular-nums focus:border-[#FF5A00] focus:outline-none"
+                  className="w-28 rounded-xl border border-white/[0.09] bg-black/30 px-3 py-2 text-white text-lg font-bold tabular-nums focus:border-cono focus:outline-none"
                 />
                 <span className="text-zinc-400 font-bold text-lg">%</span>
                 <span className="text-zinc-600 text-xs ml-1">Se guarda al salir del campo.</span>

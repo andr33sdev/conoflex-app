@@ -4,7 +4,7 @@ import { diaCorto, diaMes, hoyISO, nombreDia, num } from "../produccion/util";
 import { estadoTurno } from "./reglas";
 
 // Cada estado se marca con un punto de color y una palabra, no con fondos enormes.
-const PUNTO = { verde: "bg-emerald-400", amarillo: "bg-[#FFD60A]", azul: "bg-sky-400", naranja: "bg-[#FF5A00]", gris: "bg-zinc-600" };
+const PUNTO = { verde: "bg-emerald-400", amarillo: "bg-[#FFD60A]", azul: "bg-sky-400", naranja: "bg-cono", gris: "bg-zinc-600" };
 const TEXTO = { verde: "text-emerald-300", amarillo: "text-[#FFD60A]", azul: "text-sky-300", naranja: "text-[#ff8a4d]", gris: "text-zinc-500" };
 
 function Celda({ fecha, turno, info, asigs, onAbrir, esHoy, ancha }) {
@@ -18,9 +18,9 @@ function Celda({ fecha, turno, info, asigs, onAbrir, esHoy, ancha }) {
       aria-label={`${turno === "NOCHE" ? "Noche" : "Día"} del ${diaMes(fecha)}: ${est.texto}`}
       title={est.texto} className={`group relative w-full h-full text-left rounded-xl border p-2.5 flex flex-col gap-1.5 overflow-hidden transition-colors cursor-pointer ${ancha ? "min-h-[120px]" : "min-h-[112px]"} ${
         asigs.length || info?.lanzado
-          ? "border-white/[0.09] bg-white/[0.035] hover:border-[#FF5A00]/60 hover:bg-white/[0.055]"
-          : "border-dashed border-white/[0.08] bg-transparent hover:border-[#FF5A00]/45 hover:bg-white/[0.03]"
-      } ${esHoy ? "ring-1 ring-[#FF5A00]/25" : ""}`}
+          ? "border-white/[0.09] bg-white/[0.035] hover:border-cono/60 hover:bg-white/[0.055]"
+          : "border-dashed border-white/[0.08] bg-transparent hover:border-cono/45 hover:bg-white/[0.03]"
+      } ${esHoy ? "ring-1 ring-cono/25" : ""}`}
     >
       <span className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
@@ -57,7 +57,7 @@ function Celda({ fecha, turno, info, asigs, onAbrir, esHoy, ancha }) {
           ))}
         </span>
       ) : (
-        <span className="mt-auto mb-auto self-center inline-flex items-center gap-1 text-[11px] text-zinc-700 group-hover:text-[#FF5A00] transition-colors">
+        <span className="mt-auto mb-auto self-center inline-flex items-center gap-1 text-[11px] text-zinc-700 group-hover:text-cono transition-colors">
           <Plus size={14} /> <span className={ancha ? "" : "hidden group-hover:inline"}>Armar turno</span>
         </span>
       )}
@@ -74,7 +74,7 @@ export default function TableroSemana({ plan, onAbrir }) {
 
   const infoDe = (fecha, turno) => plan.turnos.find((t) => t.fecha === fecha && t.turno === turno);
   const asigsDe = (fecha, turno) => plan.asignaciones.filter((a) => a.fecha === fecha && a.turno === turno);
-  const puntoDia = (fecha) => (["DIA", "NOCHE"].some((t) => asigsDe(fecha, t).length) ? "bg-[#FF5A00]" : "bg-transparent");
+  const puntoDia = (fecha) => (["DIA", "NOCHE"].some((t) => asigsDe(fecha, t).length) ? "bg-cono" : "bg-transparent");
 
   return (
     <section aria-label="Turnos de la semana">
@@ -84,7 +84,7 @@ export default function TableroSemana({ plan, onAbrir }) {
         {plan.dias.map((fecha) => {
           const esHoy = fecha === hoy;
           return (
-            <div key={fecha} className={`rounded-xl px-2.5 py-2 flex items-baseline justify-between ${esHoy ? "bg-[#FF5A00] text-black" : "bg-white/[0.04] text-white"}`}>
+            <div key={fecha} className={`rounded-xl px-2.5 py-2 flex items-baseline justify-between ${esHoy ? "bg-cono text-black" : "bg-white/[0.04] text-white"}`}>
               <span className="text-[13px] font-extrabold tracking-wide">{diaCorto(fecha)}</span>
               <span className={`text-[12px] tabular-nums font-semibold ${esHoy ? "text-black/70" : "text-zinc-500"}`}>{diaMes(fecha)}</span>
             </div>
@@ -103,11 +103,11 @@ export default function TableroSemana({ plan, onAbrir }) {
           {plan.dias.map((fecha) => {
             const sel = fecha === diaSel;
             return (
-              <button key={fecha} role="tab" aria-selected={sel} onClick={() => setDiaSel(fecha)} className={`relative shrink-0 w-[52px] py-2 rounded-xl border text-center cursor-pointer transition-colors ${sel ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "bg-white/[0.04] border-white/[0.08] text-zinc-300"}`}>
+              <button key={fecha} role="tab" aria-selected={sel} onClick={() => setDiaSel(fecha)} className={`relative shrink-0 w-[52px] py-2 rounded-xl border text-center cursor-pointer transition-colors ${sel ? "bg-cono border-cono text-black" : "bg-white/[0.04] border-white/[0.08] text-zinc-300"}`}>
                 <span className="block text-[11px] font-extrabold">{diaCorto(fecha)}</span>
                 <span className={`block text-lg font-extrabold tabular-nums leading-tight ${sel ? "text-black" : "text-white"}`}>{diaMes(fecha).split(" ")[0]}</span>
                 <span className={`absolute left-1/2 -translate-x-1/2 bottom-1 w-1 h-1 rounded-full ${sel ? "bg-black/60" : puntoDia(fecha)}`} />
-                {fecha === hoy && !sel && <span className="absolute top-1 right-1.5 text-[8px] font-extrabold text-[#FF5A00]">HOY</span>}
+                {fecha === hoy && !sel && <span className="absolute top-1 right-1.5 text-[8px] font-extrabold text-cono">HOY</span>}
               </button>
             );
           })}

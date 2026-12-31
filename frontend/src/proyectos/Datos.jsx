@@ -37,7 +37,7 @@ export default function Datos({ p, accion, usuarios }) {
           {usuarios.map((u) => {
             const on = ints.includes(u.id);
             return (
-              <button key={u.id} aria-pressed={on} onClick={() => setInts((x) => (on ? x.filter((i) => i !== u.id) : [...x, u.id]))} className={`px-3 py-1.5 rounded-lg text-sm border cursor-pointer ${on ? "border-[#FF5A00] bg-[#FF5A00]/10 text-white" : "border-zinc-800 text-zinc-400 hover:text-white"}`}>{u.nombre}</button>
+              <button key={u.id} aria-pressed={on} onClick={() => setInts((x) => (on ? x.filter((i) => i !== u.id) : [...x, u.id]))} className={`px-3 py-1.5 rounded-lg text-sm border cursor-pointer ${on ? "border-cono bg-cono/10 text-white" : "border-zinc-800 text-zinc-400 hover:text-white"}`}>{u.nombre}</button>
             );
           })}
         </div>

@@ -151,7 +151,7 @@ export default function Campanita({ usuarioActual }) {
         <motion.span key={sacudir} animate={sacudir ? { rotate: [0, -18, 16, -12, 8, 0] } : {}} transition={{ duration: 0.7 }} className="grid place-items-center">
           {n ? <BellRing size={17} /> : <Bell size={17} />}
         </motion.span>
-        {n > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF5A00] text-black text-[11px] font-extrabold grid place-items-center tabular-nums">{n > 9 ? "9+" : n}</span>}
+        {n > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-cono text-black text-[11px] font-extrabold grid place-items-center tabular-nums">{n > 9 ? "9+" : n}</span>}
       </button>
 
       <AnimatePresence>
@@ -206,14 +206,14 @@ export default function Campanita({ usuarioActual }) {
                             ) : String(x.tipo).startsWith("AGENTE_") ? (
                               <span className="shrink-0 w-10 h-10 rounded-xl grid place-items-center text-black font-black" style={{ background: COLOR_AGENTE[x.tipo] || "#FF5A00" }}>{(NOMBRE_AGENTE[x.tipo] || "L")[0]}</span>
                             ) : (
-                              <span className="shrink-0 w-10 h-10 rounded-xl bg-[#FF5A00]/12 border border-[#FF5A00]/25 grid place-items-center text-[#ff9a63]"><PackageSearch size={17} /></span>
+                              <span className="shrink-0 w-10 h-10 rounded-xl bg-cono/12 border border-cono/25 grid place-items-center text-[#ff9a63]"><PackageSearch size={17} /></span>
                             )}
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-extrabold text-white leading-snug">{x.titulo}</span>
                               {x.texto && <span className="block text-xs text-zinc-400 mt-0.5 leading-snug">{x.texto}</span>}
                               <span className="block text-xs text-zinc-500 mt-0.5">{hace(x.created_at)}</span>
                             </span>
-                            {x.sin_leer ? <span className="shrink-0 w-2.5 h-2.5 rounded-full bg-[#FF5A00]" aria-label="Sin leer" /> : <ChevronRight size={16} className="text-zinc-600 shrink-0" />}
+                            {x.sin_leer ? <span className="shrink-0 w-2.5 h-2.5 rounded-full bg-cono" aria-label="Sin leer" /> : <ChevronRight size={16} className="text-zinc-600 shrink-0" />}
                           </button>
                         </li>
                       );

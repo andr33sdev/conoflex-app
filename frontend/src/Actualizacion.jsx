@@ -57,10 +57,10 @@ export default function Actualizacion() {
 
   if (!hay) return null;
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 rounded-2xl border border-[#FF5A00]/40 bg-[#17171b] px-4 py-3 shadow-[0_18px_50px_rgba(0,0,0,0.6)]">
-      <RefreshCw size={16} className="text-[#FF5A00] animate-spin shrink-0" />
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 rounded-2xl border border-cono/40 bg-[#17171b] px-4 py-3 shadow-[0_18px_50px_rgba(0,0,0,0.6)]">
+      <RefreshCw size={16} className="text-cono animate-spin shrink-0" />
       <span className="text-sm text-zinc-200">Hay una versión nueva. Actualizando…</span>
-      <button onClick={() => { recargando.current = true; window.location.reload(); }} className="text-sm font-bold text-black bg-[#FF5A00] hover:bg-[#ff6d1f] rounded-lg px-3 py-1.5 cursor-pointer">Actualizar ahora</button>
+      <button onClick={() => { recargando.current = true; window.location.reload(); }} className="text-sm font-bold text-black bg-cono hover:bg-[#ff6d1f] rounded-lg px-3 py-1.5 cursor-pointer">Actualizar ahora</button>
     </div>
   );
 }

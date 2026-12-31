@@ -15,7 +15,7 @@ function Marco({ children }) {
           <div className="w-10 h-10 rounded-full overflow-hidden border border-zinc-700 shrink-0"><img src={logo} alt="Conoflex" className="w-full h-full object-cover" /></div>
           <div>
             <h1 className="text-xs font-black tracking-widest uppercase text-white">Autorización de retiro</h1>
-            <p className="text-[10px] text-[#FF5A00] font-bold uppercase tracking-wider">Producto caliente</p>
+            <p className="text-[10px] text-cono font-bold uppercase tracking-wider">Producto caliente</p>
           </div>
         </div>
         <div className="p-4 sm:p-5">{children}</div>
@@ -86,7 +86,7 @@ export default function AutorizarInternaPublica({ token }) {
       ) : (
         <div className="flex flex-col gap-4">
           <FirmaCanvas onChange={setFirma} />
-          <input type="text" maxLength={120} value={aclaracion} onChange={(e) => setAclaracion(e.target.value)} placeholder="Aclaración (tu nombre)" className="w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.1] px-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70" />
+          <input type="text" maxLength={120} value={aclaracion} onChange={(e) => setAclaracion(e.target.value)} placeholder="Aclaración (tu nombre)" className="w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.1] px-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70" />
           {error && <p className="text-sm font-semibold text-rose-300">{error}</p>}
           <button type="button" disabled={!firma || guardando} onClick={autorizar} className="w-full min-h-[54px] rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-40 text-white font-extrabold uppercase tracking-wide text-sm inline-flex items-center justify-center gap-2 cursor-pointer">
             <ShieldCheck size={18} /> {guardando ? "Autorizando…" : "Autorizar retiro"}

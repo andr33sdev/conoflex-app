@@ -106,7 +106,7 @@ export default function Trazabilidad() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscá por lote, producto o código…"
           autoFocus
-          className="w-full min-h-[46px] rounded-xl bg-[#131317] border border-white/[0.1] pl-10 pr-3 text-[15px] text-white focus:outline-none focus:border-[#FF5A00]/70"
+          className="w-full min-h-[46px] rounded-xl bg-[#131317] border border-white/[0.1] pl-10 pr-3 text-[15px] text-white focus:outline-none focus:border-cono/70"
         />
       </div>
       {q.trim().length < 2 ? (
@@ -119,7 +119,7 @@ export default function Trazabilidad() {
         <ul className="flex flex-col gap-2 max-w-lg">
           {resultados.map((r) => (
             <li key={r.lote}>
-              <button onClick={() => setSel(r.lote)} className="w-full text-left flex items-center gap-3 rounded-xl border border-white/[0.07] bg-[#131317] hover:border-[#FF5A00]/50 px-4 py-3 transition-colors cursor-pointer">
+              <button onClick={() => setSel(r.lote)} className="w-full text-left flex items-center gap-3 rounded-xl border border-white/[0.07] bg-[#131317] hover:border-cono/50 px-4 py-3 transition-colors cursor-pointer">
                 <span className="font-mono text-[11px] font-bold text-[#FFD60A] shrink-0">{r.lote}</span>
                 <span className="min-w-0 flex-1 text-sm font-semibold text-white truncate">{sinSemi(r.nombre)}</span>
                 <span className="shrink-0 text-xs text-zinc-500">{diaMes(r.semana)}</span>

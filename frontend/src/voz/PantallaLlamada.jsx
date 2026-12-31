@@ -148,7 +148,7 @@ export default function PantallaLlamada({ rutaBase, publico = false, nombre = "A
             <div className="max-h-48 overflow-y-auto space-y-2 px-1 [mask-image:linear-gradient(to_bottom,transparent,black_24px)] pt-4">
               {subtitulos.map((s) => (
                 <div key={s.id} className={`flex ${s.rol === "bot" ? "justify-start" : "justify-end"}`}>
-                  <p className={`text-sm leading-snug rounded-2xl px-3.5 py-2 max-w-[85%] ${s.rol === "bot" ? "bg-zinc-800/80 text-zinc-100 rounded-bl-md" : "bg-[#FF5A00]/15 text-orange-100 rounded-br-md"}`}>{s.texto}</p>
+                  <p className={`text-sm leading-snug rounded-2xl px-3.5 py-2 max-w-[85%] ${s.rol === "bot" ? "bg-zinc-800/80 text-zinc-100 rounded-bl-md" : "bg-cono/15 text-orange-100 rounded-br-md"}`}>{s.texto}</p>
                 </div>
               ))}
               <div ref={finTexto} />

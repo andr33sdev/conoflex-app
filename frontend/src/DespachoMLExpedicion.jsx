@@ -156,18 +156,18 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
       {/* Encabezado */}
       <div className="flex items-end justify-between flex-wrap gap-3 mb-4">
         <div>
-          <h1 className="text-[32px] sm:text-5xl font-extrabold tracking-tight text-white">Despacho <span className="text-[#FF5A00]">ML</span></h1>
+          <h1 className="text-[32px] sm:text-5xl font-extrabold tracking-tight text-white">Despacho <span className="text-cono">ML</span></h1>
           <p className="text-zinc-400 mt-1">{cuenta.preparar + cuenta.despachar} pedido{cuenta.preparar + cuenta.despachar === 1 ? "" : "s"} para armar y despachar.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por SKU o N° de envío…"
-              className="w-full sm:w-72 pl-9 pr-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#FF5A00]/50" />
+              className="w-full sm:w-72 pl-9 pr-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-cono/50" />
           </div>
           <div className="flex p-1 rounded-xl bg-white/[0.05] border border-white/[0.08]">
             {TABS.map(([k, t]) => (
-              <button key={k} onClick={() => cambiarFiltro(k)} className={`px-3.5 py-2 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${filtro === k ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>
+              <button key={k} onClick={() => cambiarFiltro(k)} className={`px-3.5 py-2 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${filtro === k ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>
                 {t}<span className={`ml-1.5 tabular-nums ${filtro === k ? "text-black/55" : "text-zinc-500"}`}>{cuenta[k]}</span>
               </button>
             ))}
@@ -252,13 +252,13 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                   return (
                     <div key={it.id} style={{ borderLeft: `3px solid ${acc}` }}
                       onClick={seleccionando ? () => toggleSel(it.id) : undefined}
-                      className={`grid ${COLS} items-center gap-3 px-4 py-2.5 border-b border-white/[0.05] transition-colors ${seleccionando ? "cursor-pointer select-none" : ""} ${marcado ? "bg-[#FF5A00]/[0.08]" : "hover:bg-white/[0.02]"} ${it.despachado ? "opacity-[0.55]" : ""}`}>
+                      className={`grid ${COLS} items-center gap-3 px-4 py-2.5 border-b border-white/[0.05] transition-colors ${seleccionando ? "cursor-pointer select-none" : ""} ${marcado ? "bg-cono/[0.08]" : "hover:bg-white/[0.02]"} ${it.despachado ? "opacity-[0.55]" : ""}`}>
                       {/* Producto */}
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-11 h-11 rounded-lg overflow-hidden border border-white/[0.08] shrink-0 relative">
                           <Foto src={it.foto} alt={it.producto} />
                           {seleccionando && (
-                            <div className={`absolute inset-0 grid place-items-center ${marcado ? "bg-[#FF5A00]/70" : "bg-black/45"}`}>
+                            <div className={`absolute inset-0 grid place-items-center ${marcado ? "bg-cono/70" : "bg-black/45"}`}>
                               {marcado ? <Check size={20} className="text-white" /> : <div className="w-5 h-5 rounded-md border-2 border-white/80" />}
                             </div>
                           )}
@@ -286,7 +286,7 @@ export default function DespachoMLExpedicion({ usuarioActual }) {
                       {/* N° de envío — bien visible; si hay etiqueta, va justo debajo */}
                       <div className="min-w-0 flex flex-col items-stretch gap-1.5">
                         {it.envio_id ? (
-                          <span className="flex w-full items-center justify-center gap-1 font-mono text-[13px] font-extrabold text-[#ff8a4d] bg-[#FF5A00]/[0.12] border border-[#FF5A00]/40 px-2 py-1.5 rounded-lg" title="N° de envío">
+                          <span className="flex w-full items-center justify-center gap-1 font-mono text-[13px] font-extrabold text-[#ff8a4d] bg-cono/[0.12] border border-cono/40 px-2 py-1.5 rounded-lg" title="N° de envío">
                             <Tag size={12} className="shrink-0" /><span className="truncate">{it.envio_id}</span>
                           </span>
                         ) : <span className="text-zinc-600 text-xs">—</span>}

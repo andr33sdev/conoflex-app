@@ -7,7 +7,7 @@ import { BarraComposicion } from "./Receta";
 import { abrev } from "../materias/util";
 import { COLORES, aNum, conPct, esKilos, kgLindo, nf, norm } from "./formato";
 
-const campo = "w-full min-h-[48px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70";
+const campo = "w-full min-h-[48px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70";
 const MAX_RESULTADOS = 8;
 
 const PROCESOS = [
@@ -143,7 +143,7 @@ function Cuerpo({ parent, receta, cantidadRecetas, materias, semis, procesoSuger
             <span className="block text-[12px] font-extrabold uppercase tracking-[0.1em] text-zinc-400 mb-2">¿Cómo se hace?</span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="radiogroup" aria-label="Proceso de fabricación">
               {PROCESOS.map((x) => (
-                <button key={x.id} type="button" role="radio" aria-checked={proceso === x.id} onClick={() => setProceso(x.id)} className={`min-h-[68px] rounded-2xl border px-2 py-2.5 text-center cursor-pointer transition-colors ${proceso === x.id ? "border-[#FF5A00] bg-[#FF5A00]/15 text-white" : "border-white/[0.1] bg-white/[0.04] text-zinc-400 hover:text-white"} ${intento && errores.proceso ? "border-rose-500/70" : ""}`}>
+                <button key={x.id} type="button" role="radio" aria-checked={proceso === x.id} onClick={() => setProceso(x.id)} className={`min-h-[68px] rounded-2xl border px-2 py-2.5 text-center cursor-pointer transition-colors ${proceso === x.id ? "border-cono bg-cono/15 text-white" : "border-white/[0.1] bg-white/[0.04] text-zinc-400 hover:text-white"} ${intento && errores.proceso ? "border-rose-500/70" : ""}`}>
                   <span className="block text-[15px] font-extrabold leading-tight">{x.nombre}</span>
                   <span className="block text-[11px] font-semibold mt-0.5 opacity-70">{x.nota}</span>
                 </button>
@@ -214,7 +214,7 @@ function Cuerpo({ parent, receta, cantidadRecetas, materias, semis, procesoSuger
                         <button type="button" onClick={() => setFilas((fs) => fs.filter((_, i) => i !== idx))} aria-label={`Quitar ${f.nombre}`} className="w-10 h-10 -mr-1 grid place-items-center rounded-xl text-zinc-500 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"><Trash2 size={16} /></button>
                       </div>
                       <div className="mt-2.5 flex flex-wrap items-center gap-3">
-                        <div className="flex items-stretch rounded-xl border border-white/[0.1] bg-[#17171c] overflow-hidden focus-within:border-[#FF5A00]/70">
+                        <div className="flex items-stretch rounded-xl border border-white/[0.1] bg-[#17171c] overflow-hidden focus-within:border-cono/70">
                           <input value={f.valor} onChange={(e) => cambiar(idx, { valor: e.target.value.replace(/[^\d.,]/g, "") })} inputMode="decimal" aria-label={`Cantidad de ${f.nombre}`} placeholder="0" className="w-28 min-h-[46px] bg-transparent px-3 text-lg font-extrabold text-white text-right tabular-nums focus:outline-none" />
                           {enKg(f) ? (
                             <select value={f.unidad} onChange={(e) => cambiar(idx, { unidad: e.target.value })} aria-label="Unidad" className="bg-white/[0.05] border-l border-white/[0.08] px-2 text-sm font-bold text-zinc-200 focus:outline-none cursor-pointer">
@@ -246,7 +246,7 @@ function Cuerpo({ parent, receta, cantidadRecetas, materias, semis, procesoSuger
             <h3 className="text-base font-extrabold text-white flex-1">Agregar material</h3>
             <div className="inline-flex rounded-xl border border-white/[0.1] bg-white/[0.04] p-1" role="tablist">
               {[["MP", "Materia prima"], ["SE", "Semielaborado"]].map(([id, label]) => (
-                <button key={id} role="tab" aria-selected={catalogo === id} type="button" onClick={() => { setCatalogo(id); setBuscar(""); }} className={`min-h-[38px] px-3.5 rounded-lg text-sm font-bold cursor-pointer transition-colors ${catalogo === id ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>{label}</button>
+                <button key={id} role="tab" aria-selected={catalogo === id} type="button" onClick={() => { setCatalogo(id); setBuscar(""); }} className={`min-h-[38px] px-3.5 rounded-lg text-sm font-bold cursor-pointer transition-colors ${catalogo === id ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>{label}</button>
               ))}
             </div>
           </div>
@@ -257,7 +257,7 @@ function Cuerpo({ parent, receta, cantidadRecetas, materias, semis, procesoSuger
           <ul className="mt-2 flex flex-col gap-1.5">
             {resultados.slice(0, MAX_RESULTADOS).map((x) => (
               <li key={x.id}>
-                <button type="button" onClick={() => agregar(x)} className="w-full min-h-[52px] text-left flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-2 hover:bg-white/[0.07] hover:border-[#FF5A00]/40 transition-colors cursor-pointer">
+                <button type="button" onClick={() => agregar(x)} className="w-full min-h-[52px] text-left flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-2 hover:bg-white/[0.07] hover:border-cono/40 transition-colors cursor-pointer">
                   <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-white truncate">{x.nombre}</span><span className="block text-xs text-zinc-500">{x.codigo}{catalogo === "MP" ? ` · ${abrev(x.unidad_medida)}` : ""}</span></span>
                   <span className="shrink-0 w-8 h-8 grid place-items-center rounded-lg bg-[#FFD60A] text-black"><Plus size={16} strokeWidth={3} /></span>
                 </button>

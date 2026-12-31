@@ -68,7 +68,7 @@ function Formulario({ operario, proxima, alCerrar, alGuardar }) {
     }
   };
 
-  const campo = "w-full bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded focus:border-[#FF5A00] outline-none";
+  const campo = "w-full bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded focus:border-cono outline-none";
   return (
     <div className="rounded-lg border border-zinc-700 bg-[#121212] p-4 flex flex-col gap-3">
       <p className={`text-xs font-bold px-3 py-2 rounded border ${esSusp ? "text-rose-200 bg-rose-950/40 border-rose-800/60" : "text-amber-200 bg-amber-950/30 border-amber-800/50"}`}>
@@ -102,7 +102,7 @@ function Formulario({ operario, proxima, alCerrar, alGuardar }) {
       {error && <p className="text-[11px] text-rose-300 bg-rose-950/30 border border-rose-900/50 rounded px-2.5 py-1.5">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={alCerrar} className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 hover:text-white uppercase tracking-wider cursor-pointer">Cancelar</button>
-        <button type="button" disabled={ocupado} onClick={guardar} className="bg-[#FF5A00] hover:bg-[#ff6e1f] disabled:opacity-60 text-white font-bold uppercase tracking-widest text-[10px] px-4 py-1.5 rounded cursor-pointer">{ocupado ? "Guardando…" : "Registrar"}</button>
+        <button type="button" disabled={ocupado} onClick={guardar} className="bg-cono hover:bg-[#ff6e1f] disabled:opacity-60 text-white font-bold uppercase tracking-widest text-[10px] px-4 py-1.5 rounded cursor-pointer">{ocupado ? "Guardando…" : "Registrar"}</button>
       </div>
     </div>
   );
@@ -152,7 +152,7 @@ function Tarjeta({ s, alCambiar, soloLectura }) {
       )}
       {anulando && (
         <div className="mt-3 flex flex-col gap-2">
-          <input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} placeholder="¿Por qué se anula? (queda registrado)" className="w-full bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded focus:border-[#FF5A00] outline-none" />
+          <input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} placeholder="¿Por qué se anula? (queda registrado)" className="w-full bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded focus:border-cono outline-none" />
           <p className="text-[10px] text-zinc-500">Al anularla deja de contar y las siguientes se renumeran.</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => accion(() => enviar(`/api/legajo/sanciones/${s.id}/anular`, { json: { motivo } }))} className="px-3 py-1.5 rounded bg-rose-900/60 hover:bg-rose-800 text-rose-100 text-[10px] font-bold uppercase tracking-wider cursor-pointer">Anular sanción</button>
@@ -176,7 +176,7 @@ export default function Sanciones({ operario, datos, alCambiar, soloLectura }) {
           <p className="text-sm font-bold text-white">{vigentes === 0 ? "Sin sanciones" : vigentes === 1 ? "1 sanción vigente" : `${vigentes} sanciones vigentes`}</p>
           <p className={`text-xs mt-0.5 ${proxima.tipo === "SUSPENSION" ? "text-rose-300" : "text-zinc-500"}`}>La próxima va a ser {proxima.tipo === "SUSPENSION" ? "una suspensión" : `la ${proxima.etiqueta}`}.</p>
         </div>
-        {!abierto && !soloLectura && <button type="button" onClick={() => setAbierto(true)} className="ml-auto flex items-center gap-1.5 bg-[#FF5A00] hover:bg-[#ff6e1f] text-white font-bold uppercase tracking-widest text-[10px] px-3.5 py-2 rounded cursor-pointer"><Plus size={13} /> Registrar</button>}
+        {!abierto && !soloLectura && <button type="button" onClick={() => setAbierto(true)} className="ml-auto flex items-center gap-1.5 bg-cono hover:bg-[#ff6e1f] text-white font-bold uppercase tracking-widest text-[10px] px-3.5 py-2 rounded cursor-pointer"><Plus size={13} /> Registrar</button>}
       </div>
       {abierto && !soloLectura && <Formulario operario={operario} proxima={proxima} alCerrar={() => setAbierto(false)} alGuardar={() => { setAbierto(false); alCambiar(); }} />}
       {sanciones.length === 0 && !abierto && <p className="text-sm text-zinc-500 text-center py-8">No tiene amonestaciones ni suspensiones registradas.</p>}

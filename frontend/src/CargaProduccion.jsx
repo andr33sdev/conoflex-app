@@ -81,8 +81,8 @@ function Estado({ a }) {
       </span>
     );
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5A00]/15 border border-[#FF5A00]/30 px-3 py-1 text-sm font-bold text-[#ff8a4d]">
-      <span className="w-2 h-2 rounded-full bg-[#FF5A00] animate-pulse" /> Para
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-cono/15 border border-cono/30 px-3 py-1 text-sm font-bold text-[#ff8a4d]">
+      <span className="w-2 h-2 rounded-full bg-cono animate-pulse" /> Para
       producir
     </span>
   );
@@ -190,7 +190,7 @@ function Tarjeta({ a, i, onCargar, onReceta }) {
             )}
             <button
               onClick={otraParte}
-              className="w-full min-h-[56px] rounded-2xl border border-dashed border-[#FF5A00]/50 text-base font-bold text-[#ff8a4d] inline-flex items-center justify-center gap-2 hover:bg-[#FF5A00]/10 active:scale-[0.99] transition-all cursor-pointer"
+              className="w-full min-h-[56px] rounded-2xl border border-dashed border-cono/50 text-base font-bold text-[#ff8a4d] inline-flex items-center justify-center gap-2 hover:bg-cono/10 active:scale-[0.99] transition-all cursor-pointer"
             >
               <Plus size={20} /> Cargar otra parte
             </button>
@@ -198,7 +198,7 @@ function Tarjeta({ a, i, onCargar, onReceta }) {
         ) : (
           <button
             onClick={() => onCargar(a)}
-            className="w-full min-h-[76px] rounded-2xl bg-[#FF5A00] text-black text-2xl font-extrabold inline-flex items-center justify-center gap-3 hover:bg-[#ff7122] active:scale-[0.99] transition-all cursor-pointer shadow-[0_12px_36px_rgba(255,90,0,0.28)]"
+            className="w-full min-h-[76px] rounded-2xl bg-cono text-black text-2xl font-extrabold inline-flex items-center justify-center gap-3 hover:bg-[#ff7122] active:scale-[0.99] transition-all cursor-pointer shadow-[0_12px_36px_rgba(255,90,0,0.28)]"
           >
             <Send size={26} />{" "}
             {a.rechazo ? "Volver a cargar" : "Cargar producción"}
@@ -269,13 +269,13 @@ function ComentarioTurno({ t, fecha, operarios, onGuardado, toast }) {
             rows={6}
             maxLength={2000}
             placeholder="Ej: se cortó la luz una hora, el molde pierde material…"
-            className="w-full rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 py-3 text-xl text-white placeholder:text-zinc-700 focus:outline-none focus:border-[#FF5A00] resize-none"
+            className="w-full rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 py-3 text-xl text-white placeholder:text-zinc-700 focus:outline-none focus:border-cono resize-none"
           />
           <div>
             <span className="block text-[13px] font-extrabold uppercase tracking-[0.08em] text-zinc-400 mb-2">Firma</span>
             <div className="flex flex-wrap gap-2">
               {nombres.map((o) => (
-                <button key={o} type="button" onClick={() => setQuien(o)} className={`min-h-[52px] px-5 rounded-2xl text-base font-bold border transition-colors cursor-pointer ${quien === o ? "bg-[#FF5A00] text-black border-[#FF5A00]" : "bg-[#17171c] text-zinc-200 border-white/[0.1] hover:border-white/30"}`}>
+                <button key={o} type="button" onClick={() => setQuien(o)} className={`min-h-[52px] px-5 rounded-2xl text-base font-bold border transition-colors cursor-pointer ${quien === o ? "bg-cono text-black border-cono" : "bg-[#17171c] text-zinc-200 border-white/[0.1] hover:border-white/30"}`}>
                   {o}
                 </button>
               ))}
@@ -430,7 +430,7 @@ export default function CargaProduccion() {
       <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-28 lg:pb-10 flex flex-col gap-5">
         <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex items-center gap-3 mr-auto">
-            <span className="w-14 h-14 rounded-2xl bg-[#FF5A00] grid place-items-center text-black shadow-[0_8px_24px_rgba(255,90,0,0.3)]">
+            <span className="w-14 h-14 rounded-2xl bg-cono grid place-items-center text-black shadow-[0_8px_24px_rgba(255,90,0,0.3)]">
               <Factory size={28} />
             </span>
             <div>
@@ -497,7 +497,7 @@ export default function CargaProduccion() {
         {!auto && (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.1] bg-white/[0.04] px-4 py-3 text-zinc-300">
             <span className="text-sm">Estás mirando un día a mano. </span>
-            <button onClick={volverAlDiaDeTrabajo} className="text-sm font-bold text-[#FF5A00] hover:underline cursor-pointer">Volver al día de trabajo</button>
+            <button onClick={volverAlDiaDeTrabajo} className="text-sm font-bold text-cono hover:underline cursor-pointer">Volver al día de trabajo</button>
           </div>
         )}
 
@@ -514,7 +514,7 @@ export default function CargaProduccion() {
                 role="tab"
                 aria-selected={activo}
                 onClick={() => setTurno(id)}
-                className={`relative min-h-[76px] rounded-2xl border px-3 sm:px-5 flex items-center gap-4 text-left transition-colors cursor-pointer ${activo ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "bg-[#111114] border-white/[0.09] text-zinc-300 hover:border-white/25"}`}
+                className={`relative min-h-[76px] rounded-2xl border px-3 sm:px-5 flex items-center gap-4 text-left transition-colors cursor-pointer ${activo ? "bg-cono border-cono text-black" : "bg-[#111114] border-white/[0.09] text-zinc-300 hover:border-white/25"}`}
               >
                 <Icono size={30} />
                 <span className="flex-1">
@@ -535,7 +535,7 @@ export default function CargaProduccion() {
                 </span>
                 {pend > 0 && (
                   <span
-                    className={`min-w-9 h-9 px-2 rounded-full grid place-items-center text-lg font-extrabold ${activo ? "bg-black text-[#FFD60A]" : "bg-[#FF5A00] text-black"}`}
+                    className={`min-w-9 h-9 px-2 rounded-full grid place-items-center text-lg font-extrabold ${activo ? "bg-black text-[#FFD60A]" : "bg-cono text-black"}`}
                   >
                     {pend}
                   </span>

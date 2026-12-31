@@ -53,7 +53,7 @@ export default function DespachoMLCargar({ usuarioActual }) {
   return (
     <div className="max-w-[760px] mx-auto px-4 py-6">
       <div className="mb-6">
-        <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white">Despacho <span className="text-[#FF5A00]">ML</span></h1>
+        <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white">Despacho <span className="text-cono">ML</span></h1>
         <p className="text-zinc-400 mt-1">Arrastrá las hojas de MercadoLibre y se generan los pedidos para expedición.</p>
       </div>
 
@@ -62,9 +62,9 @@ export default function DespachoMLCargar({ usuarioActual }) {
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); recibir(e.dataTransfer.files); }}
         onClick={() => inputRef.current?.click()}
-        className={`rounded-3xl border-2 border-dashed p-12 text-center cursor-pointer transition-all ${drag ? "border-[#FF5A00] bg-[#FF5A00]/[0.06] scale-[1.01]" : "border-white/[0.14] bg-white/[0.02] hover:bg-white/[0.04]"}`}
+        className={`rounded-3xl border-2 border-dashed p-12 text-center cursor-pointer transition-all ${drag ? "border-cono bg-cono/[0.06] scale-[1.01]" : "border-white/[0.14] bg-white/[0.02] hover:bg-white/[0.04]"}`}
       >
-        <span className={`w-16 h-16 mx-auto grid place-items-center rounded-2xl mb-4 ${drag ? "bg-[#FF5A00] text-black" : "bg-white/[0.06] text-zinc-300"}`}>
+        <span className={`w-16 h-16 mx-auto grid place-items-center rounded-2xl mb-4 ${drag ? "bg-cono text-black" : "bg-white/[0.06] text-zinc-300"}`}>
           <UploadCloud size={30} />
         </span>
         <div className="text-lg font-bold text-white">Arrastrá los PDF acá</div>

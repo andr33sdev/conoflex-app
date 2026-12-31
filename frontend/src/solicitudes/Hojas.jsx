@@ -28,7 +28,7 @@ function Cantidad({ valor, onCambio, max, atajos = [10, 50, 100] }) {
     <div>
       <div className="flex items-stretch gap-2">
         <button type="button" onClick={() => poner(n - 1)} aria-label="Restar uno" className="w-14 min-h-[56px] rounded-2xl bg-white/[0.07] text-zinc-200 grid place-items-center active:bg-white/[0.15] cursor-pointer"><Minus size={22} /></button>
-        <input type="number" inputMode="numeric" min="1" max={max} value={valor} onChange={(e) => onCambio(e.target.value)} placeholder="0" className="flex-1 min-w-0 min-h-[56px] rounded-2xl bg-[#17171c] border border-white/[0.1] text-center text-3xl font-extrabold text-white tabular-nums focus:outline-none focus:border-[#FF5A00]/70" />
+        <input type="number" inputMode="numeric" min="1" max={max} value={valor} onChange={(e) => onCambio(e.target.value)} placeholder="0" className="flex-1 min-w-0 min-h-[56px] rounded-2xl bg-[#17171c] border border-white/[0.1] text-center text-3xl font-extrabold text-white tabular-nums focus:outline-none focus:border-cono/70" />
         <button type="button" onClick={() => poner(n + 1)} aria-label="Sumar uno" className="w-14 min-h-[56px] rounded-2xl bg-white/[0.07] text-[#FFD60A] grid place-items-center active:bg-white/[0.15] cursor-pointer"><Plus size={22} /></button>
       </div>
       {atajos.length > 0 && (
@@ -60,7 +60,7 @@ function DepositoSelector({ valor, onCambio }) {
   return (
     <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Depósito">
       {DEPOSITOS.map((d) => (
-        <button key={d.id} type="button" role="radio" aria-checked={valor === d.id} onClick={() => onCambio(d.id)} className={`min-h-[52px] rounded-2xl border-2 text-[15px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${valor === d.id ? "border-[#FF5A00] bg-[#FF5A00]/12 text-white" : "border-white/[0.08] bg-[#17171c] text-zinc-400"}`}>
+        <button key={d.id} type="button" role="radio" aria-checked={valor === d.id} onClick={() => onCambio(d.id)} className={`min-h-[52px] rounded-2xl border-2 text-[15px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${valor === d.id ? "border-cono bg-cono/12 text-white" : "border-white/[0.08] bg-[#17171c] text-zinc-400"}`}>
           <Warehouse size={16} /> {d.texto}
         </button>
       ))}
@@ -117,7 +117,7 @@ export function NuevaSolicitud({ abierto, onCerrar, semielaborados, activas, onC
       <form id="form-nueva" onSubmit={enviar} className="flex flex-col gap-6">
         <Campo etiqueta="1 · ¿Qué necesitás?">
           {elegido ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-[#FF5A00]/40 bg-[#FF5A00]/[0.07] px-4 py-3">
+            <div className="flex items-center gap-3 rounded-2xl border border-cono/40 bg-cono/[0.07] px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-bold text-white truncate">{nombreDeposito(elegido.nombre)}</p>
                 <p className="font-mono text-xs font-bold text-[#ff8a4d]">{codigoMayus(elegido.codigo)}</p>
@@ -137,7 +137,7 @@ export function NuevaSolicitud({ abierto, onCerrar, semielaborados, activas, onC
                   ) : resultados.map((r) => (
                     <li key={r.id ?? r.codigo}>
                       <button type="button" onClick={() => setElegido(r)} className="w-full min-h-[56px] px-4 py-2.5 text-left flex items-center gap-3 border-b border-white/[0.05] last:border-b-0 hover:bg-white/[0.05] active:bg-white/[0.09] cursor-pointer">
-                        <span className="font-mono text-[11px] font-bold text-[#ff8a4d] bg-[#FF5A00]/10 border border-[#FF5A00]/25 rounded-lg px-2 py-1 shrink-0">{codigoMayus(r.codigo)}</span>
+                        <span className="font-mono text-[11px] font-bold text-[#ff8a4d] bg-cono/10 border border-cono/25 rounded-lg px-2 py-1 shrink-0">{codigoMayus(r.codigo)}</span>
                         <span className="text-[15px] font-semibold text-zinc-100 truncate">{nombreDeposito(r.nombre)}</span>
                       </button>
                     </li>
@@ -337,7 +337,7 @@ export function AuditoriaSolicitud({ solicitud: s, onCerrar }) {
           <ol>
             <Paso color="bg-zinc-300" titulo="Solicitado" fecha={s.solicitadoAt || s.solicitado_at} extra={<>{motivoDe(s) && <p className="mt-1 text-sm font-semibold uppercase text-[#FFD60A]">Motivo: {motivoDe(s)}</p>}<FirmaAuditoria firma={s.firmaSolicitud} aclaracion={s.aclaracionSolicitud} por={s.solicitadoPor} /></>} />
             {Number(s.requiereAutorizacion) === 1 && <Paso color="bg-violet-400" titulo="Autorizado" fecha={s.autorizadoAt} extra={<FirmaAuditoria firma={s.firmaAutorizacion} aclaracion={s.aclaracionAutorizacion} por={s.autorizadoPor} />} />}
-            <Paso color="bg-[#FF5A00]" titulo="Atendido por producción" fecha={s.atendidoAt || s.atendido_at} />
+            <Paso color="bg-cono" titulo="Atendido por producción" fecha={s.atendidoAt || s.atendido_at} />
             <Paso color="bg-[#FFD60A]" titulo="Disponible en depósito" fecha={s.disponibleAt || s.disponible_at} extra={<FirmaAuditoria firma={s.firmaDisponible} aclaracion={s.aclaracionDisponible} por={s.disponiblePor} />} />
             <Paso color={s.estado === "CANCELADO" ? "bg-rose-400" : "bg-emerald-400"} titulo={s.estado === "CANCELADO" ? "Cancelada" : "Entregado completo"} fecha={s.entregadoAt || s.entregado_at} extra={s.retiradoPor && <p className="mt-1 text-xs text-zinc-500">{s.retiradoPor}</p>} />
           </ol>
@@ -376,7 +376,7 @@ export function OpcionesSolicitud({ solicitud: s, puedeEditar, puedeCancelar, on
         <div className="flex flex-col gap-2.5">
           <div className="mb-1"><ChipEstado estado={s.estado} /></div>
           <button type="button" className={fila} onClick={() => { onAuditoria(s); cerrar(); }}><History size={20} className="text-[#FFD60A]" /> Ver auditoría</button>
-          {puedeEditar && <button type="button" className={fila} onClick={() => { onEditar(s); cerrar(); }}><Pencil size={20} className="text-[#FF5A00]" /> Editar solicitud</button>}
+          {puedeEditar && <button type="button" className={fila} onClick={() => { onEditar(s); cerrar(); }}><Pencil size={20} className="text-cono" /> Editar solicitud</button>}
           {puedeCancelar && (confirmando ? (
             <div className="rounded-2xl border border-rose-500/35 bg-rose-500/[0.08] p-4">
               <p className="text-[15px] font-semibold text-rose-100">¿Cancelar {solId(s)}? No se puede deshacer.</p>

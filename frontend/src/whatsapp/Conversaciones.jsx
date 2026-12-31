@@ -71,7 +71,7 @@ export default function Conversaciones({ aviso, estado }) {
                   </div>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="flex-1 truncate text-xs text-zinc-400">{c.ultimo_texto}</span>
-                    {c.no_leidos > 0 && <span className="text-[11px] font-semibold bg-[#FF5A00] text-black rounded-full px-1.5 min-w-[18px] text-center">{c.no_leidos}</span>}
+                    {c.no_leidos > 0 && <span className="text-[11px] font-semibold bg-cono text-black rounded-full px-1.5 min-w-[18px] text-center">{c.no_leidos}</span>}
                   </div>
                   {(c.derivada || c.pausado) ? <div className="mt-1.5"><EstadoChip c={c} /></div> : null}
                 </button>

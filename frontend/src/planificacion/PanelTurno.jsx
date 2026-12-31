@@ -59,7 +59,7 @@ function Receta({ a, bloqueado, onCambio, toast }) {
               {!dato && !error && <p className="text-sm text-zinc-500">Cargando recetas…</p>}
               {dato && dato.recetas.length === 0 && <p className="text-sm text-zinc-400">Este producto no tiene recetas. Cargala primero en el módulo Ingeniería.</p>}
               {dato?.recetas.map((r) => (
-                <div key={r.id} className={`rounded-xl border p-3.5 ${dato.elegida === r.id ? "border-[#FF5A00]/50 bg-[#FF5A00]/[0.05]" : "border-white/[0.07] bg-white/[0.02]"}`}>
+                <div key={r.id} className={`rounded-xl border p-3.5 ${dato.elegida === r.id ? "border-cono/50 bg-cono/[0.05]" : "border-white/[0.07] bg-white/[0.02]"}`}>
                   <div className="flex items-center gap-2 mb-2">
                     <span className="font-bold text-white text-sm">{r.version}</span>
                     {r.activa && <Chip tono="verde">Activa</Chip>}
@@ -334,7 +334,7 @@ function ItemParaAgregar({ it, onAgregar, ocupado }) {
         onChange={(e) => setCant(e.target.value)}
         placeholder="cant."
         aria-label={`Cantidad de ${sinSemi(it.nombre)} para este turno`}
-        className="w-20 min-h-[40px] rounded-lg bg-black/30 border border-white/[0.12] px-2.5 text-sm text-white text-center tabular-nums focus:outline-none focus:border-[#FF5A00]/70"
+        className="w-20 min-h-[40px] rounded-lg bg-black/30 border border-white/[0.12] px-2.5 text-sm text-white text-center tabular-nums focus:outline-none focus:border-cono/70"
       />
       <Boton variante={completo ? "fantasma" : "primario"} onClick={() => onAgregar(it, Number(cant))} disabled={ocupado || !(Number(cant) > 0)} icono={PackagePlus} className="!min-h-[40px] !px-3">Sumar</Boton>
     </li>
@@ -432,7 +432,7 @@ export default function PanelTurno({ turnoAbierto, plan, maquinas, operarios, on
                 aria-label="Sin producción en este turno"
                 disabled={ocupado || lanzado || (!sin && asigs.length > 0)}
                 onClick={() => marcarSin(!sin)}
-                className={`relative w-14 h-8 rounded-full transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${sin ? "bg-[#FF5A00]" : "bg-white/[0.12]"}`}
+                className={`relative w-14 h-8 rounded-full transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${sin ? "bg-cono" : "bg-white/[0.12]"}`}
               >
                 <span className={`absolute top-1 left-1 w-6 h-6 rounded-full bg-white transition-transform ${sin ? "translate-x-6" : ""}`} />
               </button>

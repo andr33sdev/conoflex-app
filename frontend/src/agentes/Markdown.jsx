@@ -77,7 +77,7 @@ export default function Markdown({ texto }) {
             <ul key={i} className="space-y-1.5">
               {b.items.map((it, k) => (
                 <li key={k} className="flex gap-2.5 leading-snug">
-                  <span className="mt-[0.55em] w-1.5 h-1.5 rounded-sm bg-[#FF5A00] shrink-0" aria-hidden="true" />
+                  <span className="mt-[0.55em] w-1.5 h-1.5 rounded-sm bg-cono shrink-0" aria-hidden="true" />
                   <span className="min-w-0 break-words">{enLinea(it, `u${k}`)}</span>
                 </li>
               ))}
@@ -88,7 +88,7 @@ export default function Markdown({ texto }) {
             <ol key={i} className="space-y-1.5">
               {b.items.map((it, k) => (
                 <li key={k} className="flex gap-2.5 leading-snug">
-                  <span className="shrink-0 w-5 h-5 mt-px rounded-md bg-[#FF5A00]/15 text-[#ff8a4d] text-[11px] font-black grid place-items-center">{k + 1}</span>
+                  <span className="shrink-0 w-5 h-5 mt-px rounded-md bg-cono/15 text-[#ff8a4d] text-[11px] font-black grid place-items-center">{k + 1}</span>
                   <span className="min-w-0 break-words">{enLinea(it, `o${k}`)}</span>
                 </li>
               ))}

@@ -222,7 +222,7 @@ function Selector({ etiqueta, nota, opciones, valor, onCambio }) {
       <legend className={TITULO}>{etiqueta}</legend>
       <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={etiqueta}>
         {opciones.map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} onClick={() => onCambio(o.id)} className={`min-h-[44px] px-3 py-2 border text-sm font-bold text-left cursor-pointer transition-colors ${valor === o.id ? "border-[#FF5A00] bg-[#FF5A00]/10 text-white" : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-white"}`}>
+          <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} onClick={() => onCambio(o.id)} className={`min-h-[44px] px-3 py-2 border text-sm font-bold text-left cursor-pointer transition-colors ${valor === o.id ? "border-cono bg-cono/10 text-white" : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-white"}`}>
             {o.titulo}
           </button>
         ))}
@@ -322,12 +322,12 @@ export default function InformeCostoVendido() {
     }
   };
 
-  const campoFecha = "bg-black border border-zinc-800 focus:border-[#FF5A00] px-3 py-2.5 text-sm text-white outline-none [color-scheme:dark]";
+  const campoFecha = "bg-black border border-zinc-800 focus:border-cono px-3 py-2.5 text-sm text-white outline-none [color-scheme:dark]";
 
   return (
     <>
-      <button onClick={() => { setAbierto(true); if (completo) traerDolar(); }} className="w-full sm:w-auto shrink-0 flex items-center justify-center gap-2 px-5 py-2.5 font-bold text-xs uppercase tracking-widest bg-black border border-zinc-800 hover:border-[#FF5A00] text-white cursor-pointer transition-colors">
-        <FileSpreadsheet size={16} className="text-[#FF5A00]" /> Exportar reporte facturación
+      <button onClick={() => { setAbierto(true); if (completo) traerDolar(); }} className="w-full sm:w-auto shrink-0 flex items-center justify-center gap-2 px-5 py-2.5 font-bold text-xs uppercase tracking-widest bg-black border border-zinc-800 hover:border-cono text-white cursor-pointer transition-colors">
+        <FileSpreadsheet size={16} className="text-cono" /> Exportar reporte facturación
       </button>
 
       {abierto && (
@@ -362,8 +362,8 @@ export default function InformeCostoVendido() {
                   <legend className={TITULO}>Qué incluir</legend>
                   <div className="flex flex-col gap-1.5">
                     {OPCIONES.map((o) => (
-                      <button key={o.id} type="button" role="checkbox" aria-checked={!!elegidas[o.id]} onClick={() => alternar(o.id)} className={`w-full min-h-[52px] flex items-center gap-3 px-3 py-2 border text-left cursor-pointer transition-colors ${elegidas[o.id] ? "border-[#FF5A00] bg-[#FF5A00]/10" : "border-zinc-800 hover:border-zinc-600"}`}>
-                        <span className={`w-5 h-5 shrink-0 grid place-items-center border ${elegidas[o.id] ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "border-zinc-600"}`}>{elegidas[o.id] && <Check size={14} strokeWidth={3} />}</span>
+                      <button key={o.id} type="button" role="checkbox" aria-checked={!!elegidas[o.id]} onClick={() => alternar(o.id)} className={`w-full min-h-[52px] flex items-center gap-3 px-3 py-2 border text-left cursor-pointer transition-colors ${elegidas[o.id] ? "border-cono bg-cono/10" : "border-zinc-800 hover:border-zinc-600"}`}>
+                        <span className={`w-5 h-5 shrink-0 grid place-items-center border ${elegidas[o.id] ? "bg-cono border-cono text-black" : "border-zinc-600"}`}>{elegidas[o.id] && <Check size={14} strokeWidth={3} />}</span>
                         <span className="flex-1">
                           <span className="block text-sm font-bold text-white">{o.titulo}</span>
                           <span className="block text-xs text-zinc-500">{o.nota}</span>

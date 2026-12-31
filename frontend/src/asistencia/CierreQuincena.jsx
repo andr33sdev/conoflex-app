@@ -61,7 +61,7 @@ export default function CierreQuincena({ onCerrar, onAbrirDia, onAbrirCategorias
           <button onClick={() => cambiarMes(1)} className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-xs cursor-pointer" aria-label="Mes siguiente">›</button>
           <div className="flex gap-1 ml-2">
             {[1, 2].map((q) => (
-              <button key={q} onClick={() => setPeriodo({ mes, quincena: q })} className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${q === quincena ? "bg-[#FF5A00] text-white" : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>
+              <button key={q} onClick={() => setPeriodo({ mes, quincena: q })} className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${q === quincena ? "bg-cono text-white" : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>
                 {q === 1 ? "Del 1 al 15" : "Del 16 al fin"}
               </button>
             ))}

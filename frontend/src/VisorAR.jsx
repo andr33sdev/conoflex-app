@@ -40,7 +40,7 @@ export default function VisorAR() {
     <div className="flex-1 relative flex flex-col w-full h-full bg-zinc-950">
       {!scriptCargado ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#FF5A00] border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-cono border-t-transparent rounded-full animate-spin" />
           <p className="text-xs uppercase tracking-widest text-zinc-400 font-bold">
             Cargando motor 3D...
           </p>
@@ -63,12 +63,12 @@ export default function VisorAR() {
         >
           <div
             slot="progress-bar"
-            className="absolute top-0 left-0 h-1 bg-[#FF5A00] transition-all duration-300"
+            className="absolute top-0 left-0 h-1 bg-cono transition-all duration-300"
           />
 
           <button
             slot="ar-button"
-            className="absolute bottom-32 left-1/2 -translate-x-1/2 bg-[#FF5A00] hover:bg-white text-black font-extrabold uppercase tracking-widest text-xs px-8 py-4 rounded-full shadow-[0_0_30px_rgba(255,90,0,0.6)] flex items-center gap-2.5 active:scale-95 transition-all cursor-pointer z-30"
+            className="absolute bottom-32 left-1/2 -translate-x-1/2 bg-cono hover:bg-white text-black font-extrabold uppercase tracking-widest text-xs px-8 py-4 rounded-full shadow-[0_0_30px_rgba(255,90,0,0.6)] flex items-center gap-2.5 active:scale-95 transition-all cursor-pointer z-30"
           >
             <Smartphone size={18} /> VER EN MI ESPACIO
           </button>
@@ -100,7 +100,7 @@ export default function VisorAR() {
             onClick={() => setModeloSeleccionado("ensamblado")}
             className={`flex-1 flex justify-center items-center gap-2 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               modeloSeleccionado === "ensamblado"
-                ? "bg-[#FF5A00]/20 text-[#FF5A00] border border-[#FF5A00]/30 shadow-md"
+                ? "bg-cono/20 text-cono border border-cono/30 shadow-md"
                 : "text-zinc-500 hover:text-zinc-300"
             }`}
           >

@@ -521,7 +521,7 @@ export default function LaboratorioAR() {
               className={
                 pisoDetectado && faseUI === "BUSCANDO"
                   ? "text-white"
-                  : "text-[#FF5A00]"
+                  : "text-cono"
               }
             />
             {mensajeEstado}
@@ -556,7 +556,7 @@ export default function LaboratorioAR() {
               <div className="flex flex-col items-center gap-3">
                 <button
                   onClick={colocarCono}
-                  className="bg-[#FF5A00] text-black font-extrabold uppercase tracking-widest text-sm px-8 py-4 rounded-full shadow-[0_0_20px_rgba(255,90,0,0.5)] flex items-center gap-2 active:scale-95 cursor-pointer"
+                  className="bg-cono text-black font-extrabold uppercase tracking-widest text-sm px-8 py-4 rounded-full shadow-[0_0_20px_rgba(255,90,0,0.5)] flex items-center gap-2 active:scale-95 cursor-pointer"
                 >
                   <MapPin size={20} /> CLAVAR CONO AQUÍ
                 </button>
@@ -599,8 +599,8 @@ export default function LaboratorioAR() {
       </div>
 
       <div className="absolute inset-0 bg-[#050507] z-40 flex flex-col items-center justify-center p-6 text-center pointer-events-auto">
-        <div className="w-20 h-20 bg-[#FF5A00]/10 rounded-full flex items-center justify-center border border-[#FF5A00]/30 mb-6">
-          <Smartphone size={36} className="text-[#FF5A00]" />
+        <div className="w-20 h-20 bg-cono/10 rounded-full flex items-center justify-center border border-cono/30 mb-6">
+          <Smartphone size={36} className="text-cono" />
         </div>
         <h1 className="text-3xl font-extrabold italic text-white uppercase tracking-tighter mb-2">
           REALIDAD AUMENTADA

@@ -21,7 +21,7 @@ function TarjetaSugerencia({ s, indice, onAbrir }) {
       transition={{ duration: 0.4, ease: EASE, delay: Math.min(indice, 12) * 0.035 }}
       whileHover={{ y: -3 }}
       onClick={() => onAbrir(s)}
-      className={`relative overflow-hidden text-left flex flex-col gap-3 rounded-3xl border bg-gradient-to-b from-white/[0.045] to-white/[0.015] p-4 sm:p-5 cursor-pointer transition-[border-color,box-shadow] duration-300 hover:shadow-[0_18px_50px_-22px_rgba(255,90,0,0.4)] ${pendiente ? "border-white/[0.08] hover:border-[#FF5A00]/45" : "border-white/[0.05] opacity-80 hover:opacity-100"}`}
+      className={`relative overflow-hidden text-left flex flex-col gap-3 rounded-3xl border bg-gradient-to-b from-white/[0.045] to-white/[0.015] p-4 sm:p-5 cursor-pointer transition-[border-color,box-shadow] duration-300 hover:shadow-[0_18px_50px_-22px_rgba(255,90,0,0.4)] ${pendiente ? "border-white/[0.08] hover:border-cono/45" : "border-white/[0.05] opacity-80 hover:opacity-100"}`}
     >
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5" style={{ background: pendiente ? n.color : "rgba(255,255,255,0.12)" }} />
       <span className="flex items-center gap-2">

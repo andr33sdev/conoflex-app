@@ -66,12 +66,12 @@ function Nota({ n, alCambiar, setError, soloLectura }) {
     <li className={`rounded-lg border border-zinc-800 border-l-4 ${t ? t.borde : esJust ? "border-l-amber-500" : "border-l-zinc-700"} bg-[#121212] p-3.5`}>
       {editando ? (
         <div className="flex flex-col gap-2.5">
-          <textarea value={f.texto} onChange={(e) => setF((x) => ({ ...x, texto: e.target.value }))} rows={3} autoFocus className="w-full bg-[#18181b] border border-zinc-700 focus:border-[#FF5A00] rounded-lg p-2.5 text-sm text-white outline-none resize-y" />
+          <textarea value={f.texto} onChange={(e) => setF((x) => ({ ...x, texto: e.target.value }))} rows={3} autoFocus className="w-full bg-[#18181b] border border-zinc-700 focus:border-cono rounded-lg p-2.5 text-sm text-white outline-none resize-y" />
           <div className="flex flex-wrap items-center gap-2">
             <ElegirTono valor={f.tono} onCambio={(tono) => setF((x) => ({ ...x, tono }))} />
-            <input type="date" value={f.fecha} max={hoy()} onChange={(e) => setF((x) => ({ ...x, fecha: e.target.value }))} aria-label="Fecha" className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded-lg outline-none focus:border-[#FF5A00] [color-scheme:dark]" />
+            <input type="date" value={f.fecha} max={hoy()} onChange={(e) => setF((x) => ({ ...x, fecha: e.target.value }))} aria-label="Fecha" className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded-lg outline-none focus:border-cono [color-scheme:dark]" />
             <span className="flex-1" />
-            <button onClick={guardar} disabled={!f.texto.trim()} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#FF5A00] text-black text-xs font-bold cursor-pointer disabled:opacity-50"><Check size={14} /> Guardar</button>
+            <button onClick={guardar} disabled={!f.texto.trim()} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-cono text-black text-xs font-bold cursor-pointer disabled:opacity-50"><Check size={14} /> Guardar</button>
             <button onClick={() => { setEditando(false); setF({ texto: n.texto, tono: n.tono, fecha: n.fecha }); }} className="px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-white cursor-pointer">Cancelar</button>
           </div>
         </div>
@@ -146,12 +146,12 @@ export default function Notas({ operario, alContar, soloLectura }) {
       {!soloLectura && (
       <form onSubmit={guardar} className="rounded-lg border border-zinc-800 bg-[#121212] p-3.5 flex flex-col gap-2.5">
         <label htmlFor="nota-texto" className="text-xs font-bold text-zinc-300">Nueva nota sobre {operario}</label>
-        <textarea id="nota-texto" value={nueva.texto} onChange={(e) => setNueva((x) => ({ ...x, texto: e.target.value }))} rows={3} placeholder="Ej: se quedó después de hora para terminar el pedido de Vialidad sin que se lo pidieran." className="w-full bg-[#18181b] border border-zinc-700 focus:border-[#FF5A00] rounded-lg p-2.5 text-sm text-white outline-none resize-y placeholder:text-zinc-600" />
+        <textarea id="nota-texto" value={nueva.texto} onChange={(e) => setNueva((x) => ({ ...x, texto: e.target.value }))} rows={3} placeholder="Ej: se quedó después de hora para terminar el pedido de Vialidad sin que se lo pidieran." className="w-full bg-[#18181b] border border-zinc-700 focus:border-cono rounded-lg p-2.5 text-sm text-white outline-none resize-y placeholder:text-zinc-600" />
         <div className="flex flex-wrap items-center gap-2">
           <ElegirTono valor={nueva.tono} onCambio={(tono) => setNueva((x) => ({ ...x, tono }))} />
-          <input type="date" value={nueva.fecha} max={hoy()} onChange={(e) => setNueva((x) => ({ ...x, fecha: e.target.value }))} aria-label="Fecha de la nota" className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded-lg outline-none focus:border-[#FF5A00] [color-scheme:dark]" />
+          <input type="date" value={nueva.fecha} max={hoy()} onChange={(e) => setNueva((x) => ({ ...x, fecha: e.target.value }))} aria-label="Fecha de la nota" className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded-lg outline-none focus:border-cono [color-scheme:dark]" />
           <span className="flex-1" />
-          <button type="submit" disabled={guardando || !nueva.texto.trim()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-xs font-bold cursor-pointer disabled:opacity-50">
+          <button type="submit" disabled={guardando || !nueva.texto.trim()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cono hover:bg-[#ff7a2e] text-black text-xs font-bold cursor-pointer disabled:opacity-50">
             {guardando && <Loader2 size={14} className="animate-spin" />} Guardar nota
           </button>
         </div>
@@ -168,7 +168,7 @@ export default function Notas({ operario, alContar, soloLectura }) {
         <>
           <div className="flex flex-wrap items-center gap-2">
             {[["TODAS", `Todas (${datos.total})`], ["POSITIVO", `Positivas (${datos.positivas})`], ["NEGATIVO", `Negativas (${datos.negativas})`], ...(datos.justificaciones ? [["JUSTIFICACION", `Justificaciones (${datos.justificaciones})`]] : [])].map(([k, t]) => (
-              <button key={k} onClick={() => setFiltro(k)} className={`px-3 py-1.5 rounded text-[11px] font-bold cursor-pointer ${filtro === k ? (k === "POSITIVO" ? "bg-emerald-500/20 text-emerald-300" : k === "NEGATIVO" ? "bg-rose-500/20 text-rose-300" : k === "JUSTIFICACION" ? "bg-amber-500/20 text-amber-300" : "bg-[#FF5A00] text-white") : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>{t}</button>
+              <button key={k} onClick={() => setFiltro(k)} className={`px-3 py-1.5 rounded text-[11px] font-bold cursor-pointer ${filtro === k ? (k === "POSITIVO" ? "bg-emerald-500/20 text-emerald-300" : k === "NEGATIVO" ? "bg-rose-500/20 text-rose-300" : k === "JUSTIFICACION" ? "bg-amber-500/20 text-amber-300" : "bg-cono text-white") : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>{t}</button>
             ))}
             {(datos.positivas > 0 || datos.negativas > 0) && (
               <div className="ml-auto flex items-center gap-2 min-w-[140px]" title={`${datos.positivas} positivas · ${datos.negativas} negativas`}>

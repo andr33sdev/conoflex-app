@@ -50,7 +50,7 @@ export default function AlertaCambio({ alerta, ocupado, onAdoptar, onDescartar }
 
       <label className="block mt-4">
         <span className="block text-[12px] font-extrabold uppercase tracking-[0.1em] text-zinc-400 mb-2">Nombre de la receta nueva (opcional)</span>
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={`Usada en ${alerta.lote || "producción"}`} maxLength={120} className="w-full min-h-[48px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70" />
+        <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={`Usada en ${alerta.lote || "producción"}`} maxLength={120} className="w-full min-h-[48px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70" />
       </label>
       <div className="mt-3 flex flex-col sm:flex-row gap-2.5">
         <button onClick={() => onAdoptar(nombre.trim())} disabled={ocupado} className="flex-1 min-h-[52px] rounded-2xl bg-[#FFD60A] text-black text-base font-extrabold inline-flex items-center justify-center gap-2 hover:bg-white active:scale-[0.99] transition-all disabled:opacity-60 cursor-pointer">

@@ -44,7 +44,7 @@ export default function InterruptorAlerta({ campo, etiqueta, descripcion, esAdmi
         aria-label={etiqueta}
         onClick={cambiar}
         disabled={guardando}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors cursor-pointer ${valor ? "bg-[#FF5A00]" : "bg-zinc-700"}`}
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors cursor-pointer ${valor ? "bg-cono" : "bg-zinc-700"}`}
       >
         <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${valor ? "translate-x-6" : "translate-x-1"}`} />
       </button>

@@ -3,6 +3,12 @@
 
 @import "tailwindcss";
 
+/* Token de color "cono" (acento) para Tailwind v4: las clases bg-cono / text-cono / border-cono
+   (y con opacidad, p. ej. bg-cono/10) siguen la variable --cono, que se cambia por usuario. */
+@theme {
+  --color-cono: var(--cono);
+}
+
 /* ============ Sistema visual Conoflex ============
    Asfalto, cono y línea de calzada. */
 :root {

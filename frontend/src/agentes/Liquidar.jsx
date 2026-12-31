@@ -76,7 +76,7 @@ export default function Liquidar({ onLiquidar, boton }) {
             ))}
           </div>
           {desde && hasta && desde > hasta && <p className="mt-2 text-[12px] text-zinc-400">La fecha “desde” tiene que ser anterior a “hasta”.</p>}
-          <button onClick={bajar} disabled={!valido || bajando} className="mt-4 w-full min-h-[44px] rounded-xl bg-[#FF5A00] hover:bg-[#ff6d1f] text-black text-[14px] font-bold disabled:bg-white/[0.07] disabled:text-zinc-600 inline-flex items-center justify-center gap-2">
+          <button onClick={bajar} disabled={!valido || bajando} className="mt-4 w-full min-h-[44px] rounded-xl bg-cono hover:bg-[#ff6d1f] text-black text-[14px] font-bold disabled:bg-white/[0.07] disabled:text-zinc-600 inline-flex items-center justify-center gap-2">
             {bajando && <Loader2 size={16} className="animate-spin" />} Descargar PDF
           </button>
         </div>

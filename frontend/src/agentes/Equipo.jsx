@@ -7,7 +7,7 @@ import { PROXIMOS } from "./proximos";
 export function Riel({ agentes, activo, onElegir, modo, abiertosVivo, vivoId }) {
   useSlotEstado();
   const item = (sel) => `relative shrink-0 flex flex-col items-center gap-1 rounded-xl py-2 px-1 w-[76px] lg:w-full transition-colors ${sel ? "bg-white/[0.07]" : "hover:bg-white/[0.04]"}`;
-  const barra = (sel) => sel && <span className="absolute left-0 top-3 bottom-3 w-[2px] bg-[#FF5A00] max-lg:hidden" />;
+  const barra = (sel) => sel && <span className="absolute left-0 top-3 bottom-3 w-[2px] bg-cono max-lg:hidden" />;
   return (
     <nav role="tablist" aria-label="Equipo" className="flex lg:flex-col gap-1 p-2 overflow-x-auto lg:overflow-y-auto custom-scrollbar">
       <button role="tab" aria-selected={activo === "oficina"} onClick={() => onElegir("oficina")} className={item(activo === "oficina")} title="Oficina">

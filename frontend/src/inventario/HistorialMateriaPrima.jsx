@@ -155,7 +155,7 @@ export default function HistorialMateriaPrima({ item, abierto, onCerrar, vistaIn
     <Drawer abierto={abierto} onCerrar={onCerrar} titulo={item?.nombre || item?.codigo || "Materia prima"} subtitulo={`${item?.codigo || ""} · ${vista === "demanda" ? "Plan de la semana" : "Historial de movimientos"}`} ancho="sm:w-[600px] lg:w-[680px]">
       <div className="flex gap-1 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.07] mb-4" role="tablist" aria-label="Vista">
         {[["historial", "Historial"], ["demanda", "Esta semana"]].map(([id2, t]) => (
-          <button key={id2} role="tab" aria-selected={vista === id2} onClick={() => setVista(id2)} className={`flex-1 min-h-[40px] rounded-xl text-sm font-bold cursor-pointer transition-colors ${vista === id2 ? "bg-[#FF5A00] text-white" : "text-zinc-400 hover:text-white"}`}>{t}</button>
+          <button key={id2} role="tab" aria-selected={vista === id2} onClick={() => setVista(id2)} className={`flex-1 min-h-[40px] rounded-xl text-sm font-bold cursor-pointer transition-colors ${vista === id2 ? "bg-cono text-white" : "text-zinc-400 hover:text-white"}`}>{t}</button>
         ))}
       </div>
 
@@ -180,14 +180,14 @@ export default function HistorialMateriaPrima({ item, abierto, onCerrar, vistaIn
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Tipo de movimiento">
         {FILTROS.map((f) => (
-          <button key={f.id} role="tab" aria-selected={tipo === f.id} onClick={() => setTipo(f.id)} className={`shrink-0 min-h-[38px] px-4 rounded-full text-sm font-bold border transition-colors cursor-pointer ${tipo === f.id ? "bg-[#FF5A00] border-[#FF5A00] text-white" : "bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-white"}`}>
+          <button key={f.id} role="tab" aria-selected={tipo === f.id} onClick={() => setTipo(f.id)} className={`shrink-0 min-h-[38px] px-4 rounded-full text-sm font-bold border transition-colors cursor-pointer ${tipo === f.id ? "bg-cono border-cono text-white" : "bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-white"}`}>
             {f.texto}
           </button>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2.5 mt-3 mb-4">
         {[["Desde", desde, setDesde], ["Hasta", hasta, setHasta]].map(([l, v, set]) => (
-          <label key={l} className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 min-h-[44px] focus-within:border-[#FF5A00]/60">
+          <label key={l} className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 min-h-[44px] focus-within:border-cono/60">
             <Calendar size={15} className="text-zinc-500 shrink-0" />
             <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">{l}</span>
             <input type="date" value={v} onChange={(e) => set(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm text-zinc-200 outline-none [color-scheme:dark]" />

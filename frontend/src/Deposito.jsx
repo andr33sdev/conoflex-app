@@ -35,7 +35,7 @@ function Acciones({ p, onArmar, onDespachar, ocupado }) {
       <button
         onClick={() => onDespachar(p)}
         disabled={p.despachado || !!ocupado}
-        className={`min-h-[40px] px-3.5 rounded-xl text-[13px] font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-default ${p.despachado ? "text-zinc-600 bg-transparent" : "bg-[#FF5A00] text-black hover:bg-[#ff7a30]"}`}
+        className={`min-h-[40px] px-3.5 rounded-xl text-[13px] font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-default ${p.despachado ? "text-zinc-600 bg-transparent" : "bg-cono text-black hover:bg-[#ff7a30]"}`}
       >
         <Truck size={15} /> {p.despachado ? "Despachado" : "Despachar"}
       </button>
@@ -202,7 +202,7 @@ export default function Deposito() {
       <div className="relative max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-32">
         <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <div className="mr-auto min-w-0">
-            <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Depó<span className="text-[#FF5A00]">sito</span></h1>
+            <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Depó<span className="text-cono">sito</span></h1>
             <p className="mt-2.5 text-[15px] text-zinc-500">Pedidos de los últimos 6 meses{datos?.ultima_sincronizacion && <> · actualizados {fechaHora(datos.ultima_sincronizacion).toLowerCase()}</>}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -216,7 +216,7 @@ export default function Deposito() {
         <div className="mt-6 flex flex-col sm:flex-row gap-3 sm:items-center">
           <div className="relative flex-1">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} inputMode="search" placeholder="Buscar número de OP o cliente…" aria-label="Buscar OP o cliente" className="w-full min-h-[52px] rounded-2xl bg-white/[0.05] border border-white/[0.08] focus:border-[#FF5A00]/60 focus:bg-white/[0.07] pl-11 pr-12 text-base text-white placeholder:text-zinc-600 outline-none transition-colors" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} inputMode="search" placeholder="Buscar número de OP o cliente…" aria-label="Buscar OP o cliente" className="w-full min-h-[52px] rounded-2xl bg-white/[0.05] border border-white/[0.08] focus:border-cono/60 focus:bg-white/[0.07] pl-11 pr-12 text-base text-white placeholder:text-zinc-600 outline-none transition-colors" />
             {q && <button onClick={() => setQ("")} aria-label="Borrar búsqueda" className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={16} /></button>}
           </div>
           <div role="tablist" aria-label="Estado" className="flex gap-1 p-1 rounded-2xl bg-white/[0.05] border border-white/[0.07] overflow-x-auto no-scrollbar">

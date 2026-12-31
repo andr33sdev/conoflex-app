@@ -94,7 +94,7 @@ function Sugerencias({ semana, onCambio, toast }) {
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <span className="text-sm text-zinc-400">Dejar cubiertos</span>
         {[15, 30, 45, 60].map((d) => (
-          <button key={d} onClick={() => setCobertura(d)} className={`min-h-[36px] px-3 rounded-full text-sm font-bold border transition-colors cursor-pointer ${cobertura === d ? "bg-[#FF5A00] text-black border-[#FF5A00]" : "bg-white/[0.04] text-zinc-300 border-white/[0.08] hover:bg-white/[0.09]"}`}>
+          <button key={d} onClick={() => setCobertura(d)} className={`min-h-[36px] px-3 rounded-full text-sm font-bold border transition-colors cursor-pointer ${cobertura === d ? "bg-cono text-black border-cono" : "bg-white/[0.04] text-zinc-300 border-white/[0.08] hover:bg-white/[0.09]"}`}>
             {d} días
           </button>
         ))}
@@ -176,7 +176,7 @@ function ALaMano({ semana, onCambio, toast }) {
             <ul className="flex flex-col gap-2">
               {lista.map((c) => (
                 <li key={c.id}>
-                  <button onClick={() => { setSel(c); setCant(""); }} className="w-full text-left rounded-xl border border-white/[0.07] bg-[#131317] hover:border-[#FF5A00]/50 hover:bg-[#17171c] px-4 py-3 transition-colors cursor-pointer">
+                  <button onClick={() => { setSel(c); setCant(""); }} className="w-full text-left rounded-xl border border-white/[0.07] bg-[#131317] hover:border-cono/50 hover:bg-[#17171c] px-4 py-3 transition-colors cursor-pointer">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-white">{sinSemi(c.nombre)}</span>
                       {c.origen === "PROVEEDOR" && <Chip tono="amarillo">Se compra a proveedor</Chip>}
@@ -203,7 +203,7 @@ function ALaMano({ semana, onCambio, toast }) {
               <Etiqueta>Motivo — por qué se agrega</Etiqueta>
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {MOTIVOS_RAPIDOS.map((mt) => (
-                  <button key={mt} type="button" onClick={() => setNotas(mt)} className={`min-h-[30px] px-3 rounded-full text-xs font-bold border transition-colors cursor-pointer ${notas === mt ? "bg-[#FF5A00] text-black border-[#FF5A00]" : "bg-white/[0.04] text-zinc-300 border-white/[0.08] hover:bg-white/[0.09]"}`}>
+                  <button key={mt} type="button" onClick={() => setNotas(mt)} className={`min-h-[30px] px-3 rounded-full text-xs font-bold border transition-colors cursor-pointer ${notas === mt ? "bg-cono text-black border-cono" : "bg-white/[0.04] text-zinc-300 border-white/[0.08] hover:bg-white/[0.09]"}`}>
                     {mt}
                   </button>
                 ))}
@@ -227,7 +227,7 @@ export default function AgregarLote({ abierto, onCerrar, semana, onCambio, toast
     <Modal abierto={abierto} onCerrar={onCerrar} titulo="Agregar a la lista de la semana" subtitulo="Cada renglón recibe un número de lote. Todavía no se produce nada: después lo repartís en turnos." ancho="max-w-3xl">
       <div role="tablist" className="inline-flex p-1 rounded-xl bg-white/[0.05] border border-white/[0.07] mb-5">
         {[{ id: "sugerencias", t: "Sugeridos", i: Sparkles }, { id: "mano", t: "Elegir yo", i: Hand }].map(({ id, t, i: I }) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 min-h-[38px] px-4 rounded-lg text-sm font-bold transition-colors cursor-pointer ${tab === id ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`inline-flex items-center gap-2 min-h-[38px] px-4 rounded-lg text-sm font-bold transition-colors cursor-pointer ${tab === id ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>
             <I size={15} /> {t}
           </button>
         ))}

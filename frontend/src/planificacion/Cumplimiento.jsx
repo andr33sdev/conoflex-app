@@ -23,7 +23,7 @@ export default function Cumplimiento({ items }) {
     <div className="rounded-2xl border border-white/[0.08] bg-[#0f0f12] p-4 mb-4">
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2 text-zinc-400 text-xs font-bold uppercase tracking-wider">
-          <Target size={15} className="text-[#FF5A00]" /> Cumplimiento de la semana
+          <Target size={15} className="text-cono" /> Cumplimiento de la semana
         </div>
         <div className="flex items-baseline gap-2 ml-auto">
           <span className="text-2xl font-extrabold tabular-nums" style={{ color }}>{pct}%</span>

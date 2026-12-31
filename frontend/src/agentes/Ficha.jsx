@@ -133,18 +133,18 @@ export default function Ficha({ base, onReporte, onPreguntar }) {
                     {m.con_datos ? (
                       <span className="flex h-3 bg-white/[0.05]" role="img" aria-label={`${fmt(m.horas_normales)} horas normales y ${fmt(m.horas_extra)} extra`}>
                         <span className="h-full bg-zinc-500" style={{ width: `${(m.horas_normales / maxHoras) * 100}%` }} />
-                        <span className="h-full bg-[#FF5A00]" style={{ width: `${(m.horas_extra / maxHoras) * 100}%` }} />
+                        <span className="h-full bg-cono" style={{ width: `${(m.horas_extra / maxHoras) * 100}%` }} />
                       </span>
                     ) : (
                       <span className="text-[12.5px] text-zinc-600">sin fichadas</span>
                     )}
                     <span className="text-right text-[12.5px] text-zinc-400 tabular-nums whitespace-nowrap">
-                      {m.con_datos && <>{fmt(m.horas_normales, 0)} + <span className="text-[#FF5A00] font-semibold">{fmt(m.horas_extra, 0)}</span> h{m.llegadas_tarde > 0 && <> · {m.llegadas_tarde} tarde{m.pierde_presentismo ? " ✕" : ""}</>}</>}
+                      {m.con_datos && <>{fmt(m.horas_normales, 0)} + <span className="text-cono font-semibold">{fmt(m.horas_extra, 0)}</span> h{m.llegadas_tarde > 0 && <> · {m.llegadas_tarde} tarde{m.pierde_presentismo ? " ✕" : ""}</>}</>}
                     </span>
                   </li>
                 ))}
               </ul>
-              <p className="px-4 py-2 border-t border-white/[0.06] text-[12px] text-zinc-500"><span className="inline-block w-2 h-2 bg-zinc-500 mr-1" />normales <span className="inline-block w-2 h-2 bg-[#FF5A00] ml-3 mr-1" />extra · ✕ perdió el presentismo del mes</p>
+              <p className="px-4 py-2 border-t border-white/[0.06] text-[12px] text-zinc-500"><span className="inline-block w-2 h-2 bg-zinc-500 mr-1" />normales <span className="inline-block w-2 h-2 bg-cono ml-3 mr-1" />extra · ✕ perdió el presentismo del mes</p>
             </div>
 
             {ficha.llegadas_tarde.length > 0 && (

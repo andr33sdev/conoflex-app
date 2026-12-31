@@ -9,7 +9,7 @@ function Seccion({ icono: Icono, titulo, derecha, children }) {
   return (
     <section className="mt-6">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <h3 className="text-[13px] font-bold uppercase tracking-[0.09em] text-zinc-400 inline-flex items-center gap-2"><Icono size={15} className="text-[#FF5A00]" />{titulo}</h3>
+        <h3 className="text-[13px] font-bold uppercase tracking-[0.09em] text-zinc-400 inline-flex items-center gap-2"><Icono size={15} className="text-cono" />{titulo}</h3>
         {derecha}
       </div>
       {children}
@@ -36,7 +36,7 @@ function Tarea({ item, esChecklist, valor, onValor, onCargar, onListo, ocupado }
       {!esChecklist && <div className="mt-3"><BarraAvance pct={pct} completo={listo} /></div>}
 
       {!listo && esChecklist && (
-        <button type="button" onClick={() => onListo(item.id)} disabled={ocupado} className="mt-3 w-full min-h-[52px] rounded-2xl bg-[#FF5A00] hover:bg-[#ff7a30] text-black text-base font-extrabold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50">
+        <button type="button" onClick={() => onListo(item.id)} disabled={ocupado} className="mt-3 w-full min-h-[52px] rounded-2xl bg-cono hover:bg-[#ff7a30] text-black text-base font-extrabold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50">
           <CheckCircle2 size={19} /> Marcar listo
         </button>
       )}

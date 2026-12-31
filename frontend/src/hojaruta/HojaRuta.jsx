@@ -627,9 +627,9 @@ export default function HojaRuta({ usuarioActual }) {
 
       <div className="flex items-center gap-2 flex-wrap mb-4">
         <div className="flex gap-1 rounded-xl border border-white/[0.08] bg-white/[0.04] p-1">
-          <button onClick={() => setVista("lista")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "lista" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}><ListChecks size={14} />Lista</button>
-          <button onClick={() => setVista("calendario")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "calendario" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}><CalendarDays size={14} />Calendario</button>
-          <button onClick={() => setVista("mapa")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "mapa" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}><MapaIcon size={14} />Mapa</button>
+          <button onClick={() => setVista("lista")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "lista" ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}><ListChecks size={14} />Lista</button>
+          <button onClick={() => setVista("calendario")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "calendario" ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}><CalendarDays size={14} />Calendario</button>
+          <button onClick={() => setVista("mapa")} className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${vista === "mapa" ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}><MapaIcon size={14} />Mapa</button>
         </div>
         {vista === "lista" && (
           <>
@@ -648,8 +648,8 @@ export default function HojaRuta({ usuarioActual }) {
           )
         ) : (
           <div className="flex gap-1 rounded-xl border border-white/[0.08] bg-white/[0.04] p-1">
-            <button onClick={() => setSoloMios(false)} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${!soloMios ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>Todos</button>
-            <button onClick={() => setSoloMios(true)} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${soloMios ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>Solo los míos</button>
+            <button onClick={() => setSoloMios(false)} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${!soloMios ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>Todos</button>
+            <button onClick={() => setSoloMios(true)} className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${soloMios ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>Solo los míos</button>
           </div>
         ))}
       </div>

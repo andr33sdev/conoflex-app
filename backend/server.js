@@ -38,7 +38,7 @@ const { iniciarAvisosOperativos } = require("./avisosOperativos");
 const { asegurarPush, enviarPush, registrarRutasPush } = require("./push");
 const { mismoProducto, asegurarColumnasCatalogo, registrarRutasCatalogo } = require("./comercial/catalogo");
 const { asegurarTablasPrecios, registrarRutasPrecios } = require("./comercial/precios");
-const { asegurarColumnaTema, registrarRutasTema, normalizarTema } = require("./tema");
+const { asegurarColumnaTema, registrarRutasTema, normalizarTema, normalizarAcento, ACENTOS, ACENTO_DEFECTO } = require("./tema");
 const { asegurarTablasFichasPdf, registrarRutasFichasPdf } = require("./comercial/fichasPdf");
 const { asegurarTablaProductosWeb, registrarRutasProductosWeb } = require("./comercial/productosWeb");
 const importarFichas = require("./comercial/importarFichas");
@@ -1335,6 +1335,8 @@ app.post("/api/auth/login", async (req, res) => {
         permisos,
         vendedores: vendedoresArr, // <-- ENVIADO A LA SESIÓN
         tema: normalizarTema(user.tema) || "oscuro",
+        acento: normalizarAcento(user.acento) || ACENTO_DEFECTO,
+        acento_color: ACENTOS[normalizarAcento(user.acento) || ACENTO_DEFECTO],
       },
     });
   } catch (error) {

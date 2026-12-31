@@ -56,7 +56,7 @@ function TarjetaMP({ m, plan, proveedor, indice, modo, onAbrir, onEditar }) {
 
   return (
     <motion.div {...entra} whileHover={{ y: -3 }} className="group relative">
-      <button onClick={() => onAbrir(m)} className="w-full h-full text-left flex flex-col gap-3 rounded-3xl border border-white/[0.07] bg-gradient-to-b from-white/[0.045] to-white/[0.015] hover:border-[#FF5A00]/40 hover:shadow-[0_18px_50px_-20px_rgba(255,90,0,0.35)] p-4 sm:p-5 transition-[border-color,box-shadow] duration-300 cursor-pointer">
+      <button onClick={() => onAbrir(m)} className="w-full h-full text-left flex flex-col gap-3 rounded-3xl border border-white/[0.07] bg-gradient-to-b from-white/[0.045] to-white/[0.015] hover:border-cono/40 hover:shadow-[0_18px_50px_-20px_rgba(255,90,0,0.35)] p-4 sm:p-5 transition-[border-color,box-shadow] duration-300 cursor-pointer">
         <span className="flex items-center gap-2 h-5">
           <span className={`w-2 h-2 rounded-full ${tono.punto} ${estado !== "ok" ? "animate-pulse" : ""}`} />
           <span className="font-mono text-[12px] font-bold tracking-wide text-[#ff8a4d] truncate">{m.codigo}</span>

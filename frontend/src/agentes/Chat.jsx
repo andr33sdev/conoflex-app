@@ -17,7 +17,7 @@ function TarjetaAjuste({ c, onAceptar, onCancelar }) {
       <p className="mt-1 text-[13.5px] text-zinc-400">Stock: {num(c.stockBase)}{u} → <b className="text-white">{num(c.stockNuevo)}{u}</b>{c.motivo ? ` · ${c.motivo}` : ""}</p>
       {c.estado === "pendiente" || c.estado === "enviando" ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button onClick={onAceptar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#FF5A00] hover:bg-[#ff6d1f] text-[14px] font-bold text-black disabled:opacity-60">
+          <button onClick={onAceptar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg bg-cono hover:bg-[#ff6d1f] text-[14px] font-bold text-black disabled:opacity-60">
             {c.estado === "enviando" ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} strokeWidth={3} />} Confirmar: {verbo[c.operacion].toLowerCase()} {num(c.cantidad)}{u}
           </button>
           <button onClick={onCancelar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-[13.5px] font-semibold text-zinc-200 disabled:opacity-60">
@@ -53,7 +53,7 @@ function TarjetaTransferencia({ c, onAceptar, onCancelar }) {
       </ul>
       {pendiente ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button onClick={onAceptar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#FF5A00] hover:bg-[#ff6d1f] text-[14px] font-bold text-black disabled:opacity-60">
+          <button onClick={onAceptar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg bg-cono hover:bg-[#ff6d1f] text-[14px] font-bold text-black disabled:opacity-60">
             {c.estado === "enviando" ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} strokeWidth={3} />} Sí, pasar {n === 1 ? "este" : `estos ${n}`} al 33
           </button>
           <button onClick={onCancelar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-[13.5px] font-semibold text-zinc-200 disabled:opacity-60">
@@ -84,7 +84,7 @@ function TarjetaNota({ c, onAceptar, onCancelar }) {
       <p className="mt-1 text-[12.5px] text-zinc-500">{c.tipo === "decision" ? "Queda guardada y la uso en cada borrador desde el próximo." : "Se suma a las reglas de cada borrador desde el próximo."}</p>
       {c.estado === "pendiente" || c.estado === "enviando" ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button onClick={onAceptar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg bg-[#FF5A00] hover:bg-[#ff6d1f] text-[14px] font-bold text-black disabled:opacity-60">
+          <button onClick={onAceptar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg bg-cono hover:bg-[#ff6d1f] text-[14px] font-bold text-black disabled:opacity-60">
             {c.estado === "enviando" ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} strokeWidth={3} />} Confirmar y anotar
           </button>
           <button onClick={onCancelar} disabled={c.estado === "enviando"} className="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-[13.5px] font-semibold text-zinc-200 disabled:opacity-60">
@@ -221,7 +221,7 @@ export default function Chat({ perfil, estado, mensajes, enviando, texto, onText
                 {dictando ? <Square size={15} fill="currentColor" /> : <Mic size={19} />}
               </button>
             )}
-            <button onClick={() => onEnviar()} disabled={enviando || !texto.trim()} aria-label="Enviar" className="w-10 h-10 grid place-items-center rounded-xl bg-[#FF5A00] hover:bg-[#ff6d1f] text-black disabled:bg-white/[0.07] disabled:text-zinc-600 disabled:cursor-not-allowed shrink-0">
+            <button onClick={() => onEnviar()} disabled={enviando || !texto.trim()} aria-label="Enviar" className="w-10 h-10 grid place-items-center rounded-xl bg-cono hover:bg-[#ff6d1f] text-black disabled:bg-white/[0.07] disabled:text-zinc-600 disabled:cursor-not-allowed shrink-0">
               <ArrowUp size={19} strokeWidth={2.5} />
             </button>
           </div>

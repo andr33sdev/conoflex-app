@@ -4,7 +4,7 @@ import { Cog, FlaskConical, Lightbulb, MoreHorizontal, Target, TrendingUp } from
 export const TIPOS = {
   PRUEBA: { texto: "Prueba", icono: FlaskConical, color: "text-sky-300", fondo: "bg-sky-500/10", ayuda: "Probar algo nuevo: un material, una pintura, un proveedor" },
   MAQUINA: { texto: "Máquina", icono: Cog, color: "text-violet-300", fondo: "bg-violet-500/10", ayuda: "Una máquina nueva, una puesta en marcha, un ajuste" },
-  OBJETIVO: { texto: "Objetivo", icono: Target, color: "text-[#FF5A00]", fondo: "bg-[#FF5A00]/10", ayuda: "Algo que nos propusimos lograr" },
+  OBJETIVO: { texto: "Objetivo", icono: Target, color: "text-cono", fondo: "bg-cono/10", ayuda: "Algo que nos propusimos lograr" },
   MEJORA: { texto: "Mejora", icono: TrendingUp, color: "text-emerald-300", fondo: "bg-emerald-500/10", ayuda: "Mejorar un proceso, un puesto, un layout" },
   IDEA: { texto: "Idea", icono: Lightbulb, color: "text-amber-300", fondo: "bg-amber-500/10", ayuda: "Algo para pensar más adelante" },
   OTRO: { texto: "Otro", icono: MoreHorizontal, color: "text-zinc-300", fondo: "bg-zinc-500/10", ayuda: "Cualquier otra cosa a seguir" },
@@ -64,7 +64,7 @@ export const vencimiento = (f) => {
   return { texto: dias === 1 ? "mañana" : `en ${dias} días`, tarde: false };
 };
 
-export const campo = "w-full bg-black border border-zinc-800 focus:border-[#FF5A00] rounded-xl px-3 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 [color-scheme:dark]";
+export const campo = "w-full bg-black border border-zinc-800 focus:border-cono rounded-xl px-3 py-2.5 text-sm text-white outline-none placeholder:text-zinc-600 [color-scheme:dark]";
 export const etiqueta = "flex flex-col gap-1.5 text-xs font-semibold text-zinc-400";
-export const botonPrimario = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#FF5A00] hover:bg-[#ff7a2e] text-black cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
+export const botonPrimario = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-cono hover:bg-[#ff7a2e] text-black cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
 export const botonSecundario = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-zinc-800 hover:border-zinc-600 text-zinc-200 cursor-pointer disabled:opacity-50 transition-colors";

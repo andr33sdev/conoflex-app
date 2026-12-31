@@ -46,7 +46,7 @@ export default function AgregarASolicitud({ abierto, sugerencia: s, solicitudes,
         duplicado ? (
           <div className="flex gap-3">
             <button type="button" onClick={() => setDuplicado(null)} className="min-h-[56px] px-5 rounded-2xl text-zinc-200 hover:bg-white/[0.06] font-bold cursor-pointer">Volver</button>
-            <button type="button" onClick={() => enviar(true)} disabled={guardando} className="flex-1 min-h-[56px] rounded-2xl bg-[#FF5A00] text-black text-lg font-extrabold inline-flex items-center justify-center gap-2.5 hover:bg-[#ff7a30] active:scale-[0.99] cursor-pointer disabled:opacity-50">
+            <button type="button" onClick={() => enviar(true)} disabled={guardando} className="flex-1 min-h-[56px] rounded-2xl bg-cono text-black text-lg font-extrabold inline-flex items-center justify-center gap-2.5 hover:bg-[#ff7a30] active:scale-[0.99] cursor-pointer disabled:opacity-50">
               {guardando ? <Loader2 size={20} className="animate-spin" /> : <FilePlus2 size={20} />} Agregar igual
             </button>
           </div>
@@ -93,8 +93,8 @@ export default function AgregarASolicitud({ abierto, sugerencia: s, solicitudes,
                   {solicitudes.map((x) => {
                     const sel = sol === x.id;
                     return (
-                      <button key={x.id} type="button" role="radio" aria-checked={sel} onClick={() => setSol(x.id)} className={`text-left min-h-[60px] px-4 rounded-2xl border flex items-center gap-3 cursor-pointer transition-colors ${sel ? "border-[#FF5A00]/70 bg-[#FF5A00]/10" : "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]"}`}>
-                        <span className={`w-5 h-5 rounded-full border-2 grid place-items-center shrink-0 ${sel ? "border-[#FF5A00]" : "border-zinc-600"}`}>{sel && <span className="w-2.5 h-2.5 rounded-full bg-[#FF5A00]" />}</span>
+                      <button key={x.id} type="button" role="radio" aria-checked={sel} onClick={() => setSol(x.id)} className={`text-left min-h-[60px] px-4 rounded-2xl border flex items-center gap-3 cursor-pointer transition-colors ${sel ? "border-cono/70 bg-cono/10" : "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07]"}`}>
+                        <span className={`w-5 h-5 rounded-full border-2 grid place-items-center shrink-0 ${sel ? "border-cono" : "border-zinc-600"}`}>{sel && <span className="w-2.5 h-2.5 rounded-full bg-cono" />}</span>
                         <span className="font-extrabold text-white">{idSC(x.id)}</span>
                         <span className="text-sm text-zinc-500">{formatFechaArg(x.fecha)}</span>
                         <span className="ml-auto text-sm font-semibold text-zinc-400">{x.renglones} {x.renglones === 1 ? "renglón" : "renglones"}</span>

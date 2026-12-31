@@ -75,7 +75,7 @@ export default function VentasSemielaborados() {
     <div className="min-h-full bg-[#060608] text-zinc-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <header className="flex items-center gap-3 mb-6">
-          <div className="w-11 h-11 rounded-2xl bg-[#FF5A00]/12 border border-[#FF5A00]/25 grid place-items-center"><TrendingUp size={22} className="text-[#FF5A00]" /></div>
+          <div className="w-11 h-11 rounded-2xl bg-cono/12 border border-cono/25 grid place-items-center"><TrendingUp size={22} className="text-cono" /></div>
           <div>
             <h1 className="text-2xl font-black tracking-tight">Ventas de semielaborados</h1>
             <p className="text-sm text-zinc-500">Según las facturas reales y las ingenierías de cada producto terminado.</p>
@@ -88,7 +88,7 @@ export default function VentasSemielaborados() {
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-wrap gap-2">
               {PRESETS.map((p) => (
-                <button key={p.id} onClick={() => aplicarPreset(p.id)} className={`min-h-[42px] px-3.5 rounded-xl text-sm font-bold border cursor-pointer transition-colors ${preset === p.id ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]"}`}>{p.t}</button>
+                <button key={p.id} onClick={() => aplicarPreset(p.id)} className={`min-h-[42px] px-3.5 rounded-xl text-sm font-bold border cursor-pointer transition-colors ${preset === p.id ? "bg-cono border-cono text-black" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]"}`}>{p.t}</button>
               ))}
             </div>
             <div className="flex items-end gap-2 ml-auto">
@@ -141,7 +141,7 @@ function Selector({ catalogo, seleccion, onCambio }) {
           onFocus={() => setAbierto(true)}
           disabled={lleno}
           placeholder={lleno ? `Máximo ${MAX_SEMIS} — quitá uno para agregar otro` : "Buscar por código o nombre…"}
-          className="w-full min-h-[48px] rounded-2xl bg-white/[0.05] border border-white/[0.08] pl-11 pr-4 text-[15px] text-white placeholder:text-zinc-600 outline-none focus:border-[#FF5A00]/60 disabled:opacity-50"
+          className="w-full min-h-[48px] rounded-2xl bg-white/[0.05] border border-white/[0.08] pl-11 pr-4 text-[15px] text-white placeholder:text-zinc-600 outline-none focus:border-cono/60 disabled:opacity-50"
         />
         {abierto && !lleno && resultados.length > 0 && (
           <div className="absolute z-30 mt-2 w-full rounded-2xl border border-white/[0.1] bg-[#15151a] shadow-2xl overflow-hidden">
@@ -174,7 +174,7 @@ function Fecha({ etiqueta, valor, onCambio }) {
   return (
     <label className="flex flex-col gap-1">
       <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-1"><Calendar size={11} /> {etiqueta}</span>
-      <input type="date" value={valor} onChange={(e) => onCambio(e.target.value)} className="min-h-[42px] rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm text-white outline-none focus:border-[#FF5A00]/60 [color-scheme:dark]" />
+      <input type="date" value={valor} onChange={(e) => onCambio(e.target.value)} className="min-h-[42px] rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm text-white outline-none focus:border-cono/60 [color-scheme:dark]" />
     </label>
   );
 }
@@ -260,7 +260,7 @@ function ComparacionMensual({ series }) {
 
 function Kpi({ icono: Icono, etiqueta, valor, sufijo, destacado, color, nota }) {
   return (
-    <div className={`rounded-2xl border p-4 ${destacado ? "border-[#FF5A00]/30 bg-[#FF5A00]/[0.06]" : "border-white/[0.07] bg-white/[0.03]"}`}>
+    <div className={`rounded-2xl border p-4 ${destacado ? "border-cono/30 bg-cono/[0.06]" : "border-white/[0.07] bg-white/[0.03]"}`}>
       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
         {Icono && <Icono size={13} style={color ? { color } : undefined} />} {etiqueta}
       </div>
@@ -318,7 +318,7 @@ function SemiCard({ s, rango, color = "#FF5A00", comparando = false }) {
             {s.porMes.map((m) => (
               <div key={m.mes} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center group">
                 <span className="mb-1 text-[10px] font-bold text-zinc-400 tabular-nums opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">{u(m.unidades)}</span>
-                <div className="w-full max-w-[34px] rounded-t-md bg-[#FF5A00]/75 group-hover:bg-[#FF5A00] transition-colors" style={{ height: `${Math.max(2, (Math.abs(m.unidades) / max) * 100)}%` }} />
+                <div className="w-full max-w-[34px] rounded-t-md bg-cono/75 group-hover:bg-cono transition-colors" style={{ height: `${Math.max(2, (Math.abs(m.unidades) / max) * 100)}%` }} />
               </div>
             ))}
           </div>
@@ -385,7 +385,7 @@ function ClientesModal({ semi, rango, onCerrar }) {
           <div className="px-4 pt-3 pb-2 border-b border-white/[0.05]">
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente por nombre…" className="w-full min-h-[42px] rounded-xl bg-white/[0.05] border border-white/[0.08] pl-9 pr-3 text-sm text-white placeholder:text-zinc-600 outline-none focus:border-[#FF5A00]/60" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente por nombre…" className="w-full min-h-[42px] rounded-xl bg-white/[0.05] border border-white/[0.08] pl-9 pr-3 text-sm text-white placeholder:text-zinc-600 outline-none focus:border-cono/60" />
             </div>
           </div>
         )}
@@ -404,7 +404,7 @@ function ClientesModal({ semi, rango, onCerrar }) {
               const marcado = sel.has(i);
               return (
                 <button key={i} onClick={() => toggle(i)} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left odd:bg-white/[0.02] hover:bg-white/[0.05] cursor-pointer">
-                  <span className={`w-5 h-5 shrink-0 rounded-md border grid place-items-center ${marcado ? "bg-[#FF5A00] border-[#FF5A00]" : "border-white/20"}`}>{marcado && <Check size={13} className="text-black" strokeWidth={3} />}</span>
+                  <span className={`w-5 h-5 shrink-0 rounded-md border grid place-items-center ${marcado ? "bg-cono border-cono" : "border-white/20"}`}>{marcado && <Check size={13} className="text-black" strokeWidth={3} />}</span>
                   <div className="min-w-0 flex-1">
                     <span className={`block text-sm font-semibold truncate ${c.consumidorFinal ? "text-[#FFD60A]" : "text-zinc-100"}`}>{c.nombre || "Sin nombre"}</span>
                     {c.consumidorFinal ? (
@@ -414,7 +414,7 @@ function ClientesModal({ semi, rango, onCerrar }) {
                     ) : null}
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="block text-sm font-extrabold tabular-nums text-[#FF5A00]">{u(c.vendidas)} u.</span>
+                    <span className="block text-sm font-extrabold tabular-nums text-cono">{u(c.vendidas)} u.</span>
                     {c.devueltas > 0 && <span className="block text-[11px] font-bold text-rose-300/90">{u(c.devueltas)} devueltas</span>}
                   </div>
                 </button>
@@ -431,7 +431,7 @@ function ClientesModal({ semi, rango, onCerrar }) {
             </div>
             <div className="flex items-center gap-3 shrink-0">
               {sel.size > 0 && <button onClick={() => setSel(new Set())} className="text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">Limpiar</button>}
-              <span className="text-xl font-black tabular-nums text-[#FF5A00]">{u(resumen.vendidas)}<span className="text-sm font-bold text-zinc-500"> u.</span></span>
+              <span className="text-xl font-black tabular-nums text-cono">{u(resumen.vendidas)}<span className="text-sm font-bold text-zinc-500"> u.</span></span>
             </div>
           </div>
         )}

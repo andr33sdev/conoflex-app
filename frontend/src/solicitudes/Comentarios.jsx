@@ -44,10 +44,10 @@ export default function Comentarios({ solicitudId, usuarioActual, count = 0 }) {
   return (
     <div>
       <button type="button" onClick={toggle} aria-expanded={abierto}
-        className={`inline-flex items-center gap-1.5 text-[12px] font-semibold rounded-lg px-2 py-1 transition-colors ${n > 0 ? "text-[#ff8a4d] hover:bg-[#ff5a00]/10" : "text-zinc-500 hover:bg-white/[0.05]"}`}>
+        className={`inline-flex items-center gap-1.5 text-[12px] font-semibold rounded-lg px-2 py-1 transition-colors ${n > 0 ? "text-[#ff8a4d] hover:bg-cono/10" : "text-zinc-500 hover:bg-white/[0.05]"}`}>
         <MessageSquare size={14} />
         {n > 0
-          ? <>Aclaración<span className="ml-0.5 inline-grid place-items-center min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff5a00] text-black text-[10px] font-extrabold leading-none">{n}</span></>
+          ? <>Aclaración<span className="ml-0.5 inline-grid place-items-center min-w-[16px] h-[16px] px-1 rounded-full bg-cono text-black text-[10px] font-extrabold leading-none">{n}</span></>
           : "Comentar"}
       </button>
 
@@ -71,9 +71,9 @@ export default function Comentarios({ solicitudId, usuarioActual, count = 0 }) {
 
           <form onSubmit={enviar} className="flex items-center gap-1.5 pt-1 border-t border-white/[0.06]">
             <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escribí una aclaración…"
-              className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-black/40 border border-white/[0.1] text-[13px] text-white placeholder-zinc-600 outline-none focus:border-[#ff5a00]/50" />
+              className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-black/40 border border-white/[0.1] text-[13px] text-white placeholder-zinc-600 outline-none focus:border-cono/50" />
             <button type="submit" disabled={enviando || !texto.trim()}
-              className="h-8 w-8 grid place-items-center rounded-lg bg-[#ff5a00] text-black disabled:opacity-40 cursor-pointer disabled:cursor-default">
+              className="h-8 w-8 grid place-items-center rounded-lg bg-cono text-black disabled:opacity-40 cursor-pointer disabled:cursor-default">
               {enviando ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
             </button>
           </form>
