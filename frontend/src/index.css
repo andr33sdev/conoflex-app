@@ -227,53 +227,55 @@ button, a, select, summary, [role="button"] { touch-action: manipulation; }
 html[data-tema="claro"] { color-scheme: light; background: #f3f4f6; }
 html[data-tema="claro"] body { background-color: #f3f4f6; color: #1a1a1a; }
 
-/* Negros de PÁGINA -> gris muy suave */
-html[data-tema="claro"] .bg-black,
-html[data-tema="claro"] [class*="bg-[#0a0a0c]"], html[data-tema="claro"] [class*="bg-[#050505]"],
-html[data-tema="claro"] [class*="bg-[#080808]"], html[data-tema="claro"] [class*="bg-[#0a0a0a]"],
-html[data-tema="claro"] [class*="bg-[#0A0A0A]"], html[data-tema="claro"] [class*="bg-[#0b0b0c]"],
-html[data-tema="claro"] [class*="bg-[#0c0c0d]"], html[data-tema="claro"] [class*="bg-[#0d0d0e]"],
-html[data-tema="claro"] [class*="bg-[#0d0d10]"], html[data-tema="claro"] [class*="bg-[#0D0D0D]"],
-html[data-tema="claro"] [class*="bg-[#0e0e11]"], html[data-tema="claro"] [class*="bg-[#0f0f12]"],
+/* Fondos oscuros neutros -> claros. #0x = página (gris muy suave); #1x y grises oscuros = tarjetas (blanco). */
+html[data-tema="claro"] [class*="bg-[#0"],
 html[data-tema="claro"] .bg-zinc-950, html[data-tema="claro"] .bg-zinc-900 { background-color: #f3f4f6 !important; }
+html[data-tema="claro"] [class*="bg-[#1"],
+html[data-tema="claro"] [class*="bg-[#26262d]"], html[data-tema="claro"] [class*="bg-[#27272a]"],
+html[data-tema="claro"] [class*="bg-black"], html[data-tema="claro"] .bg-zinc-800 { background-color: #ffffff !important; }
 
-/* Superficies / TARJETAS -> blanco */
-html[data-tema="claro"] [class*="bg-[#111114]"], html[data-tema="claro"] [class*="bg-[#121212]"],
-html[data-tema="claro"] [class*="bg-[#131317]"], html[data-tema="claro"] [class*="bg-[#141418]"],
-html[data-tema="claro"] [class*="bg-[#15151a]"], html[data-tema="claro"] [class*="bg-[#17171c]"],
-html[data-tema="claro"] [class*="bg-[#18181b]"], html[data-tema="claro"] [class*="bg-[#131316]"],
-html[data-tema="claro"] [class*="bg-[#1a1a1f]"], html[data-tema="claro"] .bg-zinc-800 { background-color: #ffffff !important; }
+/* Overlays blancos (hover / relleno sutil) -> gris muy suave; blanco pleno -> gris claro. */
+html[data-tema="claro"] [class*="bg-white/"] { background-color: rgba(0, 0, 0, 0.04) !important; }
+html[data-tema="claro"] [class~="bg-white"] { background-color: #eceef2 !important; }
 
-/* Overlays blancos (hover / relleno sutil) -> gris muy suave; botón blanco pleno -> gris claro */
-html[data-tema="claro"] [class*="bg-white/"] { background-color: rgba(0, 0, 0, 0.05) !important; }
-html[data-tema="claro"] [class~="bg-white"] { background-color: #e9eaee !important; }
+/* Campos (input/select/textarea) SIEMPRE blancos y con texto oscuro, aunque tengan un fondo oscuro de clase. */
+html[data-tema="claro"] input, html[data-tema="claro"] select, html[data-tema="claro"] textarea { color: #1a1a1a !important; }
+html[data-tema="claro"] input[class*="bg-["], html[data-tema="claro"] select[class*="bg-["], html[data-tema="claro"] textarea[class*="bg-["] { background-color: #ffffff !important; }
+html[data-tema="claro"] input::placeholder, html[data-tema="claro"] textarea::placeholder { color: #9b9ba6 !important; }
 
-/* Texto: blancos/claros -> gris oscuro */
-html[data-tema="claro"] .text-white, html[data-tema="claro"] .text-zinc-100,
-html[data-tema="claro"] .text-black { color: #1a1a1a !important; }
+/* Tintes de estado (después de las reglas generales para ganarles): verde, azul, rojo, ámbar. */
+html[data-tema="claro"] [class*="bg-[#0e1612]"], html[data-tema="claro"] [class*="bg-[#0f2218]"] { background-color: rgba(29, 158, 117, 0.12) !important; }
+html[data-tema="claro"] [class*="bg-[#070a12]"], html[data-tema="claro"] [class*="bg-[#090d16]"], html[data-tema="claro"] [class*="bg-[#1e293b]"] { background-color: rgba(47, 128, 237, 0.12) !important; }
+html[data-tema="claro"] [class*="bg-[#1a1012]"], html[data-tema="claro"] [class*="bg-[#2a1012]"], html[data-tema="claro"] [class*="bg-[#1a1109]"] { background-color: rgba(239, 68, 68, 0.10) !important; }
+html[data-tema="claro"] [class*="bg-[#16140a]"], html[data-tema="claro"] [class*="bg-[#1a1707]"], html[data-tema="claro"] [class*="bg-[#1c120d]"], html[data-tema="claro"] [class*="bg-[#17120f]"] { background-color: rgba(234, 176, 32, 0.14) !important; }
+
+/* Texto: blancos/claros -> gris oscuro. */
+html[data-tema="claro"] .text-white, html[data-tema="claro"] .text-zinc-100, html[data-tema="claro"] .text-black { color: #1a1a1a !important; }
 html[data-tema="claro"] .text-zinc-200 { color: #27272a !important; }
 html[data-tema="claro"] .text-zinc-300 { color: #3f3f46 !important; }
 html[data-tema="claro"] .text-zinc-400 { color: #52525b !important; }
 html[data-tema="claro"] .text-zinc-500 { color: #6b6b73 !important; }
-html[data-tema="claro"] .text-zinc-600 { color: #8a8a92 !important; }
-html[data-tema="claro"] .text-zinc-700 { color: #a1a1aa !important; }
+html[data-tema="claro"] .text-zinc-600 { color: #7a7a84 !important; }
+html[data-tema="claro"] .text-zinc-700 { color: #9a9aa6 !important; }
 
-/* Bordes sutiles */
+/* El texto blanco sobre botones/chips de color DEBE seguir blanco (acento y colores sólidos). */
+html[data-tema="claro"] [class*="bg-cono"].text-white, html[data-tema="claro"] [class*="bg-cono"] .text-white,
+html[data-tema="claro"] [class*="bg-[#25D366]"] .text-white, html[data-tema="claro"] [class*="bg-[#25D366]"].text-white,
+html[data-tema="claro"] [class*="bg-[#2ee077]"] .text-white, html[data-tema="claro"] [class*="bg-[#2ee077]"].text-white,
+html[data-tema="claro"] [class*="bg-[#FF0055]"] .text-white, html[data-tema="claro"] [class*="bg-[#FF0055]"].text-white { color: #ffffff !important; }
+
+/* Bordes. */
 html[data-tema="claro"] [class*="border-white/"] { border-color: rgba(0, 0, 0, 0.10) !important; }
-html[data-tema="claro"] .border-zinc-900, html[data-tema="claro"] .border-zinc-800,
-html[data-tema="claro"] .border-zinc-700 { border-color: rgba(0, 0, 0, 0.10) !important; }
-html[data-tema="claro"] .border-zinc-600, html[data-tema="claro"] .border-zinc-500 { border-color: rgba(0, 0, 0, 0.16) !important; }
+html[data-tema="claro"] [class*="border-[#0"], html[data-tema="claro"] [class*="border-[#1"] { border-color: rgba(0, 0, 0, 0.12) !important; }
+html[data-tema="claro"] [class*="border-zinc-7"], html[data-tema="claro"] [class*="border-zinc-8"], html[data-tema="claro"] [class*="border-zinc-9"] { border-color: rgba(0, 0, 0, 0.12) !important; }
+html[data-tema="claro"] [class*="border-zinc-6"], html[data-tema="claro"] [class*="border-zinc-5"] { border-color: rgba(0, 0, 0, 0.16) !important; }
 
-/* Acentos que sobre blanco pierden contraste */
-html[data-tema="claro"] [class*="text-[#FFD60A]"], html[data-tema="claro"] [class*="text-[#FFD700]"],
-html[data-tema="claro"] [class*="text-[#ffd60a]"], html[data-tema="claro"] [class*="text-[#FFE27A]"],
-html[data-tema="claro"] [class*="text-[#ffe98a]"], html[data-tema="claro"] [class*="text-[#ffe27a]"] { color: #a16207 !important; }
-html[data-tema="claro"] [class*="text-[#ff8a4d]"], html[data-tema="claro"] [class*="text-[#ff9a63]"],
-html[data-tema="claro"] [class*="text-[#ffb386]"], html[data-tema="claro"] [class*="text-[#FFB184]"],
-html[data-tema="claro"] [class*="text-[#ffb27a]"], html[data-tema="claro"] [class*="text-[#ffd9bd]"] { color: #c2410c !important; }
-html[data-tema="claro"] [class*="text-[#4fe28a]"] { color: #16a34a !important; }
+/* Acentos amarillos/naranjas claros que sobre blanco pierden contraste (solo texto). */
+html[data-tema="claro"] [class*="text-[#FFD60A]"], html[data-tema="claro"] [class*="text-[#FFD700]"], html[data-tema="claro"] [class*="text-[#ffd60a]"], html[data-tema="claro"] [class*="text-[#FFE27A]"], html[data-tema="claro"] [class*="text-[#ffe98a]"], html[data-tema="claro"] [class*="text-[#ffe27a]"] { color: #a16207 !important; }
+html[data-tema="claro"] [class*="text-[#ff8a4d]"], html[data-tema="claro"] [class*="text-[#ff9a63]"], html[data-tema="claro"] [class*="text-[#ffb386]"], html[data-tema="claro"] [class*="text-[#FFB184]"], html[data-tema="claro"] [class*="text-[#ffb27a]"], html[data-tema="claro"] [class*="text-[#ffd9bd]"] { color: #c2410c !important; }
+html[data-tema="claro"] [class*="text-[#4fe28a]"], html[data-tema="claro"] [class*="text-[#2ee077]"] { color: #16a34a !important; }
 
-/* Sombras suaves · date pickers nativos claros · selección */
+/* Sombras suaves · date pickers nativos claros · selección. */
 html[data-tema="claro"] [class*="shadow-"] { --tw-shadow-color: rgba(0, 0, 0, 0.08); }
 html[data-tema="claro"] [class*="color-scheme:dark"] { color-scheme: light; }
-html[data-tema="claro"] ::selection { background: rgba(255, 90, 0, 0.25); color: #1a1a1a; }
+html[data-tema="claro"] ::selection { background: rgba(255, 90, 0, 0.22); color: #1a1a1a; }
