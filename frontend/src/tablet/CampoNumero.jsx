@@ -11,7 +11,7 @@ export default function CampoNumero({ etiqueta, valor, onChange, paso = 1, decim
     <div>
       <label className="block">
         <span className="block text-[13px] font-extrabold uppercase tracking-[0.08em] text-zinc-400 mb-2">{etiqueta}</span>
-        <div className={`flex items-stretch rounded-2xl border bg-[#17171c] overflow-hidden transition-colors ${error ? "border-rose-500/70" : "border-white/[0.1] focus-within:border-[#FF5A00]"}`}>
+        <div className={`flex items-stretch rounded-2xl border bg-[#17171c] overflow-hidden transition-colors ${error ? "border-rose-500/70" : "border-white/[0.1] focus-within:border-cono"}`}>
           <button type="button" onClick={() => cambiar(-paso)} aria-label={`Restar a ${etiqueta}`} className="w-16 shrink-0 grid place-items-center text-zinc-300 hover:bg-white/[0.07] active:bg-white/[0.12] cursor-pointer">
             <Minus size={24} />
           </button>

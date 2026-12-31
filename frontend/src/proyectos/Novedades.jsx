@@ -65,7 +65,7 @@ export default function Novedades({ p, recargar, accion, aviso }) {
       <section className="rounded-2xl border border-zinc-800 bg-[#0b0b0c] p-4" aria-label="Contar una novedad">
         <label htmlFor="pp-texto" className="text-sm font-semibold text-white">¿Qué pasó?</label>
         <p className="text-xs text-zinc-500 mt-0.5">Escribilo o dictalo como te salga. La IA lo ordena: arma las pruebas, el estado y el próximo paso.</p>
-        <textarea id="pp-texto" value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} placeholder="Ej: vino el técnico de la embaladora, cambió el sensor del film. Probamos con 50 paquetes y anduvo bien, pero a más de 12 por minuto se traba. Quedó en volver el jueves con otro motor." className="mt-3 w-full bg-black border border-zinc-800 focus:border-[#FF5A00] rounded-xl px-3 py-2.5 text-sm text-white outline-none resize-y placeholder:text-zinc-600" />
+        <textarea id="pp-texto" value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} placeholder="Ej: vino el técnico de la embaladora, cambió el sensor del film. Probamos con 50 paquetes y anduvo bien, pero a más de 12 por minuto se traba. Quedó en volver el jueves con otro motor." className="mt-3 w-full bg-black border border-zinc-800 focus:border-cono rounded-xl px-3 py-2.5 text-sm text-white outline-none resize-y placeholder:text-zinc-600" />
         <div className="mt-3 flex items-center gap-2 flex-wrap">
           {dictado.disponible && (
             <button onClick={dictado.alternar} aria-pressed={dictado.escuchando} className={`${botonSecundario} ${dictado.escuchando ? "border-rose-500/60 text-rose-300" : ""}`}>
@@ -76,7 +76,7 @@ export default function Novedades({ p, recargar, accion, aviso }) {
           <input ref={archivoRef} type="file" multiple accept="image/*,video/*,.pdf,.xlsx,.docx" className="hidden" onChange={(e) => subir(e.target.files)} />
           {p.interesados.length > 0 && (
             <label className="inline-flex items-center gap-2 text-xs text-zinc-400 cursor-pointer px-1">
-              <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="accent-[#FF5A00]" /> Avisar a {p.interesados.map((i) => i.usuario_nombre).join(", ")}
+              <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="accent-cono" /> Avisar a {p.interesados.map((i) => i.usuario_nombre).join(", ")}
             </label>
           )}
           <div className="flex-1" />
@@ -85,8 +85,8 @@ export default function Novedades({ p, recargar, accion, aviso }) {
         </div>
 
         {sugerencia && (
-          <div className="mt-4 rounded-xl border border-[#FF5A00]/40 bg-[#FF5A00]/[0.05] p-4">
-            <p className="text-xs font-semibold text-[#FF5A00] flex items-center gap-1.5"><Sparkles size={14} /> Así lo ordena la IA</p>
+          <div className="mt-4 rounded-xl border border-cono/40 bg-cono/[0.05] p-4">
+            <p className="text-xs font-semibold text-cono flex items-center gap-1.5"><Sparkles size={14} /> Así lo ordena la IA</p>
             <p className="mt-2 text-sm text-white whitespace-pre-wrap">{sugerencia.novedad || sugerencia.resumen}</p>
             {(sugerencia.estado || sugerencia.proximo_paso) && (
               <dl className="mt-3 grid gap-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-3">
@@ -123,7 +123,7 @@ export default function Novedades({ p, recargar, accion, aviso }) {
                 const no = e.tipo === "DECISION" && / rechazó /.test(e.texto || "");
                 return (
                   <li key={e.id} className="ml-5 pb-4 relative">
-                    <span className={`absolute -left-[33px] top-0 w-7 h-7 rounded-full grid place-items-center border ${ok ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : no ? "bg-rose-500/15 border-rose-500/40 text-rose-300" : e.tipo === "NOVEDAD" ? "bg-[#FF5A00]/10 border-[#FF5A00]/40 text-[#FF5A00]" : "bg-zinc-900 border-zinc-800 text-zinc-400"}`}><Icono size={14} /></span>
+                    <span className={`absolute -left-[33px] top-0 w-7 h-7 rounded-full grid place-items-center border ${ok ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : no ? "bg-rose-500/15 border-rose-500/40 text-rose-300" : e.tipo === "NOVEDAD" ? "bg-cono/10 border-cono/40 text-cono" : "bg-zinc-900 border-zinc-800 text-zinc-400"}`}><Icono size={14} /></span>
                     <p className="text-xs text-zinc-500">
                       <b className="font-semibold text-zinc-300">{e.usuario_nombre || "Sistema"}</b> · {new Date(e.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
                       {e.prueba_id && nombrePrueba(e.prueba_id) && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400">Prueba: {nombrePrueba(e.prueba_id)}</span>}

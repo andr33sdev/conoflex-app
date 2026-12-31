@@ -135,8 +135,8 @@ export default function Informe({ p, onCerrar }) {
         <iframe title="Vista previa del informe" srcDoc={html} className="w-full h-[60vh] bg-white" />
       </div>
       <div className="mt-4 flex items-center gap-3 flex-wrap">
-        <button onClick={imprimir} disabled={fotos === null} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#FF5A00] hover:bg-[#ff7a2e] text-black cursor-pointer disabled:opacity-50">{fotos === null ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />} Imprimir o guardar PDF</button>
-        <label className="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" checked={historia} onChange={(e) => setHistoria(e.target.checked)} className="accent-[#FF5A00]" /> Incluir la historia completa</label>
+        <button onClick={imprimir} disabled={fotos === null} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-cono hover:bg-[#ff7a2e] text-black cursor-pointer disabled:opacity-50">{fotos === null ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />} Imprimir o guardar PDF</button>
+        <label className="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" checked={historia} onChange={(e) => setHistoria(e.target.checked)} className="accent-cono" /> Incluir la historia completa</label>
       </div>
     </Modal>
   );

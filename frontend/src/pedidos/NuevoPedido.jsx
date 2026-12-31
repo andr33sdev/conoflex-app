@@ -60,7 +60,7 @@ export default function NuevoPedido({ onCerrar, onCreado, toast }) {
     >
       <form onSubmit={buscar} className="flex gap-2">
         <input required value={op} onChange={(e) => setOp(e.target.value)} inputMode="numeric" autoFocus placeholder="N° de OP (ej: 41163)" aria-label="Número de OP" className={`${inputCls} font-bold flex-1 min-w-0`} />
-        <button type="submit" disabled={buscando} className="min-h-[52px] px-5 rounded-2xl bg-[#FF5A00] hover:bg-[#ff7a30] text-black font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
+        <button type="submit" disabled={buscando} className="min-h-[52px] px-5 rounded-2xl bg-cono hover:bg-[#ff7a30] text-black font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
           {buscando ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}<span className="hidden min-[400px]:inline">Buscar</span>
         </button>
       </form>
@@ -81,8 +81,8 @@ export default function NuevoPedido({ onCerrar, onCreado, toast }) {
               const on = elegidos.some((a) => a.id === art.id);
               return (
                 <li key={art.id}>
-                  <button type="button" onClick={() => alternar(art)} aria-pressed={on} className={`w-full min-h-[64px] rounded-2xl border px-4 py-3 flex items-center gap-3 text-left cursor-pointer transition-colors ${on ? "border-[#FF5A00]/70 bg-[#FF5A00]/10" : "border-white/[0.08] bg-white/[0.025] hover:border-white/[0.18]"}`}>
-                    {on ? <CheckSquare size={22} className="text-[#FF5A00] shrink-0" /> : <Square size={22} className="text-zinc-600 shrink-0" />}
+                  <button type="button" onClick={() => alternar(art)} aria-pressed={on} className={`w-full min-h-[64px] rounded-2xl border px-4 py-3 flex items-center gap-3 text-left cursor-pointer transition-colors ${on ? "border-cono/70 bg-cono/10" : "border-white/[0.08] bg-white/[0.025] hover:border-white/[0.18]"}`}>
+                    {on ? <CheckSquare size={22} className="text-cono shrink-0" /> : <Square size={22} className="text-zinc-600 shrink-0" />}
                     <span className={`flex-1 min-w-0 text-[15px] font-bold uppercase leading-snug break-words ${on ? "text-white" : "text-zinc-400"}`}>{art.modelo}</span>
                     <span className="shrink-0 text-lg font-extrabold tabular-nums text-[#FFD60A]">{art.cantidad}<span className="text-xs font-bold text-zinc-500"> u.</span></span>
                   </button>

@@ -77,7 +77,7 @@ function Ventas({ v, p }) {
   return (
     <section className="rounded-2xl border border-zinc-800 bg-[#0b0b0c] p-4" aria-label="Ventas">
       <div className="flex items-center gap-2">
-        <TrendingUp size={16} className="text-[#FF5A00]" />
+        <TrendingUp size={16} className="text-cono" />
         <h3 className="text-sm font-semibold text-white">Ventas reales{v.desde ? ` desde el lanzamiento (${fechaCorta(v.desde)})` : ""}</h3>
       </div>
       {v.meses.length === 0 ? (
@@ -92,7 +92,7 @@ function Ventas({ v, p }) {
             {v.meses.slice(-12).map((m) => (
               <li key={m.mes} className="flex-1 flex flex-col items-center gap-1 min-w-0" title={`${m.mes}: ${m.unidades} u. · ${plata(m.neto)}`}>
                 <span className="text-[10px] text-zinc-400 tabular-nums">{m.unidades}</span>
-                <div className="w-full rounded-t bg-[#FF5A00]/80" style={{ height: `${Math.max(4, (m.unidades / max) * 88)}px` }} />
+                <div className="w-full rounded-t bg-cono/80" style={{ height: `${Math.max(4, (m.unidades / max) * 88)}px` }} />
                 <span className="text-[10px] text-zinc-500">{m.mes.slice(5)}/{m.mes.slice(2, 4)}</span>
               </li>
             ))}
@@ -119,7 +119,7 @@ function Datos({ p, accion, usuarios }) {
         <label className={etiqueta}>Fecha objetivo<input type="date" value={f.fecha_objetivo} onChange={set("fecha_objetivo")} className={campo} /></label>
       </div>
       <label className="mt-4 flex items-center gap-3 cursor-pointer">
-        <input type="checkbox" checked={p.listado_ventas} onChange={(e) => accion(() => api(`/api/desarrollo/proyectos/${p.id}`, { method: "PUT", body: { listado_ventas: e.target.checked } }), e.target.checked ? "Marcado como listado en ventas." : "Marcado como no listado en ventas.")} className="w-4 h-4 accent-[#FF5A00]" />
+        <input type="checkbox" checked={p.listado_ventas} onChange={(e) => accion(() => api(`/api/desarrollo/proyectos/${p.id}`, { method: "PUT", body: { listado_ventas: e.target.checked } }), e.target.checked ? "Marcado como listado en ventas." : "Marcado como no listado en ventas.")} className="w-4 h-4 accent-cono" />
         <span className="text-sm text-zinc-200">Producto listado en ventas <span className="text-zinc-500">(ya está en la lista de precios)</span></span>
       </label>
       {cambiado && <button onClick={() => accion(() => api(`/api/desarrollo/proyectos/${p.id}`, { method: "PUT", body: { ...f, responsable_id: f.responsable_id ? Number(f.responsable_id) : null } }), "Datos guardados.")} className={`${botonPrimario} mt-4`}>Guardar cambios</button>}
@@ -158,7 +158,7 @@ export default function Producto({ p, accion, usuarios }) {
                   </div>
                 </div>
                 {x.faltan?.length > 0 && <p className="mt-2 text-xs text-amber-300/90">{x.faltan.slice(0, 3).join(". ")}{x.faltan.length > 3 ? ` (y ${x.faltan.length - 3} más)` : ""}.</p>}
-                <button onClick={irIngenieria} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#FF5A00] hover:underline cursor-pointer">{x.tiene_receta ? "Ver receta en Ingeniería" : "Cargar receta en Ingeniería"} <ArrowUpRight size={13} /></button>
+                <button onClick={irIngenieria} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-cono hover:underline cursor-pointer">{x.tiene_receta ? "Ver receta en Ingeniería" : "Cargar receta en Ingeniería"} <ArrowUpRight size={13} /></button>
               </li>
             ))}
           </ul>

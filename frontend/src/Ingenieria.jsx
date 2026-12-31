@@ -242,7 +242,7 @@ export default function Ingenieria({ usuarioActual }) {
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-28 lg:pb-10">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
           <div className="flex items-center gap-3.5">
-            <span aria-hidden className="shrink-0 w-12 h-12 rounded-2xl grid place-items-center bg-gradient-to-br from-[#FFD60A]/25 to-[#FF5A00]/15 border border-[#FFD60A]/25 text-[#FFD60A]">
+            <span aria-hidden className="shrink-0 w-12 h-12 rounded-2xl grid place-items-center bg-gradient-to-br from-[#FFD60A]/25 to-cono/15 border border-[#FFD60A]/25 text-[#FFD60A]">
               <FlaskConical size={22} />
             </span>
             <div>
@@ -257,7 +257,7 @@ export default function Ingenieria({ usuarioActual }) {
               </button>
             )}
             <button onClick={() => setTick((t) => t + 1)} aria-label="Recargar catálogo" title="Recargar catálogo" className="w-[46px] h-[46px] grid place-items-center rounded-2xl border border-white/[0.1] bg-white/[0.04] text-zinc-300 hover:text-white hover:bg-white/[0.09] cursor-pointer transition-colors">
-              <RefreshCw size={17} className={cargando ? "animate-spin text-[#FF5A00]" : ""} />
+              <RefreshCw size={17} className={cargando ? "animate-spin text-cono" : ""} />
             </button>
           </div>
         </header>
@@ -274,14 +274,14 @@ export default function Ingenieria({ usuarioActual }) {
             <div className="inline-flex rounded-2xl border border-white/[0.1] bg-white/[0.04] p-1 shrink-0 self-start" role="tablist" aria-label="Tipo de producto">
               {[["SE", "Semielaborados", listas.SE?.length], ["PT", "Terminados", listas.PT?.length]].map(([id, label, n]) => (
                 <button key={id} role="tab" aria-selected={tab === id} onClick={() => cambiarTab(id)} className="relative min-h-[42px] px-4 rounded-xl text-sm font-bold cursor-pointer whitespace-nowrap transition-colors">
-                  {tab === id && <motion.span layoutId="ing-tab" className="absolute inset-0 rounded-xl bg-[#FF5A00]" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
+                  {tab === id && <motion.span layoutId="ing-tab" className="absolute inset-0 rounded-xl bg-cono" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
                   <span className={`relative z-10 ${tab === id ? "text-black" : "text-zinc-400 hover:text-white"}`}>{label}{n != null ? ` (${n})` : ""}</span>
                 </button>
               ))}
             </div>
             <div className="relative flex-1 min-w-0">
               <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
-              <input ref={buscarRef} value={q} onChange={(e) => { setQ(e.target.value); setLimite(PASO); }} onKeyDown={(e) => e.key === "Escape" && q && setQ("")} placeholder="Buscar por código o nombre…   ( / )" aria-label="Buscar" className="w-full min-h-[48px] rounded-2xl bg-[#17171c] border border-white/[0.1] pl-11 pr-11 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70 transition-colors" />
+              <input ref={buscarRef} value={q} onChange={(e) => { setQ(e.target.value); setLimite(PASO); }} onKeyDown={(e) => e.key === "Escape" && q && setQ("")} placeholder="Buscar por código o nombre…   ( / )" aria-label="Buscar" className="w-full min-h-[48px] rounded-2xl bg-[#17171c] border border-white/[0.1] pl-11 pr-11 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70 transition-colors" />
               {q && <button onClick={() => setQ("")} aria-label="Borrar búsqueda" className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 grid place-items-center rounded-lg text-zinc-500 hover:text-white cursor-pointer"><X size={16} /></button>}
             </div>
           </div>
@@ -289,7 +289,7 @@ export default function Ingenieria({ usuarioActual }) {
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 flex-1 min-w-0" role="tablist" aria-label="Filtrar">
               {FILTROS.filter((f) => f.id !== "avisos" || tab === "SE").map((f) => (
                 <button key={f.id} role="tab" aria-selected={filtro === f.id} onClick={() => { setFiltro(f.id); setLimite(PASO); }} className="relative shrink-0 min-h-[38px] px-4 rounded-full text-sm font-bold cursor-pointer transition-colors">
-                  {filtro === f.id && <motion.span layoutId="ing-filtro" className="absolute inset-0 rounded-full bg-[#FF5A00]" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
+                  {filtro === f.id && <motion.span layoutId="ing-filtro" className="absolute inset-0 rounded-full bg-cono" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
                   <span className={`relative z-10 ${filtro === f.id ? "text-black" : "text-zinc-300"}`}>{f.label}</span>
                 </button>
               ))}
@@ -330,7 +330,7 @@ export default function Ingenieria({ usuarioActual }) {
                     whileHover={{ y: -2 }} onClick={() => abrir(x)}
                     className="group relative w-full text-left rounded-2xl border border-white/[0.08] bg-[#121216] hover:bg-[#16161c] hover:border-white/[0.16] transition-colors overflow-hidden flex items-center gap-3 sm:gap-4 pl-4 pr-3 py-3">
                     <span className="absolute inset-y-0 left-0 w-1 rounded-r" style={{ background: e.c, opacity: e.vacio ? 0.5 : 1 }} />
-                    <span className="shrink-0 font-mono text-[11px] font-extrabold text-[#ff9a63] bg-[#FF5A00]/10 border border-[#FF5A00]/25 rounded-lg px-2.5 py-1.5 truncate max-w-[130px] group-hover:bg-[#FF5A00] group-hover:text-black group-hover:border-[#FF5A00] transition-colors">{x.codigo}</span>
+                    <span className="shrink-0 font-mono text-[11px] font-extrabold text-[#ff9a63] bg-cono/10 border border-cono/25 rounded-lg px-2.5 py-1.5 truncate max-w-[130px] group-hover:bg-cono group-hover:text-black group-hover:border-cono transition-colors">{x.codigo}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[15px] font-bold text-white truncate">{x.nombre}</p>
                       <p className="mt-0.5 text-[12px] text-zinc-500 flex items-center gap-x-2 gap-y-0.5 flex-wrap">

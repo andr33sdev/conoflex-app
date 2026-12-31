@@ -55,7 +55,7 @@ export default function Competencia({ r, onConocido }) {
         {r.competidores?.length ? (
           <ul className="mt-3 flex flex-col gap-3">
             {r.competidores.map((c, i) => (
-              <li key={`${c.empresa}-${i}`} className="rounded-2xl border border-[#FF5A00]/25 bg-[#FF5A00]/[0.04] p-4 sm:p-5">
+              <li key={`${c.empresa}-${i}`} className="rounded-2xl border border-cono/25 bg-cono/[0.04] p-4 sm:p-5">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <b className="text-lg text-white font-extrabold mr-auto">{c.empresa}</b>
                   {c.fecha_iso && <span className="rounded-full border border-white/[0.12] bg-white/[0.05] px-3 py-0.5 text-xs font-extrabold text-zinc-200">{hace(c.fecha_iso)}</span>}

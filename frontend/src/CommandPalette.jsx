@@ -105,10 +105,10 @@ function Paleta({ onCerrar, items, onElegir }) {
                   onElegir(it.id);
                   onCerrar();
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${activo ? "bg-[#FF5A00]/12" : ""}`}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${activo ? "bg-cono/12" : ""}`}
               >
                 <span
-                  className={`w-9 h-9 rounded-lg grid place-items-center shrink-0 ${activo ? "bg-[#FF5A00] text-black" : "bg-white/5 text-zinc-400"}`}
+                  className={`w-9 h-9 rounded-lg grid place-items-center shrink-0 ${activo ? "bg-cono text-black" : "bg-white/5 text-zinc-400"}`}
                 >
                   <Icon size={17} />
                 </span>

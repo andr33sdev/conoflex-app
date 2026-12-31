@@ -93,7 +93,7 @@ export default function Lista({ onAbrir, aviso }) {
             <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">Proyectos y pruebas</h1>
             <p className="text-sm text-zinc-500 mt-1">Pruebas, máquinas, objetivos e ideas: en qué quedó cada uno y qué sigue.</p>
           </div>
-          <button onClick={() => setNuevo(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#FF5A00] hover:bg-[#ff7a2e] text-black cursor-pointer"><Plus size={18} /> Nuevo</button>
+          <button onClick={() => setNuevo(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-cono hover:bg-[#ff7a2e] text-black cursor-pointer"><Plus size={18} /> Nuevo</button>
         </header>
 
         {atencion.length > 0 && vista !== "cerrados" && (
@@ -120,7 +120,7 @@ export default function Lista({ onAbrir, aviso }) {
           </div>
           <label className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar" className="w-full bg-black border border-zinc-800 focus:border-[#FF5A00] rounded-xl pl-9 pr-3 py-2 text-sm text-white outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar" className="w-full bg-black border border-zinc-800 focus:border-cono rounded-xl pl-9 pr-3 py-2 text-sm text-white outline-none" />
           </label>
         </div>
         {tiposUsados.length > 1 && (

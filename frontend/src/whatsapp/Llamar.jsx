@@ -55,14 +55,14 @@ function Links({ aviso }) {
 
   return (
     <section className="rounded-2xl border border-zinc-800 bg-[#0b0b0c] p-4">
-      <h3 className="text-sm font-semibold text-white flex items-center gap-2"><Link2 size={16} className="text-[#FF5A00]" /> Links para compartir</h3>
+      <h3 className="text-sm font-semibold text-white flex items-center gap-2"><Link2 size={16} className="text-cono" /> Links para compartir</h3>
       <p className="text-xs text-zinc-500 mt-1">Cualquiera con el link puede llamar desde el celular o la compu, sin cuenta.</p>
       <form onSubmit={crear} className="mt-3 flex flex-wrap gap-2">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="¿Para quién? Ej: Gerencia, Feria" maxLength={120} className="flex-1 min-w-[160px] bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600" />
         <select value={dias} onChange={(e) => setDias(Number(e.target.value))} aria-label="Vence en" className="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-2 text-sm text-zinc-200 cursor-pointer">
           {DIAS.map((d) => <option key={d.v} value={d.v}>{d.t}</option>)}
         </select>
-        <button disabled={!nombre.trim()} className="inline-flex items-center gap-1.5 bg-[#FF5A00] hover:bg-[#ff6f1f] disabled:opacity-40 text-white text-sm font-medium rounded-lg px-3 py-2 cursor-pointer"><Plus size={15} /> Crear</button>
+        <button disabled={!nombre.trim()} className="inline-flex items-center gap-1.5 bg-cono hover:bg-[#ff6f1f] disabled:opacity-40 text-white text-sm font-medium rounded-lg px-3 py-2 cursor-pointer"><Plus size={15} /> Crear</button>
       </form>
       <ul className="mt-3 divide-y divide-zinc-800/80">
         {links.map((l) => (
@@ -119,7 +119,7 @@ function Llamadas({ aviso, version }) {
                 )}
                 {c.transcripcion.length ? (
                   c.transcripcion.map((t, i) => (
-                    <p key={i} className="text-xs leading-relaxed"><span className={t.rol === "bot" ? "text-[#FF5A00] font-medium" : "text-zinc-400 font-medium"}>{t.rol === "bot" ? "Aldana" : "Cliente"}:</span> <span className="text-zinc-300">{t.texto}</span></p>
+                    <p key={i} className="text-xs leading-relaxed"><span className={t.rol === "bot" ? "text-cono font-medium" : "text-zinc-400 font-medium"}>{t.rol === "bot" ? "Aldana" : "Cliente"}:</span> <span className="text-zinc-300">{t.texto}</span></p>
                   ))
                 ) : (
                   <p className="text-xs text-zinc-600">{c.duracion == null ? "En curso o sin terminar." : "Sin transcripción."}</p>

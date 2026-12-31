@@ -33,7 +33,7 @@ function ListaPdf() {
   };
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-800 bg-[#0d0d0e] p-4">
-      <Paperclip size={18} className="text-[#FF5A00] shrink-0" />
+      <Paperclip size={18} className="text-cono shrink-0" />
       <div className="min-w-0 flex-1 basis-64">
         <p className="text-sm font-semibold text-white">PDF de la lista para adjuntar a los mails</p>
         <p className="text-xs text-zinc-500 mt-0.5">
@@ -78,7 +78,7 @@ function Pasos({ paso }) {
     <ol className="flex items-center gap-2 text-xs">
       {pasos.map((t, i) => (
         <li key={t} className="flex items-center gap-2">
-          <span className={`w-6 h-6 rounded-full grid place-items-center font-semibold ${i < paso ? "bg-emerald-500/20 text-emerald-400" : i === paso ? "bg-[#FF5A00] text-black" : "bg-zinc-900 text-zinc-500"}`}>{i < paso ? <CheckCircle2 size={14} /> : i + 1}</span>
+          <span className={`w-6 h-6 rounded-full grid place-items-center font-semibold ${i < paso ? "bg-emerald-500/20 text-emerald-400" : i === paso ? "bg-cono text-black" : "bg-zinc-900 text-zinc-500"}`}>{i < paso ? <CheckCircle2 size={14} /> : i + 1}</span>
           <span className={i === paso ? "text-white font-medium" : "text-zinc-500"}>{t}</span>
           {i < pasos.length - 1 && <span className="w-6 h-px bg-zinc-800" />}
         </li>
@@ -135,7 +135,7 @@ function Revision({ a, onAplicar, onCancelar, aplicando }) {
           ["En el sistema y no en la lista", a.ausentes.length, a.ausentes.length ? "ambar" : "neutro"],
         ].map(([t, n, tono]) => (
           <div key={t} className="rounded-xl border border-zinc-800 bg-[#0d0d0e] p-3.5">
-            <p className={`text-2xl font-semibold ${tono === "naranja" ? "text-[#FF5A00]" : tono === "ambar" ? "text-amber-400" : "text-white"}`}>{n}</p>
+            <p className={`text-2xl font-semibold ${tono === "naranja" ? "text-cono" : tono === "ambar" ? "text-amber-400" : "text-white"}`}>{n}</p>
             <p className="text-xs text-zinc-500 mt-0.5">{t}</p>
           </div>
         ))}
@@ -148,11 +148,11 @@ function Revision({ a, onAplicar, onCancelar, aplicando }) {
 
       <div className="flex flex-wrap items-center gap-2">
         {[["cambios", `Cambios (${a.cambios.length})`], ["nuevos", `Nuevos (${a.nuevos.length})${pendNuevos ? ` · ${pendNuevos} sin decidir` : ""}`], ["ausentes", `Ya no están (${a.ausentes.length})${pendAus ? ` · ${pendAus} sin decidir` : ""}`]].map(([id, t]) => (
-          <button key={id} onClick={() => setVista(id)} aria-pressed={vista === id} className={`px-3 min-h-[36px] rounded-lg text-sm border cursor-pointer transition-colors ${vista === id ? "bg-[#FF5A00] border-[#FF5A00] text-black font-semibold" : "border-zinc-800 text-zinc-300 hover:bg-zinc-900"}`}>{t}</button>
+          <button key={id} onClick={() => setVista(id)} aria-pressed={vista === id} className={`px-3 min-h-[36px] rounded-lg text-sm border cursor-pointer transition-colors ${vista === id ? "bg-cono border-cono text-black font-semibold" : "border-zinc-800 text-zinc-300 hover:bg-zinc-900"}`}>{t}</button>
         ))}
         <div className="relative ml-auto w-full sm:w-64">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar código o nombre" className="w-full bg-[#0b0b0c] border border-zinc-800 focus:border-[#FF5A00] rounded-lg pl-9 pr-3 min-h-[40px] text-sm text-zinc-100 outline-none" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar código o nombre" className="w-full bg-[#0b0b0c] border border-zinc-800 focus:border-cono rounded-lg pl-9 pr-3 min-h-[40px] text-sm text-zinc-100 outline-none" />
         </div>
       </div>
 
@@ -164,14 +164,14 @@ function Revision({ a, onAplicar, onCancelar, aplicando }) {
             <button className="text-[#ff8a4d] hover:underline cursor-pointer" onClick={() => setSel(new Set(a.cambios.map((c) => c.id)))}>Todos</button>
             <button className="text-[#ff8a4d] hover:underline cursor-pointer" onClick={() => setSel(new Set())}>Ninguno</button>
             {nRevisar > 0 && (
-              <label className="ml-auto inline-flex items-center gap-1.5 cursor-pointer text-amber-400"><input type="checkbox" className="accent-[#FF5A00]" checked={soloRevisar} onChange={(e) => setSoloRevisar(e.target.checked)} /> Ver solo los {nRevisar} para revisar</label>
+              <label className="ml-auto inline-flex items-center gap-1.5 cursor-pointer text-amber-400"><input type="checkbox" className="accent-cono" checked={soloRevisar} onChange={(e) => setSoloRevisar(e.target.checked)} /> Ver solo los {nRevisar} para revisar</label>
             )}
           </div>
           {cambios.length === 0 ? <Vacio titulo="No hay cambios en este filtro" /> : (
             <ul className="divide-y divide-zinc-800/70 max-h-[52vh] overflow-y-auto">
               {cambios.map((c) => (
                 <li key={c.id} className={`px-4 py-2.5 flex items-start gap-3 ${c.revisar ? "bg-amber-500/[0.04]" : ""}`}>
-                  <input type="checkbox" aria-label={`Aplicar ${c.codigo}`} checked={sel.has(c.id)} onChange={() => alternar(sel, setSel, c.id)} className="mt-1.5 accent-[#FF5A00] w-4 h-4 shrink-0" />
+                  <input type="checkbox" aria-label={`Aplicar ${c.codigo}`} checked={sel.has(c.id)} onChange={() => alternar(sel, setSel, c.id)} className="mt-1.5 accent-cono w-4 h-4 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-zinc-100 truncate"><b className="text-[#ff8a4d] font-semibold">{c.codigo}</b> <span className="text-zinc-400">{c.nombre}</span></p>
                     <p className="text-sm mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -335,17 +335,17 @@ export default function ListaPrecios({ aviso, onCambioPrecios, irAProductos }) {
               onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
               onDragLeave={() => setArrastrando(false)}
               onDrop={(e) => { e.preventDefault(); setArrastrando(false); leer(e.dataTransfer.files?.[0]); }}
-              className={`rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-colors ${arrastrando ? "border-[#FF5A00] bg-[#FF5A00]/5" : "border-zinc-800 bg-[#0d0d0e]"}`}
+              className={`rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-colors ${arrastrando ? "border-cono bg-cono/5" : "border-zinc-800 bg-[#0d0d0e]"}`}
             >
               {leyendo ? (
                 <div className="space-y-3">
-                  <Loader2 size={36} className="mx-auto text-[#FF5A00] animate-spin" />
+                  <Loader2 size={36} className="mx-auto text-cono animate-spin" />
                   <p className="text-base font-medium text-white">Leyendo la lista…</p>
                   <p className="text-sm text-zinc-500">Un PDF de 30 páginas puede tardar uno o dos minutos. No cierres esta pantalla.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <UploadCloud size={40} className="mx-auto text-[#FF5A00]" />
+                  <UploadCloud size={40} className="mx-auto text-cono" />
                   <div>
                     <p className="text-base font-medium text-white">Arrastrá la lista de precios acá</p>
                     <p className="text-sm text-zinc-500 mt-1 flex items-center justify-center gap-3 flex-wrap"><span className="inline-flex items-center gap-1"><FileText size={14} /> PDF</span><span className="inline-flex items-center gap-1"><FileSpreadsheet size={14} /> Excel</span><span>CSV o TXT</span></p>

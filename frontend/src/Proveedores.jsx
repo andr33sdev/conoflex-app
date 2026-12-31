@@ -66,17 +66,17 @@ function GestionDirecciones({ proveedorId }) {
     if (r.ok) { setConfirmarBorrar(null); await cargar(); }
   };
 
-  const inp = "w-full bg-[#050505] border border-zinc-800 px-2.5 py-2 text-xs text-white placeholder-zinc-600 focus:border-[#FF5A00] outline-none";
+  const inp = "w-full bg-[#050505] border border-zinc-800 px-2.5 py-2 text-xs text-white placeholder-zinc-600 focus:border-cono outline-none";
 
   return (
     <div className="bg-black border border-zinc-800 p-4 space-y-3">
       <div className="flex justify-between items-center font-bold uppercase tracking-widest text-[10px]">
-        <span className="text-zinc-500 flex items-center gap-1.5"><MapPin size={14} className="text-[#FF5A00]" /> DIRECCIONES DE ENTREGA</span>
+        <span className="text-zinc-500 flex items-center gap-1.5"><MapPin size={14} className="text-cono" /> DIRECCIONES DE ENTREGA</span>
         <span className="text-white">{dirs.length}</span>
       </div>
 
       {cargando ? (
-        <div className="py-4 text-center text-[#FF5A00]"><RefreshCw className="animate-spin mx-auto" size={18} /></div>
+        <div className="py-4 text-center text-cono"><RefreshCw className="animate-spin mx-auto" size={18} /></div>
       ) : (
         <div className="space-y-1.5">
           {dirs.length === 0 && editId !== "nuevo" && (
@@ -110,11 +110,11 @@ function GestionDirecciones({ proveedorId }) {
           ))}
 
           {editId === "nuevo" ? (
-            <div className="p-2.5 bg-[#050505] border border-[#FF5A00]/40">
+            <div className="p-2.5 bg-[#050505] border border-cono/40">
               <FormDir form={form} setForm={setForm} inp={inp} onCancelar={() => setEditId(null)} onGuardar={guardar} guardando={guardando} />
             </div>
           ) : (
-            <button onClick={abrirNuevo} className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold text-[#FF5A00] border border-dashed border-zinc-700 hover:border-[#FF5A00] hover:bg-[#FF5A00]/5 transition-colors">
+            <button onClick={abrirNuevo} className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold text-cono border border-dashed border-zinc-700 hover:border-cono hover:bg-cono/5 transition-colors">
               <Plus size={14} /> Agregar dirección
             </button>
           )}
@@ -136,12 +136,12 @@ function FormDir({ form, setForm, inp, onCancelar, onGuardar, guardando }) {
         <input className={inp} placeholder="Teléfono" value={form.contacto_telefono} onChange={(e) => set("contacto_telefono", e.target.value)} />
       </div>
       <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer select-none">
-        <input type="checkbox" checked={form.principal} onChange={(e) => set("principal", e.target.checked)} className="accent-[#FF5A00]" />
+        <input type="checkbox" checked={form.principal} onChange={(e) => set("principal", e.target.checked)} className="accent-cono" />
         Marcar como principal (la que viene elegida por defecto)
       </label>
       <div className="flex items-center justify-end gap-2 pt-1">
         <button onClick={onCancelar} className="px-3 py-1.5 text-[11px] text-zinc-400 hover:bg-zinc-800">Cancelar</button>
-        <button onClick={onGuardar} disabled={guardando || !form.direccion.trim()} className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white bg-[#FF5A00] hover:bg-orange-500 disabled:opacity-50">
+        <button onClick={onGuardar} disabled={guardando || !form.direccion.trim()} className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white bg-cono hover:bg-orange-500 disabled:opacity-50">
           {guardando ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Guardar
         </button>
       </div>
@@ -353,12 +353,12 @@ export default function Proveedores() {
   }, [processedProveedores, currentPage, itemsPerPage]);
 
   return (
-    <div className="flex-1 flex flex-col h-full min-h-0 bg-black font-sans text-zinc-200 overflow-hidden relative selection:bg-[#FF5A00]/30">
+    <div className="flex-1 flex flex-col h-full min-h-0 bg-black font-sans text-zinc-200 overflow-hidden relative selection:bg-cono/30">
       {/* 1. HEADER HERO */}
       <div className="border-b border-zinc-800/50 p-6 md:p-10 flex flex-col md:flex-row md:items-end justify-between gap-6 shrink-0 bg-[#050505] relative overflow-hidden">
         <div className="z-10">
           <h1 className="text-4xl md:text-5xl font-extrabold italic tracking-tighter text-white uppercase leading-none">
-            Gestión de <span className="text-[#FF5A00]">Proveedores</span>
+            Gestión de <span className="text-cono">Proveedores</span>
           </h1>
           <p className="text-zinc-500 text-sm mt-2 max-w-md uppercase tracking-widest font-bold">
             DIRECTORIO Y CONTACTOS DE EMPRESAS
@@ -391,7 +391,7 @@ export default function Proveedores() {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full bg-transparent border border-zinc-800 focus:border-[#FF5A00] text-white pl-10 pr-4 py-2.5 text-xs transition-colors outline-none"
+              className="w-full bg-transparent border border-zinc-800 focus:border-cono text-white pl-10 pr-4 py-2.5 text-xs transition-colors outline-none"
             />
           </div>
 
@@ -401,9 +401,9 @@ export default function Proveedores() {
               onClick={() => setIsEstadoMenuOpen(!isEstadoMenuOpen)}
               className="w-full sm:w-auto flex items-center justify-between gap-2.5 bg-[#050505] border border-zinc-800 hover:border-zinc-700 px-4 py-2.5 text-xs font-bold tracking-widest uppercase text-white transition-colors cursor-pointer"
             >
-              <Filter size={14} className="text-[#FF5A00]" />
+              <Filter size={14} className="text-cono" />
               <span className="text-zinc-500">ESTADO:</span>
-              <span className="text-[#FF5A00]">{filtroEstado}</span>
+              <span className="text-cono">{filtroEstado}</span>
               <ChevronDown
                 size={14}
                 className={`text-zinc-500 transition-transform ${isEstadoMenuOpen ? "rotate-180" : ""}`}
@@ -422,7 +422,7 @@ export default function Proveedores() {
                     }}
                     className={`text-left px-4 py-3 text-xs font-bold tracking-widest uppercase transition-colors border-l-2 ${
                       filtroEstado === est
-                        ? "border-[#FF5A00] text-[#FF5A00] bg-[#FF5A00]/5"
+                        ? "border-cono text-cono bg-cono/5"
                         : "border-transparent text-zinc-500 hover:text-white hover:bg-zinc-900/50"
                     }`}
                   >
@@ -454,14 +454,14 @@ export default function Proveedores() {
             <div className="grid grid-cols-[160px_1fr_180px_200px_110px_70px] h-12 bg-[#080808] border-b border-zinc-800/90 items-center text-zinc-400   text-[10px] font-extrabold uppercase tracking-widest shrink-0 select-none">
               <div
                 onClick={() => handleSort("cuit")}
-                className="px-4 flex items-center justify-between cursor-pointer hover:text-[#FF5A00] transition-colors"
+                className="px-4 flex items-center justify-between cursor-pointer hover:text-cono transition-colors"
               >
                 <span>CUIT</span>
                 {sortColumn === "cuit" ? (
                   sortDirection === "asc" ? (
-                    <ArrowUp size={12} className="text-[#FF5A00]" />
+                    <ArrowUp size={12} className="text-cono" />
                   ) : (
-                    <ArrowDown size={12} className="text-[#FF5A00]" />
+                    <ArrowDown size={12} className="text-cono" />
                   )
                 ) : (
                   <ArrowUpDown size={10} className="text-zinc-700" />
@@ -469,14 +469,14 @@ export default function Proveedores() {
               </div>
               <div
                 onClick={() => handleSort("nombre")}
-                className="px-4 flex items-center justify-between cursor-pointer hover:text-[#FF5A00] transition-colors"
+                className="px-4 flex items-center justify-between cursor-pointer hover:text-cono transition-colors"
               >
                 <span>RAZÓN SOCIAL</span>
                 {sortColumn === "nombre" ? (
                   sortDirection === "asc" ? (
-                    <ArrowUp size={12} className="text-[#FF5A00]" />
+                    <ArrowUp size={12} className="text-cono" />
                   ) : (
-                    <ArrowDown size={12} className="text-[#FF5A00]" />
+                    <ArrowDown size={12} className="text-cono" />
                   )
                 ) : (
                   <ArrowUpDown size={10} className="text-zinc-700" />
@@ -484,14 +484,14 @@ export default function Proveedores() {
               </div>
               <div
                 onClick={() => handleSort("contacto")}
-                className="px-3 flex items-center justify-start gap-1 cursor-pointer hover:text-[#FF5A00] transition-colors"
+                className="px-3 flex items-center justify-start gap-1 cursor-pointer hover:text-cono transition-colors"
               >
                 <span>CONTACTO / TEL</span>
                 {sortColumn === "contacto" ? (
                   sortDirection === "asc" ? (
-                    <ArrowUp size={12} className="text-[#FF5A00]" />
+                    <ArrowUp size={12} className="text-cono" />
                   ) : (
-                    <ArrowDown size={12} className="text-[#FF5A00]" />
+                    <ArrowDown size={12} className="text-cono" />
                   )
                 ) : (
                   <ArrowUpDown size={10} className="text-zinc-700" />
@@ -499,14 +499,14 @@ export default function Proveedores() {
               </div>
               <div
                 onClick={() => handleSort("email")}
-                className="px-3 flex items-center justify-start gap-1 cursor-pointer hover:text-[#FF5A00] transition-colors"
+                className="px-3 flex items-center justify-start gap-1 cursor-pointer hover:text-cono transition-colors"
               >
                 <span>EMAIL</span>
                 {sortColumn === "email" ? (
                   sortDirection === "asc" ? (
-                    <ArrowUp size={12} className="text-[#FF5A00]" />
+                    <ArrowUp size={12} className="text-cono" />
                   ) : (
-                    <ArrowDown size={12} className="text-[#FF5A00]" />
+                    <ArrowDown size={12} className="text-cono" />
                   )
                 ) : (
                   <ArrowUpDown size={10} className="text-zinc-700" />
@@ -514,14 +514,14 @@ export default function Proveedores() {
               </div>
               <div
                 onClick={() => handleSort("estado")}
-                className="px-4 flex items-center justify-center gap-1 cursor-pointer hover:text-[#FF5A00] transition-colors"
+                className="px-4 flex items-center justify-center gap-1 cursor-pointer hover:text-cono transition-colors"
               >
                 <span>ESTADO</span>
                 {sortColumn === "estado" ? (
                   sortDirection === "asc" ? (
-                    <ArrowUp size={12} className="text-[#FF5A00]" />
+                    <ArrowUp size={12} className="text-cono" />
                   ) : (
-                    <ArrowDown size={12} className="text-[#FF5A00]" />
+                    <ArrowDown size={12} className="text-cono" />
                   )
                 ) : (
                   <ArrowUpDown size={10} className="text-zinc-700" />
@@ -533,7 +533,7 @@ export default function Proveedores() {
             {/* FILAS DE LA TABLA */}
             <div className="flex flex-col bg-black">
               {loading ? (
-                <div className="py-12 flex justify-center text-[#FF5A00]">
+                <div className="py-12 flex justify-center text-cono">
                   <RefreshCw className="animate-spin" size={28} />
                 </div>
               ) : paginatedProveedores.length === 0 ? (
@@ -551,7 +551,7 @@ export default function Proveedores() {
                     className="grid grid-cols-[160px_1fr_180px_200px_110px_70px] h-12 items-center border-b border-zinc-800/80 last:border-b-0 hover:bg-[#0a0a0a] transition-colors duration-150 group cursor-pointer text-xs shrink-0"
                   >
                     <div className="px-4   font-bold truncate">
-                      <span className="text-[#FF5A00] bg-[#FF5A00]/10 border border-[#FF5A00]/25 px-2 py-0.5 text-xs group-hover:bg-[#FF5A00] group-hover:text-black transition-colors inline-block max-w-full truncate">
+                      <span className="text-cono bg-cono/10 border border-cono/25 px-2 py-0.5 text-xs group-hover:bg-cono group-hover:text-black transition-colors inline-block max-w-full truncate">
                         {p.cuit || "S/D"}
                       </span>
                     </div>
@@ -614,19 +614,19 @@ export default function Proveedores() {
               <button
                 onClick={() => setCurrentPage(1)}
                 disabled={currentPage === 1}
-                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-[#FF5A00] hover:text-[#FF5A00] disabled:opacity-20 transition-all cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-cono hover:text-cono disabled:opacity-20 transition-all cursor-pointer"
               >
                 <ChevronsLeft size={16} />
               </button>
               <button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-[#FF5A00] hover:text-[#FF5A00] disabled:opacity-20 transition-all cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-cono hover:text-cono disabled:opacity-20 transition-all cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
 
-              <span className="px-3 h-8 flex items-center bg-[#FF5A00]/10 border border-[#FF5A00]/30 text-[#FF5A00] font-bold text-xs">
+              <span className="px-3 h-8 flex items-center bg-cono/10 border border-cono/30 text-cono font-bold text-xs">
                 {currentPage} / {totalPages}
               </span>
 
@@ -635,14 +635,14 @@ export default function Proveedores() {
                   setCurrentPage((p) => Math.min(totalPages, p + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-[#FF5A00] hover:text-[#FF5A00] disabled:opacity-20 transition-all cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-cono hover:text-cono disabled:opacity-20 transition-all cursor-pointer"
               >
                 <ChevronRight size={16} />
               </button>
               <button
                 onClick={() => setCurrentPage(totalPages)}
                 disabled={currentPage === totalPages}
-                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-[#FF5A00] hover:text-[#FF5A00] disabled:opacity-20 transition-all cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-cono hover:text-cono disabled:opacity-20 transition-all cursor-pointer"
               >
                 <ChevronsRight size={16} />
               </button>
@@ -654,7 +654,7 @@ export default function Proveedores() {
       {/* 4. VISTA MOBILE */}
       <div className="flex md:hidden flex-1 flex-col overflow-y-auto min-h-0 p-4 space-y-3 bg-black">
         {loading ? (
-          <div className="py-12 flex justify-center text-[#FF5A00]">
+          <div className="py-12 flex justify-center text-cono">
             <RefreshCw className="animate-spin" size={28} />
           </div>
         ) : paginatedProveedores.length === 0 ? (
@@ -672,7 +672,7 @@ export default function Proveedores() {
               className="bg-[#050505] border border-zinc-800/80 p-4 space-y-3 shrink-0 cursor-pointer active:scale-[0.99] transition-transform shadow-md"
             >
               <div className="flex justify-between items-start">
-                <span className="bg-[#FF5A00]/10 border border-[#FF5A00]/20 text-[#FF5A00] px-1.5 py-0.5 text-[10px]   font-bold tracking-widest">
+                <span className="bg-cono/10 border border-cono/20 text-cono px-1.5 py-0.5 text-[10px]   font-bold tracking-widest">
                   {p.cuit || "S/D"}
                 </span>
 
@@ -725,12 +725,12 @@ export default function Proveedores() {
               <button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-[#FF5A00] hover:text-[#FF5A00] disabled:opacity-20 transition-all cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-cono hover:text-cono disabled:opacity-20 transition-all cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
 
-              <span className="px-3 h-8 flex items-center bg-[#FF5A00]/10 border border-[#FF5A00]/30 text-[#FF5A00] font-bold text-xs  ">
+              <span className="px-3 h-8 flex items-center bg-cono/10 border border-cono/30 text-cono font-bold text-xs  ">
                 {currentPage} / {totalPages}
               </span>
 
@@ -739,7 +739,7 @@ export default function Proveedores() {
                   setCurrentPage((p) => Math.min(totalPages, p + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-[#FF5A00] hover:text-[#FF5A00] disabled:opacity-20 transition-all cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center border border-zinc-800 bg-[#050505] text-zinc-300 hover:border-cono hover:text-cono disabled:opacity-20 transition-all cursor-pointer"
               >
                 <ChevronRight size={16} />
               </button>
@@ -765,7 +765,7 @@ export default function Proveedores() {
 
             <div className="flex flex-col gap-4">
               <div className="flex items-center justify-between pr-8">
-                <span className="text-[10px]   font-bold text-[#FF5A00] bg-[#FF5A00]/10 px-2 py-0.5 border border-[#FF5A00]/20 tracking-widest uppercase">
+                <span className="text-[10px]   font-bold text-cono bg-cono/10 px-2 py-0.5 border border-cono/20 tracking-widest uppercase">
                   FICHA DE PROVEEDOR
                 </span>
                 <span
@@ -781,7 +781,7 @@ export default function Proveedores() {
 
               <div>
                 <h3 className="text-3xl text-white font-extrabold italic uppercase tracking-tighter flex items-center gap-2.5">
-                  <Building2 size={28} className="text-[#FF5A00]" />
+                  <Building2 size={28} className="text-cono" />
                   {detailProveedor.nombre}
                 </h3>
                 <p className="text-xs   text-zinc-500 font-bold mt-1 tracking-widest">
@@ -848,7 +848,7 @@ export default function Proveedores() {
 
               <div className="max-h-36 overflow-y-auto space-y-1.5 custom-scrollbar pr-1">
                 {loadingInsumos ? (
-                  <div className="py-4 text-center text-[#FF5A00]">
+                  <div className="py-4 text-center text-cono">
                     <RefreshCw className="animate-spin mx-auto" size={18} />
                   </div>
                 ) : linkedInsumos.length === 0 ? (
@@ -862,7 +862,7 @@ export default function Proveedores() {
                       className="p-2.5 bg-[#050505] border border-zinc-800/80 flex items-center justify-between text-xs  "
                     >
                       <div className="flex items-center gap-2 truncate pr-2">
-                        <span className="text-[#FF5A00] font-bold text-[10px]">
+                        <span className="text-cono font-bold text-[10px]">
                           {item.codigo}
                         </span>
                         <span className="text-white truncate font-sans text-xs font-bold">
@@ -898,7 +898,7 @@ export default function Proveedores() {
                   {editingProveedor ? "EDITAR PROVEEDOR" : "NUEVO PROVEEDOR"}
                 </span>
               </div>
-              <h3 className="text-2xl text-[#FF5A00] font-extrabold italic uppercase tracking-tighter mt-2">
+              <h3 className="text-2xl text-cono font-extrabold italic uppercase tracking-tighter mt-2">
                 {editingProveedor
                   ? editingProveedor.nombre
                   : "REGISTRAR EMPRESA"}
@@ -920,7 +920,7 @@ export default function Proveedores() {
                   value={formNombre}
                   onChange={(e) => setFormNombre(e.target.value)}
                   placeholder="EJ: QUÍMICA SUR S.A."
-                  className="w-full bg-black border border-zinc-800 p-3.5 text-white font-bold focus:outline-none focus:border-[#FF5A00] transition-colors"
+                  className="w-full bg-black border border-zinc-800 p-3.5 text-white font-bold focus:outline-none focus:border-cono transition-colors"
                   autoFocus
                 />
               </div>
@@ -936,7 +936,7 @@ export default function Proveedores() {
                     value={formCuit}
                     onChange={(e) => setFormCuit(e.target.value)}
                     placeholder="30-70000000-8"
-                    className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-[#FF5A00] transition-colors"
+                    className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-cono transition-colors"
                   />
                 </div>
 
@@ -949,7 +949,7 @@ export default function Proveedores() {
                     value={formContacto}
                     onChange={(e) => setFormContacto(e.target.value)}
                     placeholder="Nombre del vendedor"
-                    className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-[#FF5A00] transition-colors"
+                    className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-cono transition-colors"
                   />
                 </div>
               </div>
@@ -965,7 +965,7 @@ export default function Proveedores() {
                     value={formTelefono}
                     onChange={(e) => setFormTelefono(e.target.value)}
                     placeholder="+54 11 ..."
-                    className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-[#FF5A00] transition-colors"
+                    className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-cono transition-colors"
                   />
                 </div>
 
@@ -977,7 +977,7 @@ export default function Proveedores() {
                     <select
                       value={formEstado}
                       onChange={(e) => setFormEstado(e.target.value)}
-                      className="w-full bg-black border border-zinc-800 p-3.5 text-white font-bold focus:outline-none focus:border-[#FF5A00] appearance-none cursor-pointer transition-colors"
+                      className="w-full bg-black border border-zinc-800 p-3.5 text-white font-bold focus:outline-none focus:border-cono appearance-none cursor-pointer transition-colors"
                     >
                       <option value="ACTIVO">ACTIVO</option>
                       <option value="INACTIVO">INACTIVO</option>
@@ -1000,7 +1000,7 @@ export default function Proveedores() {
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                   placeholder="ventas@proveedor.com"
-                  className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-[#FF5A00] transition-colors"
+                  className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-cono transition-colors"
                 />
               </div>
 
@@ -1014,7 +1014,7 @@ export default function Proveedores() {
                   value={formDireccion}
                   onChange={(e) => setFormDireccion(e.target.value)}
                   placeholder="Av. Industrial 1234, Buenos Aires"
-                  className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-[#FF5A00] transition-colors"
+                  className="w-full bg-black border border-zinc-800 p-3.5 text-zinc-300 focus:outline-none focus:border-cono transition-colors"
                 />
               </div>
 

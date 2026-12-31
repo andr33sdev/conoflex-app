@@ -253,14 +253,14 @@ export default function Inventory() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-[#FF5A00]/30">
+      <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-cono/30">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(60%_100%_at_15%_0%,rgba(255,90,0,0.16),transparent_70%),radial-gradient(40%_80%_at_95%_0%,rgba(255,214,10,0.07),transparent_70%)]" />
 
         <div className="relative max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-40 sm:pb-24">
           {/* Encabezado */}
           <motion.header initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="flex flex-wrap items-end gap-x-6 gap-y-4">
             <div className="mr-auto min-w-0">
-              <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Materias <span className="text-[#FF5A00]">primas</span></h1>
+              <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Materias <span className="text-cono">primas</span></h1>
               <p className="mt-2.5 text-[15px] text-zinc-500">
                 {cargando ? "Cargando…" : (<><b className="text-zinc-200 font-bold">{nf(items.length, 0)}</b> insumos{cuentas.reponer > 0 && <> · <button onClick={() => setFiltro("reponer")} className="font-bold text-[#ff8a4d] hover:underline cursor-pointer">{cuentas.reponer} para reponer</button></>}</>)}
               </p>
@@ -282,7 +282,7 @@ export default function Inventory() {
               <div className="flex flex-wrap items-center gap-3">
                 <div className="relative flex-1 min-w-[220px]">
                   <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
-                  <input ref={buscador} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar insumo o proveedor…" className="w-full min-h-[50px] rounded-2xl bg-white/[0.05] border border-white/[0.08] focus:border-[#FF5A00]/60 focus:bg-white/[0.07] pl-11 pr-20 text-[15px] text-white placeholder:text-zinc-600 outline-none transition-colors" />
+                  <input ref={buscador} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar insumo o proveedor…" className="w-full min-h-[50px] rounded-2xl bg-white/[0.05] border border-white/[0.08] focus:border-cono/60 focus:bg-white/[0.07] pl-11 pr-20 text-[15px] text-white placeholder:text-zinc-600 outline-none transition-colors" />
                   {busqueda ? (
                     <button onClick={() => setBusqueda("")} aria-label="Borrar búsqueda" className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={16} /></button>
                   ) : (
@@ -293,7 +293,7 @@ export default function Inventory() {
                 <LayoutGroup id="mp-controles">
                   <Segmentado id="planta-sel" etiqueta="Planta" valor={planta} onChange={setPlanta} opciones={[{ v: "todas", t: "Ambas" }, { v: "argentina", t: "Argentina" }, { v: "paraguay", t: "Paraguay" }]} />
                 </LayoutGroup>
-                <select value={orden} onChange={(e) => setOrden(e.target.value)} aria-label="Ordenar" className="min-h-[46px] min-w-0 flex-1 sm:flex-none rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm font-bold text-zinc-200 outline-none focus:border-[#FF5A00]/60 cursor-pointer">
+                <select value={orden} onChange={(e) => setOrden(e.target.value)} aria-label="Ordenar" className="min-h-[46px] min-w-0 flex-1 sm:flex-none rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm font-bold text-zinc-200 outline-none focus:border-cono/60 cursor-pointer">
                   {ORDENES.map((o) => <option key={o.v} value={o.v} className="bg-[#111]">{o.t}</option>)}
                 </select>
                 </div>
@@ -309,7 +309,7 @@ export default function Inventory() {
                     const sel = filtro === p.v;
                     return (
                       <button key={p.v} role="tab" aria-selected={sel} onClick={() => setFiltro(p.v)} className={`relative shrink-0 min-h-[40px] px-4 rounded-full text-sm font-bold cursor-pointer border transition-colors ${sel ? "border-transparent text-black" : "border-white/[0.09] text-zinc-400 hover:text-white bg-white/[0.03]"}`}>
-                        {sel && <motion.span layoutId="pildora-fondo" className={`absolute inset-0 rounded-full ${p.alerta ? "bg-[#FF5A00]" : "bg-[#FFD60A]"}`} transition={{ duration: 0.35, ease: EASE }} />}
+                        {sel && <motion.span layoutId="pildora-fondo" className={`absolute inset-0 rounded-full ${p.alerta ? "bg-cono" : "bg-[#FFD60A]"}`} transition={{ duration: 0.35, ease: EASE }} />}
                         <span className="relative inline-flex items-center gap-2">{p.t}<span className={`tabular-nums text-xs ${sel ? "text-black/70" : "text-zinc-600"}`}>{p.n}</span></span>
                       </button>
                     );

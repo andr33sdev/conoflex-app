@@ -115,8 +115,8 @@ export default function Bandeja({ aviso, onCuenta }) {
     <div className="h-full flex flex-col md:flex-row min-h-0">
       <div className="w-full md:w-80 lg:w-96 md:border-r border-zinc-800 flex flex-col min-h-0 max-h-[40%] md:max-h-none shrink-0">
         <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
-          <span className="text-sm font-medium text-zinc-200 flex items-center gap-2"><Mail size={15} className="text-[#FF5A00]" /> Consultas <span className="text-zinc-600">({mails.length})</span></span>
-          <button onClick={cargar} disabled={cargando} aria-label="Actualizar" className="w-9 h-9 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 cursor-pointer"><RefreshCw size={15} className={cargando ? "animate-spin text-[#FF5A00]" : ""} /></button>
+          <span className="text-sm font-medium text-zinc-200 flex items-center gap-2"><Mail size={15} className="text-cono" /> Consultas <span className="text-zinc-600">({mails.length})</span></span>
+          <button onClick={cargar} disabled={cargando} aria-label="Actualizar" className="w-9 h-9 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 cursor-pointer"><RefreshCw size={15} className={cargando ? "animate-spin text-cono" : ""} /></button>
         </div>
         {cuenta && (
           <div className="px-4 py-1.5 border-b border-zinc-800/60 flex items-center justify-between text-[11px] shrink-0">
@@ -126,7 +126,7 @@ export default function Bandeja({ aviso, onCuenta }) {
         )}
         <div className="flex-1 overflow-y-auto divide-y divide-zinc-800/60">
           {mails.map((m) => (
-            <button key={m.id} onClick={() => { setSel(m); setDescuento(null); }} className={`w-full text-left p-3.5 flex gap-3 cursor-pointer transition-colors ${sel?.id === m.id ? "bg-zinc-900 border-l-2 border-[#FF5A00]" : "hover:bg-zinc-900/50 border-l-2 border-transparent"}`}>
+            <button key={m.id} onClick={() => { setSel(m); setDescuento(null); }} className={`w-full text-left p-3.5 flex gap-3 cursor-pointer transition-colors ${sel?.id === m.id ? "bg-zinc-900 border-l-2 border-cono" : "hover:bg-zinc-900/50 border-l-2 border-transparent"}`}>
               <div className="w-9 h-9 rounded-full bg-zinc-800 grid place-items-center text-sm font-semibold text-[#ff8a4d] shrink-0">{inicial(m.emailCliente)}</div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-zinc-100 truncate">{m.remitente || m.emailCliente}</p>
@@ -159,7 +159,7 @@ export default function Bandeja({ aviso, onCuenta }) {
                     {sel.imagenes.map((img, i) => {
                       const src = img.url || `data:${img.mimeType};base64,${img.data}`;
                       return (
-                        <button key={i} onClick={() => setFoto({ url: src, titulo: `Imagen ${i + 1} de ${sel.emailCliente}` })} className="h-28 rounded-lg bg-black border border-zinc-800 hover:border-[#FF5A00] p-1.5 relative group overflow-hidden cursor-pointer">
+                        <button key={i} onClick={() => setFoto({ url: src, titulo: `Imagen ${i + 1} de ${sel.emailCliente}` })} className="h-28 rounded-lg bg-black border border-zinc-800 hover:border-cono p-1.5 relative group overflow-hidden cursor-pointer">
                           <img src={src} alt={`Adjunto ${i + 1}`} className="w-full h-full object-contain" />
                           <span className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 grid place-items-center transition-opacity"><Eye size={16} className="text-white" /></span>
                         </button>
@@ -176,7 +176,7 @@ export default function Bandeja({ aviso, onCuenta }) {
 
             <div className="rounded-xl border border-zinc-800 bg-[#0d0d0e] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h4 className="text-sm font-semibold text-white flex items-center gap-2"><Sparkles size={15} className="text-[#FF5A00]" /> Preparar respuesta</h4>
+                <h4 className="text-sm font-semibold text-white flex items-center gap-2"><Sparkles size={15} className="text-cono" /> Preparar respuesta</h4>
                 <p className="text-sm text-zinc-500 mt-1 max-w-lg">La IA lee el mensaje y las fotos, elige los productos, calcula los precios con tu lista y deja el borrador en Gmail. No se envía nada solo.</p>
               </div>
               <Boton onClick={() => generarBorrador(sel)} cargando={generando} disabled={!descuentoDefinido(descuento)} title={descuentoDefinido(descuento) ? "" : "Primero elegí el descuento"} className="shrink-0"><Send size={15} /> {generando ? "Preparando…" : "Crear borrador en Gmail"}</Boton>

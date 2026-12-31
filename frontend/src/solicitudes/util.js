@@ -80,7 +80,7 @@ export const esDeposito37 = (s) => String(s?.deposito) === "37";
 export const ESTADO = {
   PENDIENTE_AUTORIZACION: { texto: "Pendiente de autorización", clase: "text-violet-300 bg-violet-500/12 border-violet-500/30", punto: "bg-violet-400" },
   SOLICITADO: { texto: "Solicitado", clase: "text-zinc-200 bg-white/[0.07] border-white/[0.12]", punto: "bg-zinc-300" },
-  ATENDIDO: { texto: "Atendido", clase: "text-[#ff8a4d] bg-[#FF5A00]/12 border-[#FF5A00]/30", punto: "bg-[#FF5A00]" },
+  ATENDIDO: { texto: "Atendido", clase: "text-[#ff8a4d] bg-cono/12 border-cono/30", punto: "bg-cono" },
   DISPONIBLE: { texto: "Disponible", clase: "text-[#FFD60A] bg-[#FFD60A]/12 border-[#FFD60A]/30", punto: "bg-[#FFD60A]" },
   ENTREGADO: { texto: "Entregado", clase: "text-emerald-300 bg-emerald-500/12 border-emerald-500/30", punto: "bg-emerald-400" },
   CANCELADO: { texto: "Cancelado", clase: "text-rose-300 bg-rose-500/12 border-rose-500/30", punto: "bg-rose-400" },

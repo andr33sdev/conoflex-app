@@ -85,7 +85,7 @@ export default function Tarjeta({ o, i, onCopiar, onCambiar, onBorrador }) {
         </div>
 
         {(o.productos?.length > 0 || o.argumento) && (
-          <div className="mt-5 rounded-2xl border border-[#FF5A00]/20 bg-[#FF5A00]/[0.05] p-4">
+          <div className="mt-5 rounded-2xl border border-cono/20 bg-cono/[0.05] p-4">
             <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#ff8a4d]"><Package size={13} /> Qué ofrecerle</span>
             {o.productos?.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-2">
@@ -167,9 +167,9 @@ export default function Tarjeta({ o, i, onCopiar, onCambiar, onBorrador }) {
                       {copiado ? <Check size={15} className="text-emerald-300" /> : <Copy size={15} />} {copiado ? "Copiado" : "Copiar"}
                     </button>
                   </div>
-                  <textarea value={mensaje} onChange={(e) => { setMensaje(e.target.value); setHecho(false); }} rows={7} aria-label="Mensaje sugerido" className="mt-3 w-full rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 text-[15px] text-zinc-200 leading-relaxed outline-none focus:border-[#FF5A00]/60 resize-y" />
+                  <textarea value={mensaje} onChange={(e) => { setMensaje(e.target.value); setHecho(false); }} rows={7} aria-label="Mensaje sugerido" className="mt-3 w-full rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 text-[15px] text-zinc-200 leading-relaxed outline-none focus:border-cono/60 resize-y" />
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <input value={para} onChange={(e) => { setPara(e.target.value); setHecho(false); }} type="email" inputMode="email" placeholder="Mail del destinatario" aria-label="Mail del destinatario" className="flex-1 min-w-[200px] min-h-[44px] rounded-xl bg-white/[0.05] border border-white/[0.09] px-3 text-sm text-zinc-100 outline-none focus:border-[#FF5A00]/60" />
+                    <input value={para} onChange={(e) => { setPara(e.target.value); setHecho(false); }} type="email" inputMode="email" placeholder="Mail del destinatario" aria-label="Mail del destinatario" className="flex-1 min-w-[200px] min-h-[44px] rounded-xl bg-white/[0.05] border border-white/[0.09] px-3 text-sm text-zinc-100 outline-none focus:border-cono/60" />
                     <button onClick={guardarBorrador} disabled={enviando || !para.trim() || !mensaje.trim()} className="min-h-[44px] px-4 rounded-xl bg-white/[0.08] border border-white/[0.14] text-sm font-bold text-white inline-flex items-center gap-2 hover:bg-white/[0.14] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                       {enviando ? <Loader2 size={15} className="animate-spin" /> : hecho ? <Check size={15} className="text-emerald-300" /> : <Mail size={15} />} {hecho ? "Borrador guardado" : "Dejar borrador en Gmail"}
                     </button>
@@ -179,7 +179,7 @@ export default function Tarjeta({ o, i, onCopiar, onCambiar, onBorrador }) {
               )}
               <div className="mt-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
                 <label htmlFor={`nota-${o.id}`} className="text-[11px] font-bold uppercase tracking-[0.1em] text-zinc-500">Mi nota</label>
-                <textarea id={`nota-${o.id}`} value={nota} onChange={(e) => setNota(e.target.value)} onBlur={() => nota !== (o.nota || "") && onCambiar(o.id, { nota })} rows={2} maxLength={500} placeholder="Con quién hablaste, qué quedó pendiente…" className="mt-2 w-full rounded-xl bg-black/30 border border-white/[0.08] p-3 text-sm text-zinc-200 outline-none focus:border-[#FF5A00]/60 resize-y placeholder:text-zinc-600" />
+                <textarea id={`nota-${o.id}`} value={nota} onChange={(e) => setNota(e.target.value)} onBlur={() => nota !== (o.nota || "") && onCambiar(o.id, { nota })} rows={2} maxLength={500} placeholder="Con quién hablaste, qué quedó pendiente…" className="mt-2 w-full rounded-xl bg-black/30 border border-white/[0.08] p-3 text-sm text-zinc-200 outline-none focus:border-cono/60 resize-y placeholder:text-zinc-600" />
               </div>
               {o.confianza === "baja" && <p className="mt-3 text-xs text-[#ff8a4d]">Dato poco verificable: confirmalo antes de actuar.</p>}
             </motion.div>

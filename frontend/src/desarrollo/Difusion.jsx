@@ -54,8 +54,8 @@ export default function Difusion({ p, accion, usuarios }) {
         <ul className="mt-3 grid grid-cols-2 gap-1.5">
           {usuarios.map((u) => (
             <li key={u.id}>
-              <label className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-sm cursor-pointer ${sel.includes(u.id) ? "border-[#FF5A00] bg-[#FF5A00]/10 text-white" : "border-zinc-800 text-zinc-300 hover:border-zinc-600"}`}>
-                <input type="checkbox" checked={sel.includes(u.id)} onChange={() => alternar(u.id)} className="accent-[#FF5A00]" />
+              <label className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-sm cursor-pointer ${sel.includes(u.id) ? "border-cono bg-cono/10 text-white" : "border-zinc-800 text-zinc-300 hover:border-zinc-600"}`}>
+                <input type="checkbox" checked={sel.includes(u.id)} onChange={() => alternar(u.id)} className="accent-cono" />
                 <span className="truncate">{u.nombre}</span>
               </label>
             </li>

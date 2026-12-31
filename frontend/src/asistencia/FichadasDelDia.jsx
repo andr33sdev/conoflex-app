@@ -66,7 +66,7 @@ export default function FichadasDelDia({ operario, fechaISO, fichadas, alCambiar
   return (
     <div className="border border-zinc-800 p-3.5 rounded-lg bg-[#121212] flex flex-col gap-3">
       <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
-        <span className="font-bold text-[#FF5A00] uppercase tracking-wider text-[11px]">Fichadas de {operario}</span>
+        <span className="font-bold text-cono uppercase tracking-wider text-[11px]">Fichadas de {operario}</span>
         {!agregando && (
           <button type="button" onClick={() => { setAgregando(true); setFecha(fechaISO); setError(""); }} className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-zinc-300 hover:text-white cursor-pointer">
             <Plus size={12} /> Agregar
@@ -110,14 +110,14 @@ export default function FichadasDelDia({ operario, fechaISO, fichadas, alCambiar
             ))}
           </div>
           <div className="flex gap-2">
-            <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="flex-1 bg-[#18181b] border border-zinc-700 text-white font-mono text-xs p-2 rounded focus:border-[#FF5A00] outline-none" />
-            <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="w-28 bg-[#18181b] border border-zinc-700 text-white font-mono font-bold text-xs p-2 rounded focus:border-[#FF5A00] outline-none" />
+            <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="flex-1 bg-[#18181b] border border-zinc-700 text-white font-mono text-xs p-2 rounded focus:border-cono outline-none" />
+            <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="w-28 bg-[#18181b] border border-zinc-700 text-white font-mono font-bold text-xs p-2 rounded focus:border-cono outline-none" />
           </div>
           <p className="text-[9px] text-zinc-500 -mt-1">Para una salida de turno noche, cambiá la fecha al día siguiente.</p>
-          <input type="text" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Motivo (opcional): se olvidó de fichar…" className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded focus:border-[#FF5A00] outline-none" />
+          <input type="text" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Motivo (opcional): se olvidó de fichar…" className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded focus:border-cono outline-none" />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => { setAgregando(false); setError(""); }} className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 hover:text-white uppercase tracking-wider cursor-pointer">Cancelar</button>
-            <button type="button" disabled={ocupado} onClick={agregar} className="bg-[#FF5A00] hover:bg-[#ff6e1f] disabled:opacity-60 text-white font-bold uppercase tracking-widest text-[10px] px-4 py-1.5 rounded cursor-pointer">Agregar fichada</button>
+            <button type="button" disabled={ocupado} onClick={agregar} className="bg-cono hover:bg-[#ff6e1f] disabled:opacity-60 text-white font-bold uppercase tracking-widest text-[10px] px-4 py-1.5 rounded cursor-pointer">Agregar fichada</button>
           </div>
         </div>
       )}

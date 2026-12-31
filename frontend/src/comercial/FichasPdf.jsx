@@ -42,7 +42,7 @@ function TarjetaPdf({ f, onAbrirProducto, onEliminado }) {
   return (
     <li className="rounded-xl border border-zinc-800 bg-[#0d0d0e] overflow-hidden">
       <div className="p-4 flex flex-wrap items-start gap-3">
-        <div className="w-10 h-10 shrink-0 rounded-lg bg-[#FF5A00]/10 text-[#FF5A00] grid place-items-center"><FileText size={20} /></div>
+        <div className="w-10 h-10 shrink-0 rounded-lg bg-cono/10 text-cono grid place-items-center"><FileText size={20} /></div>
         <div className="min-w-0 flex-1 basis-56">
           <p className="text-sm font-medium text-white break-words">{f.nombre}</p>
           <p className="text-xs text-zinc-500 mt-0.5">{fechaHora(f.created_at)}{f.usuario ? ` · ${f.usuario}` : ""} · {kb(f.bytes)}{f.categoria ? ` · ${f.categoria}` : ""}</p>

@@ -83,7 +83,7 @@ export default function Costos() {
           <div className="relative flex-1 min-w-[220px]">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
             <label htmlFor="costos-buscar" className="sr-only">Buscar</label>
-            <input id="costos-buscar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por código o nombre…" className="w-full min-h-[48px] rounded-2xl bg-white/[0.05] border border-white/[0.08] focus:border-[#FF5A00]/60 pl-11 pr-11 text-[15px] text-white placeholder:text-zinc-600 outline-none" />
+            <input id="costos-buscar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por código o nombre…" className="w-full min-h-[48px] rounded-2xl bg-white/[0.05] border border-white/[0.08] focus:border-cono/60 pl-11 pr-11 text-[15px] text-white placeholder:text-zinc-600 outline-none" />
             {busqueda && <button onClick={() => setBusqueda("")} aria-label="Borrar búsqueda" className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white cursor-pointer"><X size={16} /></button>}
           </div>
           {faltan > 0 && (

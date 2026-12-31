@@ -156,7 +156,7 @@ export default function SolicitudesCompraModule() {
             </p>
           </div>
           <div className="hidden lg:flex items-center gap-2 shrink-0">
-            <button type="button" onClick={cargar} aria-label="Recargar" title="Recargar" className="w-[52px] h-[52px] grid place-items-center rounded-2xl border border-white/[0.1] bg-white/[0.04] text-zinc-300 hover:text-white cursor-pointer"><RefreshCw size={18} className={cargando ? "animate-spin text-[#FF5A00]" : ""} /></button>
+            <button type="button" onClick={cargar} aria-label="Recargar" title="Recargar" className="w-[52px] h-[52px] grid place-items-center rounded-2xl border border-white/[0.1] bg-white/[0.04] text-zinc-300 hover:text-white cursor-pointer"><RefreshCw size={18} className={cargando ? "animate-spin text-cono" : ""} /></button>
             {botonNueva}
           </div>
         </header>
@@ -165,7 +165,7 @@ export default function SolicitudesCompraModule() {
           <div className="flex flex-col lg:flex-row gap-3">
             <div className="relative lg:w-[280px] shrink-0">
               <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
-              <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimite(PASO); }} placeholder="Buscar por número, artículo, proveedor u O.C.…" aria-label="Buscar" className="w-full min-h-[52px] rounded-2xl bg-[#17171c] border border-white/[0.1] pl-11 pr-11 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70 transition-colors" />
+              <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimite(PASO); }} placeholder="Buscar por número, artículo, proveedor u O.C.…" aria-label="Buscar" className="w-full min-h-[52px] rounded-2xl bg-[#17171c] border border-white/[0.1] pl-11 pr-11 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70 transition-colors" />
               {q && <button type="button" onClick={() => setQ("")} aria-label="Borrar búsqueda" className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl grid place-items-center text-zinc-500 hover:text-white cursor-pointer"><X size={17} /></button>}
             </div>
             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -174,7 +174,7 @@ export default function SolicitudesCompraModule() {
                   const sel = filtro === f.id;
                   const n = f.id === "todas" ? lista.length : conteo[f.id];
                   return (
-                    <button key={f.id} role="tab" aria-selected={sel} onClick={() => cambiarFiltro(f.id)} className={`shrink-0 min-h-[46px] pl-4 pr-3 lg:min-h-[42px] lg:pl-3.5 lg:pr-2.5 rounded-full border text-[14.5px] font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${sel ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "bg-white/[0.04] border-white/[0.09] text-zinc-300 hover:text-white hover:bg-white/[0.08]"}`}>
+                    <button key={f.id} role="tab" aria-selected={sel} onClick={() => cambiarFiltro(f.id)} className={`shrink-0 min-h-[46px] pl-4 pr-3 lg:min-h-[42px] lg:pl-3.5 lg:pr-2.5 rounded-full border text-[14.5px] font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${sel ? "bg-cono border-cono text-black" : "bg-white/[0.04] border-white/[0.09] text-zinc-300 hover:text-white hover:bg-white/[0.08]"}`}>
                       {f.label}
                       <span className={`min-w-[24px] h-6 px-1.5 rounded-full grid place-items-center text-xs font-extrabold tabular-nums ${sel ? "bg-black/80 text-[#FFD60A]" : "bg-white/[0.09] text-zinc-300"}`}>{n}</span>
                     </button>

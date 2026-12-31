@@ -24,7 +24,7 @@ export default function SolicitudPDF({ solicitud: solicitudImprimiendo }) {
                     <h1 className="text-xl font-black italic tracking-tighter uppercase text-zinc-950 leading-none">
                       CONOFLEX APP
                     </h1>
-                    <p className="text-[10px] font-bold text-[#FF5A00] tracking-widest uppercase mt-1">
+                    <p className="text-[10px] font-bold text-cono tracking-widest uppercase mt-1">
                       GESTIÓN DE PRODUCCIÓN
                     </p>
                   </div>

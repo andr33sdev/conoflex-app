@@ -83,7 +83,7 @@ function Tilde({ marcado, cambiado, onChange, etiqueta }) {
   return (
     <label onClick={(e) => e.stopPropagation()} className="relative inline-grid place-items-center w-11 h-11 cursor-pointer" title={etiqueta}>
       <input type="checkbox" checked={marcado} onChange={(e) => onChange(e.target.checked)} aria-label={etiqueta} className="peer sr-only" />
-      <span className={`w-6 h-6 rounded-lg border-2 grid place-items-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#FF5A00] ${marcado ? "bg-[#FF5A00] border-[#FF5A00]" : "border-zinc-600 bg-transparent"}`}>
+      <span className={`w-6 h-6 rounded-lg border-2 grid place-items-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-cono ${marcado ? "bg-cono border-cono" : "border-zinc-600 bg-transparent"}`}>
         {marcado && <Check size={15} strokeWidth={3.5} className="text-black" />}
       </span>
       {cambiado && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#FFD60A] ring-2 ring-black" aria-hidden="true" />}
@@ -359,13 +359,13 @@ export default function Semielaborados({ usuarioActual } = {}) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-[#FF5A00]/30">
+      <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-cono/30">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(60%_100%_at_15%_0%,rgba(255,90,0,0.16),transparent_70%),radial-gradient(40%_80%_at_95%_0%,rgba(255,214,10,0.07),transparent_70%)]" />
 
         <div className="relative max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-40 sm:pb-28">
           <motion.header initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="flex flex-wrap items-end gap-x-6 gap-y-4">
             <div className="mr-auto min-w-0">
-              <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Semi<span className="text-[#FF5A00]">elaborados</span></h1>
+              <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Semi<span className="text-cono">elaborados</span></h1>
               <p className="mt-2.5 text-[15px] text-zinc-500">
                 {cargando ? "Cargando…" : (<><b className="text-zinc-200 font-bold">{nf(items.length, 0)}</b> artículos{cuentas.bajo > 0 && <> · <button onClick={() => setFiltro("bajo")} className="font-bold text-[#ff8a4d] hover:underline cursor-pointer">{cuentas.bajo} con poco stock</button></>}</>)}
               </p>
@@ -391,17 +391,17 @@ export default function Semielaborados({ usuarioActual } = {}) {
               <div className="flex flex-wrap items-center gap-3">
                 <div className="relative flex-1 min-w-[220px]">
                   <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
-                  <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por código o nombre…" className="w-full min-h-[50px] rounded-2xl bg-white/[0.05] border border-white/[0.08] focus:border-[#FF5A00]/60 focus:bg-white/[0.07] pl-11 pr-12 text-[15px] text-white placeholder:text-zinc-600 outline-none transition-colors" />
+                  <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por código o nombre…" className="w-full min-h-[50px] rounded-2xl bg-white/[0.05] border border-white/[0.08] focus:border-cono/60 focus:bg-white/[0.07] pl-11 pr-12 text-[15px] text-white placeholder:text-zinc-600 outline-none transition-colors" />
                   {busqueda && <button onClick={() => setBusqueda("")} aria-label="Borrar búsqueda" className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={16} /></button>}
                 </div>
                 <div className="flex w-full sm:w-auto items-center gap-3 flex-wrap">
                   <LayoutGroup id="semi-dep">
                     <Segmentado id="dep-sel" etiqueta="Depósito" valor={dep} onChange={setDep} opciones={DEPOSITOS} />
                   </LayoutGroup>
-                  <select value={meses} onChange={(e) => setMeses(Number(e.target.value))} aria-label="Meses para calcular la demanda" className="min-h-[46px] flex-1 sm:flex-none rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm font-bold text-zinc-200 outline-none focus:border-[#FF5A00]/60 cursor-pointer">
+                  <select value={meses} onChange={(e) => setMeses(Number(e.target.value))} aria-label="Meses para calcular la demanda" className="min-h-[46px] flex-1 sm:flex-none rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm font-bold text-zinc-200 outline-none focus:border-cono/60 cursor-pointer">
                     {[1, 2, 3, 4, 5, 6].map((m) => <option key={m} value={m} className="bg-[#111]">Demanda de {m === 1 ? "1 mes" : `${m} meses`}</option>)}
                   </select>
-                  <select value={orden} onChange={(e) => setOrden(e.target.value)} aria-label="Ordenar" className="min-h-[46px] flex-1 sm:flex-none rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm font-bold text-zinc-200 outline-none focus:border-[#FF5A00]/60 cursor-pointer">
+                  <select value={orden} onChange={(e) => setOrden(e.target.value)} aria-label="Ordenar" className="min-h-[46px] flex-1 sm:flex-none rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm font-bold text-zinc-200 outline-none focus:border-cono/60 cursor-pointer">
                     {ORDENES.map((o) => <option key={o.v} value={o.v} className="bg-[#111]">{o.t}</option>)}
                   </select>
                   <div className="flex items-center gap-2" role="group" aria-label="Exportar la lista">
@@ -410,7 +410,7 @@ export default function Semielaborados({ usuarioActual } = {}) {
                       onChange={(e) => setModoExport(e.target.value)}
                       aria-label="Tipo de reporte al exportar"
                       title="Qué incluir en la exportación"
-                      className="min-h-[46px] rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm font-bold text-zinc-200 outline-none focus:border-[#FF5A00]/60 cursor-pointer"
+                      className="min-h-[46px] rounded-xl bg-white/[0.05] border border-white/[0.08] px-3 text-sm font-bold text-zinc-200 outline-none focus:border-cono/60 cursor-pointer"
                     >
                       <option value="completo" className="bg-[#111]">Reporte completo</option>
                       <option value="simple" className="bg-[#111]">Solo demanda</option>
@@ -440,7 +440,7 @@ export default function Semielaborados({ usuarioActual } = {}) {
                     const sel = filtro === p.v;
                     return (
                       <button key={p.v} role="tab" aria-selected={sel} onClick={() => setFiltro(p.v)} className={`relative shrink-0 min-h-[40px] px-4 rounded-full text-sm font-bold cursor-pointer border transition-colors ${sel ? "border-transparent text-black" : "border-white/[0.09] text-zinc-400 hover:text-white bg-white/[0.03]"}`}>
-                        {sel && <motion.span layoutId="semi-pildora-fondo" className={`absolute inset-0 rounded-full ${p.alerta ? "bg-[#FF5A00]" : "bg-[#FFD60A]"}`} transition={{ duration: 0.35, ease: EASE }} />}
+                        {sel && <motion.span layoutId="semi-pildora-fondo" className={`absolute inset-0 rounded-full ${p.alerta ? "bg-cono" : "bg-[#FFD60A]"}`} transition={{ duration: 0.35, ease: EASE }} />}
                         <span className="relative inline-flex items-center gap-2">{p.t}<span className={`tabular-nums text-xs ${sel ? "text-black/70" : "text-zinc-600"}`}>{p.n}</span></span>
                       </button>
                     );
@@ -477,7 +477,7 @@ export default function Semielaborados({ usuarioActual } = {}) {
                         <th className={`${th} text-right`}>Stock {dep === "GENERAL" ? "" : nombreDep}</th>
                         <th className={`${th} text-center w-[170px]`}>
                           <label className="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Tildar o destildar todos los de esta página">
-                            <input type="checkbox" checked={todosMarcados} onChange={(e) => marcarVisibles(e.target.checked)} aria-label="Seguir demanda en todos los de esta página" className="w-4 h-4 accent-[#FF5A00] cursor-pointer" />
+                            <input type="checkbox" checked={todosMarcados} onChange={(e) => marcarVisibles(e.target.checked)} aria-label="Seguir demanda en todos los de esta página" className="w-4 h-4 accent-cono cursor-pointer" />
                             Seguir demanda
                           </label>
                         </th>

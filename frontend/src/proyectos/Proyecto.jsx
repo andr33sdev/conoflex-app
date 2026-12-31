@@ -91,7 +91,7 @@ function ProximoPaso({ p, accion, usuarios }) {
   }
   return (
     <button onClick={abrir} className="group w-full text-left flex items-start gap-3 rounded-xl border border-dashed border-zinc-700 hover:border-zinc-500 p-3 cursor-pointer">
-      <CalendarClock size={18} className={`mt-0.5 shrink-0 ${v?.tarde ? "text-rose-400" : "text-[#FF5A00]"}`} />
+      <CalendarClock size={18} className={`mt-0.5 shrink-0 ${v?.tarde ? "text-rose-400" : "text-cono"}`} />
       <span className="flex-1 min-w-0">
         <span className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Próximo paso</span>
         {p.proximo_paso ? (
@@ -126,12 +126,12 @@ function EnQueQuedo({ p, accion, aviso, usuarios }) {
     <section className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-[#101012] to-[#0a0a0b] p-4 sm:p-5" aria-label="En qué quedó">
       <div className="flex items-center gap-2">
         <h2 className="text-sm font-semibold text-white flex-1">¿En qué quedó?</h2>
-        <button onClick={pedir} disabled={pensando} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#FF5A00]/40 text-[#FF5A00] hover:bg-[#FF5A00]/10 cursor-pointer disabled:opacity-60">
+        <button onClick={pedir} disabled={pensando} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-cono/40 text-cono hover:bg-cono/10 cursor-pointer disabled:opacity-60">
           {pensando ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} Resumen con IA
         </button>
       </div>
       {ia && (
-        <div className="mt-3 rounded-xl border border-[#FF5A00]/30 bg-[#FF5A00]/[0.05] p-3.5 relative">
+        <div className="mt-3 rounded-xl border border-cono/30 bg-cono/[0.05] p-3.5 relative">
           <button onClick={() => setIa(null)} aria-label="Cerrar resumen" className="absolute top-2 right-2 w-7 h-7 grid place-items-center rounded text-zinc-500 hover:text-white cursor-pointer"><X size={14} /></button>
           <p className="text-sm text-zinc-100 leading-relaxed pr-6">{ia.en_que_quedo}</p>
           {ia.sugerencia && <p className="mt-2 text-sm text-[#ffb27a]"><b className="font-semibold">Sugerencia:</b> {ia.sugerencia}</p>}
@@ -201,7 +201,7 @@ export default function Proyecto({ id, onVolver, aviso }) {
   if (error) {
     return (
       <div className="flex-1 grid place-items-center p-6 text-center">
-        <div><p className="text-zinc-300">{error}</p><button onClick={onVolver} className="mt-4 text-sm text-[#FF5A00] cursor-pointer">Volver a la lista</button></div>
+        <div><p className="text-zinc-300">{error}</p><button onClick={onVolver} className="mt-4 text-sm text-cono cursor-pointer">Volver a la lista</button></div>
       </div>
     );
   }
@@ -235,8 +235,8 @@ export default function Proyecto({ id, onVolver, aviso }) {
           </div>
           <nav className="flex gap-1 mt-3 -mb-px overflow-x-auto" aria-label="Secciones">
             {SECCIONES.map(({ id: sid, texto, icono: Icono }) => (
-              <button key={sid} onClick={() => setSeccion(sid)} aria-current={seccion === sid ? "page" : undefined} className={`px-3.5 py-2.5 text-sm font-medium border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${seccion === sid ? "border-[#FF5A00] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
-                <Icono size={15} className={seccion === sid ? "text-[#FF5A00]" : ""} /> {texto}
+              <button key={sid} onClick={() => setSeccion(sid)} aria-current={seccion === sid ? "page" : undefined} className={`px-3.5 py-2.5 text-sm font-medium border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${seccion === sid ? "border-cono text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
+                <Icono size={15} className={seccion === sid ? "text-cono" : ""} /> {texto}
                 {sid === "pruebas" && p.pruebas.length > 0 && <span className="text-[11px] text-zinc-500">{p.pruebas.length}</span>}
                 {sid === "archivos" && p.archivos.length > 0 && <span className="text-[11px] text-zinc-500">{p.archivos.length}</span>}
               </button>

@@ -15,7 +15,7 @@ function Kpi({ icono: Icono, etiqueta, valor, detalle }) {
   return (
     <div className="rounded-2xl border border-zinc-800 bg-[#0a0a0b] p-4 sm:p-5">
       <div className="flex items-center gap-2 text-zinc-500 text-xs font-medium">
-        <Icono size={15} className="text-[#FF5A00]" />
+        <Icono size={15} className="text-cono" />
         {etiqueta}
       </div>
       <div className="mt-2 text-2xl sm:text-3xl font-semibold text-white tracking-tight">{valor}</div>
@@ -53,7 +53,7 @@ export default function Tablero({ aviso }) {
               <button
                 key={p.dias}
                 onClick={() => setDias(p.dias)}
-                className={`px-3 py-1 text-xs font-medium rounded-full cursor-pointer transition-colors ${dias === p.dias ? "bg-[#FF5A00] text-white" : "text-zinc-400 hover:text-zinc-200"}`}
+                className={`px-3 py-1 text-xs font-medium rounded-full cursor-pointer transition-colors ${dias === p.dias ? "bg-cono text-white" : "text-zinc-400 hover:text-zinc-200"}`}
               >
                 {p.texto}
               </button>
@@ -79,7 +79,7 @@ export default function Tablero({ aviso }) {
                 <div className="flex items-end gap-1 h-28">
                   {data.serie.map((s) => (
                     <div key={s.dia} className="flex-1 flex flex-col items-center justify-end group" title={`${s.dia}: ${s.mensajes} mensajes · ${s.clientes} clientes`}>
-                      <div className="w-full rounded-t bg-[#FF5A00]/70 group-hover:bg-[#FF5A00] transition-colors" style={{ height: `${Math.max((s.mensajes / maxSerie) * 100, 4)}%` }} />
+                      <div className="w-full rounded-t bg-cono/70 group-hover:bg-cono transition-colors" style={{ height: `${Math.max((s.mensajes / maxSerie) * 100, 4)}%` }} />
                     </div>
                   ))}
                 </div>

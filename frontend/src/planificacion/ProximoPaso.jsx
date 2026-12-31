@@ -15,7 +15,7 @@ export default function ProximoPaso({ sugerencia, onAccion }) {
           const actual = paso === n;
           return (
             <li key={t} className="flex items-center gap-2">
-              <span className={`w-5 h-5 rounded-full grid place-items-center text-[11px] font-extrabold ${hecho ? "bg-emerald-400 text-black" : actual ? "bg-[#FF5A00] text-black" : "bg-white/[0.08] text-zinc-500"}`}>{hecho ? <Check size={12} strokeWidth={3} /> : n}</span>
+              <span className={`w-5 h-5 rounded-full grid place-items-center text-[11px] font-extrabold ${hecho ? "bg-emerald-400 text-black" : actual ? "bg-cono text-black" : "bg-white/[0.08] text-zinc-500"}`}>{hecho ? <Check size={12} strokeWidth={3} /> : n}</span>
               <span className={`${actual ? "text-white" : "hidden sm:inline " + (hecho ? "text-zinc-400" : "text-zinc-600")}`}>{t}</span>
               {n < PASOS.length && <span className="w-3 sm:w-8 h-px bg-white/[0.1]" />}
             </li>

@@ -9,7 +9,7 @@ import { Pildora } from "./Tilde";
 
 const norm = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const MAX_VISIBLES = 80;
-const campo = "w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.09] px-3.5 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70 transition-colors";
+const campo = "w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.09] px-3.5 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70 transition-colors";
 
 function Seccion({ titulo, nota, children }) {
   return (
@@ -230,7 +230,7 @@ function Cuerpo({ articulo, abierto, onCerrar, onGuardado, onEliminado, toast })
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <p className="text-xs text-zinc-500 flex-1 min-w-[140px]">{resultados.length} {resultados.length === 1 ? "resultado" : "resultados"}{resultados.length > MAX_VISIBLES ? ` · mostrando ${MAX_VISIBLES}` : ""}</p>
                   {sinElegir.length > 0 && (
-                    <button type="button" onClick={tildarTodos} className="min-h-[40px] px-4 rounded-full bg-[#FF5A00]/15 border border-[#FF5A00]/40 text-[13px] font-bold text-[#ff9a63] hover:bg-[#FF5A00]/25 cursor-pointer">
+                    <button type="button" onClick={tildarTodos} className="min-h-[40px] px-4 rounded-full bg-cono/15 border border-cono/40 text-[13px] font-bold text-[#ff9a63] hover:bg-cono/25 cursor-pointer">
                       Tildar los {sinElegir.length} disponibles
                     </button>
                   )}
@@ -247,9 +247,9 @@ function Cuerpo({ articulo, abierto, onCerrar, onGuardado, onEliminado, toast })
                           onClick={() => alternar(s)}
                           role="checkbox"
                           aria-checked={on}
-                          className={`w-full min-h-[52px] rounded-xl border px-3 flex items-center gap-3 text-left transition-colors ${ocupada ? "border-white/[0.05] bg-white/[0.02] opacity-50 cursor-not-allowed" : on ? "border-[#FF5A00]/50 bg-[#FF5A00]/10 cursor-pointer" : "border-white/[0.08] bg-[#131317] hover:border-white/25 cursor-pointer"}`}
+                          className={`w-full min-h-[52px] rounded-xl border px-3 flex items-center gap-3 text-left transition-colors ${ocupada ? "border-white/[0.05] bg-white/[0.02] opacity-50 cursor-not-allowed" : on ? "border-cono/50 bg-cono/10 cursor-pointer" : "border-white/[0.08] bg-[#131317] hover:border-white/25 cursor-pointer"}`}
                         >
-                          <span className={`w-6 h-6 shrink-0 rounded-lg border-2 grid place-items-center ${on ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "border-white/[0.18] text-transparent"}`}><Check size={14} strokeWidth={3.5} /></span>
+                          <span className={`w-6 h-6 shrink-0 rounded-lg border-2 grid place-items-center ${on ? "bg-cono border-cono text-black" : "border-white/[0.18] text-transparent"}`}><Check size={14} strokeWidth={3.5} /></span>
                           <span className="font-mono text-[13px] font-bold text-white shrink-0">{s.codigo}</span>
                           <span className="min-w-0 flex-1 text-sm text-zinc-400 truncate">{s.nombre}</span>
                           {ocupada && <span className="shrink-0 text-[11px] font-bold text-zinc-400 border border-white/[0.12] rounded-full px-2 py-0.5 max-w-[130px] truncate">En {s.articulo_nombre}</span>}

@@ -33,9 +33,9 @@ export default function Archivos({ p, accion, aviso, recargar }) {
         onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
         onDragLeave={() => setArrastrando(false)}
         onDrop={(e) => { e.preventDefault(); setArrastrando(false); subir(e.dataTransfer.files); }}
-        className={`rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${arrastrando ? "border-[#FF5A00] bg-[#FF5A00]/5" : "border-zinc-800"}`}
+        className={`rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${arrastrando ? "border-cono bg-cono/5" : "border-zinc-800"}`}
       >
-        {subiendo ? <Loader2 className="mx-auto animate-spin text-[#FF5A00]" /> : <UploadCloud className="mx-auto text-zinc-500" />}
+        {subiendo ? <Loader2 className="mx-auto animate-spin text-cono" /> : <UploadCloud className="mx-auto text-zinc-500" />}
         <p className="mt-2 text-sm text-zinc-300">Arrastrá fotos, videos, presupuestos o manuales</p>
         <button onClick={() => input.current?.click()} disabled={subiendo} className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-zinc-700 hover:border-zinc-500 text-white cursor-pointer"><ImagePlus size={16} /> Elegir archivos</button>
         <p className="mt-2 text-xs text-zinc-600">Hasta 25 MB cada uno. Las fotos de una prueba se suben desde la prueba.</p>

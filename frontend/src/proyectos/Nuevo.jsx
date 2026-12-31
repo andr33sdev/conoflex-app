@@ -43,7 +43,7 @@ export default function Nuevo({ onCerrar, onCreado, aviso }) {
           {Object.entries(TIPOS).map(([k, t]) => {
             const I = t.icono;
             return (
-              <button key={k} type="button" role="radio" aria-checked={f.tipo === k} onClick={() => setF((x) => ({ ...x, tipo: k }))} title={t.ayuda} className={`rounded-xl border px-2 py-2.5 flex flex-col items-center gap-1 text-xs font-semibold cursor-pointer ${f.tipo === k ? `border-[#FF5A00] ${t.fondo} text-white` : "border-zinc-800 text-zinc-400 hover:border-zinc-600"}`}>
+              <button key={k} type="button" role="radio" aria-checked={f.tipo === k} onClick={() => setF((x) => ({ ...x, tipo: k }))} title={t.ayuda} className={`rounded-xl border px-2 py-2.5 flex flex-col items-center gap-1 text-xs font-semibold cursor-pointer ${f.tipo === k ? `border-cono ${t.fondo} text-white` : "border-zinc-800 text-zinc-400 hover:border-zinc-600"}`}>
                 <I size={18} className={t.color} /> {t.texto}
               </button>
             );
@@ -64,7 +64,7 @@ export default function Nuevo({ onCerrar, onCreado, aviso }) {
               {usuarios.map((u) => {
                 const on = f.interesados.includes(u.id);
                 return (
-                  <button key={u.id} type="button" aria-pressed={on} onClick={() => setF((x) => ({ ...x, interesados: on ? x.interesados.filter((i) => i !== u.id) : [...x.interesados, u.id] }))} className={`px-3 py-1.5 rounded-lg text-xs border cursor-pointer ${on ? "border-[#FF5A00] bg-[#FF5A00]/10 text-white" : "border-zinc-800 text-zinc-400 hover:text-white"}`}>{u.nombre}</button>
+                  <button key={u.id} type="button" aria-pressed={on} onClick={() => setF((x) => ({ ...x, interesados: on ? x.interesados.filter((i) => i !== u.id) : [...x.interesados, u.id] }))} className={`px-3 py-1.5 rounded-lg text-xs border cursor-pointer ${on ? "border-cono bg-cono/10 text-white" : "border-zinc-800 text-zinc-400 hover:text-white"}`}>{u.nombre}</button>
                 );
               })}
             </div>

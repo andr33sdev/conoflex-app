@@ -127,12 +127,12 @@ export default function SugerenciasCompra() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-[#FF5A00]/30">
+      <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-cono/30">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(60%_100%_at_15%_0%,rgba(255,90,0,0.16),transparent_70%),radial-gradient(40%_80%_at_95%_0%,rgba(255,214,10,0.07),transparent_70%)]" />
         <div className="relative max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-40 sm:pb-24">
           <motion.header initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="flex flex-wrap items-end gap-x-6 gap-y-4">
             <div className="mr-auto min-w-0">
-              <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Sugerencias <span className="text-[#FF5A00]">de compra</span></h1>
+              <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Sugerencias <span className="text-cono">de compra</span></h1>
               <p className="mt-2.5 text-[15px] text-zinc-500">
                 {cargando ? "Cargando…" : (<><b className="text-zinc-200 font-bold">{cuentas.PENDIENTE}</b> {cuentas.PENDIENTE === 1 ? "pendiente" : "pendientes"}{urgentes > 0 && <> · <span className="font-bold text-rose-300">{urgentes} {urgentes === 1 ? "urgente" : "urgentes"}</span></>}</>)}
               </p>
@@ -149,7 +149,7 @@ export default function SugerenciasCompra() {
                   const sel = filtro === p.v;
                   return (
                     <button key={p.v} role="tab" aria-selected={sel} onClick={() => setFiltro(p.v)} className={`relative shrink-0 min-h-[40px] px-4 rounded-full text-sm font-bold cursor-pointer border transition-colors ${sel ? "border-transparent text-black" : "border-white/[0.09] text-zinc-400 hover:text-white bg-white/[0.03]"}`}>
-                      {sel && <motion.span layoutId="sug-pildora-fondo" className={`absolute inset-0 rounded-full ${p.alerta ? "bg-[#FF5A00]" : "bg-[#FFD60A]"}`} transition={{ duration: 0.35, ease: EASE }} />}
+                      {sel && <motion.span layoutId="sug-pildora-fondo" className={`absolute inset-0 rounded-full ${p.alerta ? "bg-cono" : "bg-[#FFD60A]"}`} transition={{ duration: 0.35, ease: EASE }} />}
                       <span className="relative inline-flex items-center gap-2">{p.t}<span className={`tabular-nums text-xs ${sel ? "text-black/70" : "text-zinc-600"}`}>{p.n}</span></span>
                     </button>
                   );
@@ -158,7 +158,7 @@ export default function SugerenciasCompra() {
             </LayoutGroup>
             <div className="relative w-full sm:w-72 sm:ml-auto">
               <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
-              <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar…" className="w-full min-h-[44px] rounded-xl bg-white/[0.05] border border-white/[0.08] focus:border-[#FF5A00]/60 pl-10 pr-10 text-[15px] text-white placeholder:text-zinc-600 outline-none transition-colors" />
+              <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar…" className="w-full min-h-[44px] rounded-xl bg-white/[0.05] border border-white/[0.08] focus:border-cono/60 pl-10 pr-10 text-[15px] text-white placeholder:text-zinc-600 outline-none transition-colors" />
               {busqueda && <button onClick={() => setBusqueda("")} aria-label="Borrar búsqueda" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] cursor-pointer"><X size={15} /></button>}
             </div>
           </motion.div>

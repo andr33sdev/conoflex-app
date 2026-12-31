@@ -42,13 +42,13 @@ function RemitoModal({ remito, onClose }) {
         <p className="text-xs text-zinc-400 mb-3 flex items-center justify-center gap-1.5">{nombreDep(remito.desde)} <ArrowRight size={13} /> {nombreDep(remito.hasta)}</p>
         <div ref={qrRef} className="bg-white rounded-xl p-3 w-max mx-auto"><QRCode value={remito.codigo} size={150} /></div>
         <p className="text-[11px] text-zinc-500 mt-3">Código de recepción</p>
-        <p className="text-3xl font-black tracking-[0.3em] text-[#FF5A00] mt-0.5 mb-3">{remito.codigo}</p>
+        <p className="text-3xl font-black tracking-[0.3em] text-cono mt-0.5 mb-3">{remito.codigo}</p>
         <ul className="text-left text-[12px] text-zinc-300 bg-white/[0.03] rounded-lg p-2.5 max-h-40 overflow-y-auto divide-y divide-white/[0.05]">
           {remito.items.map((i) => (
             <li key={i.semielaborado_id} className="flex items-center justify-between py-1"><span className="truncate pr-2">{i.nombre}</span><span className="font-mono font-bold text-white shrink-0">{n0(i.cantidad)}</span></li>
           ))}
         </ul>
-        <button onClick={imprimir} className="mt-4 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#FF5A00] hover:bg-[#ff6d1f] text-black font-bold cursor-pointer"><Printer size={16} /> Imprimir remito</button>
+        <button onClick={imprimir} className="mt-4 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-cono hover:bg-[#ff6d1f] text-black font-bold cursor-pointer"><Printer size={16} /> Imprimir remito</button>
       </div>
     </div>
   );
@@ -158,12 +158,12 @@ export default function MovimientosPlanta() {
 
   return (
     <div className="max-w-[1000px] mx-auto px-4 py-6">
-      <h1 className="text-[32px] sm:text-5xl font-extrabold tracking-tight text-white">Movimientos <span className="text-[#FF5A00]">entre plantas</span></h1>
+      <h1 className="text-[32px] sm:text-5xl font-extrabold tracking-tight text-white">Movimientos <span className="text-cono">entre plantas</span></h1>
       <p className="text-zinc-400 mt-1 mb-5">Mové semielaborados de un depósito a otro con control: sale del origen, viaja con QR y código, y entra al destino al recibirlo.</p>
 
       <div className="flex gap-1 mb-5 p-1 rounded-xl bg-white/[0.05] border border-white/[0.08] w-max">
         {TABS.map(([k, t]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer ${tab === k ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>{t}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer ${tab === k ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>{t}</button>
         ))}
       </div>
 
@@ -171,19 +171,19 @@ export default function MovimientosPlanta() {
         <div className="rounded-2xl border border-white/[0.08] bg-[#111114] p-4 sm:p-5 flex flex-col gap-4">
           <div className="flex items-center gap-3 flex-wrap">
             <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Origen</label>
-            <select value={desde} onChange={(e) => { const v = e.target.value; setDesde(v); setLineas([]); if (v === hasta) setHasta(DEPS.find((d) => d[0] !== v)[0]); }} className="bg-[#18181b] border border-zinc-700 text-white text-sm p-2 rounded-lg outline-none focus:border-[#FF5A00]">
+            <select value={desde} onChange={(e) => { const v = e.target.value; setDesde(v); setLineas([]); if (v === hasta) setHasta(DEPS.find((d) => d[0] !== v)[0]); }} className="bg-[#18181b] border border-zinc-700 text-white text-sm p-2 rounded-lg outline-none focus:border-cono">
               {DEPS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
             <ArrowRight size={16} className="text-zinc-500" />
             <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Destino</label>
-            <select value={hasta} onChange={(e) => setHasta(e.target.value)} className="bg-[#18181b] border border-zinc-700 text-white text-sm p-2 rounded-lg outline-none focus:border-[#FF5A00]">
+            <select value={hasta} onChange={(e) => setHasta(e.target.value)} className="bg-[#18181b] border border-zinc-700 text-white text-sm p-2 rounded-lg outline-none focus:border-cono">
               {DEPS.filter(([v]) => v !== desde).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
           </div>
 
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={`Buscar producto con stock en ${nombreDep(desde)}…`} className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#FF5A00]/50" />
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={`Buscar producto con stock en ${nombreDep(desde)}…`} className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/[0.08] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-cono/50" />
             {busca && (
               <div className="absolute z-10 mt-1 w-full rounded-xl border border-zinc-700 bg-[#161616] shadow-2xl max-h-64 overflow-y-auto">
                 {resultados.length === 0 ? <p className="px-3 py-2.5 text-sm text-zinc-500">Sin productos con stock acá.</p> : resultados.map((s) => (
@@ -203,7 +203,7 @@ export default function MovimientosPlanta() {
               {lineas.map((l) => (
                 <div key={l.semielaborado_id} className="flex items-center gap-3 px-3 py-2">
                   <div className="min-w-0 flex-1"><span className="font-mono text-[11px] text-zinc-500">{l.codigo}</span> <span className="text-sm text-white">{l.nombre}</span><span className="block text-[11px] text-zinc-500">en {nombreDep(desde)} hay {n0(l.hay)}</span></div>
-                  <input type="number" inputMode="numeric" min="1" max={l.hay} value={l.cantidad} onChange={(e) => setCant(l.semielaborado_id, e.target.value)} className={`w-24 text-right bg-[#18181b] border rounded-lg px-2 py-1.5 text-sm text-white outline-none ${Number(l.cantidad) > l.hay || !(Number(l.cantidad) > 0) ? "border-rose-500/60" : "border-zinc-700 focus:border-[#FF5A00]"}`} />
+                  <input type="number" inputMode="numeric" min="1" max={l.hay} value={l.cantidad} onChange={(e) => setCant(l.semielaborado_id, e.target.value)} className={`w-24 text-right bg-[#18181b] border rounded-lg px-2 py-1.5 text-sm text-white outline-none ${Number(l.cantidad) > l.hay || !(Number(l.cantidad) > 0) ? "border-rose-500/60" : "border-zinc-700 focus:border-cono"}`} />
                   <button onClick={() => quitar(l.semielaborado_id)} className="w-8 h-8 grid place-items-center rounded-lg text-zinc-500 hover:text-rose-400 cursor-pointer"><Trash2 size={15} /></button>
                 </div>
               ))}
@@ -213,7 +213,7 @@ export default function MovimientosPlanta() {
           {msg && <p className="text-sm text-rose-300">{msg}</p>}
           <div className="flex items-center justify-between gap-3">
             <p className="text-[12px] text-zinc-500">{lineas.length} producto{lineas.length === 1 ? "" : "s"} · {n0(lineas.reduce((a, l) => a + (Number(l.cantidad) || 0), 0))} unidades</p>
-            <button onClick={crear} disabled={!valido || creando} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF5A00] hover:bg-[#ff6d1f] text-black font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default">
+            <button onClick={crear} disabled={!valido || creando} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cono hover:bg-[#ff6d1f] text-black font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default">
               {creando ? <Loader2 size={16} className="animate-spin" /> : <QrCode size={16} />} Armar y generar QR
             </button>
           </div>
@@ -253,8 +253,8 @@ export default function MovimientosPlanta() {
               )}
               <div className="flex items-center gap-3 text-[11px] text-zinc-600"><div className="flex-1 h-px bg-white/[0.08]" /> o con el código <div className="flex-1 h-px bg-white/[0.08]" /></div>
               <div className="flex items-end gap-2">
-                <input value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="6 dígitos" className="flex-1 text-center tracking-[0.3em] font-mono text-xl bg-[#18181b] border border-zinc-700 focus:border-[#FF5A00] rounded-xl px-3 py-2.5 text-white outline-none" />
-                <button onClick={() => buscarCodigo(codigo)} disabled={!/^\d{6}$/.test(codigo)} className="px-4 py-2.5 rounded-xl bg-[#FF5A00] hover:bg-[#ff6d1f] text-black font-bold cursor-pointer disabled:opacity-40">Buscar</button>
+                <input value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="6 dígitos" className="flex-1 text-center tracking-[0.3em] font-mono text-xl bg-[#18181b] border border-zinc-700 focus:border-cono rounded-xl px-3 py-2.5 text-white outline-none" />
+                <button onClick={() => buscarCodigo(codigo)} disabled={!/^\d{6}$/.test(codigo)} className="px-4 py-2.5 rounded-xl bg-cono hover:bg-[#ff6d1f] text-black font-bold cursor-pointer disabled:opacity-40">Buscar</button>
               </div>
               {recMsg && <p className={`text-sm text-center ${/recibido/i.test(recMsg) ? "text-emerald-300" : "text-rose-300"}`}>{recMsg}</p>}
             </>

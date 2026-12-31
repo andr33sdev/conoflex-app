@@ -137,7 +137,7 @@ function Prueba({ x, p, accion, aviso, recargar, usuarios, yo, onEditar }) {
               <ImagenPrivada id={a.id} alt={a.nombre} className="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-xl border border-zinc-800" />
             </button>
           ))}
-          <button onClick={() => input.current?.click()} disabled={subiendo} className="shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl border-2 border-dashed border-zinc-700 hover:border-[#FF5A00] text-zinc-500 hover:text-[#FF5A00] grid place-items-center cursor-pointer" aria-label="Agregar fotos">
+          <button onClick={() => input.current?.click()} disabled={subiendo} className="shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl border-2 border-dashed border-zinc-700 hover:border-cono text-zinc-500 hover:text-cono grid place-items-center cursor-pointer" aria-label="Agregar fotos">
             {subiendo ? <Loader2 className="animate-spin" /> : <span className="flex flex-col items-center gap-1 text-xs"><Camera size={20} /> Fotos</span>}
           </button>
           <input ref={input} type="file" accept="image/*,video/*,.pdf" multiple className="hidden" onChange={(ev) => subir(ev.target.files)} />
@@ -182,7 +182,7 @@ function Prueba({ x, p, accion, aviso, recargar, usuarios, yo, onEditar }) {
         <form onSubmit={comentar} className="flex gap-2">
           <label className="relative flex-1">
             <MessageSquare size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" />
-            <input value={comentario} onChange={(ev) => setComentario(ev.target.value)} placeholder="Comentar esta prueba" aria-label="Comentario" className="w-full bg-black border border-zinc-800 focus:border-[#FF5A00] rounded-xl pl-9 pr-3 py-2 text-sm text-white outline-none" />
+            <input value={comentario} onChange={(ev) => setComentario(ev.target.value)} placeholder="Comentar esta prueba" aria-label="Comentario" className="w-full bg-black border border-zinc-800 focus:border-cono rounded-xl pl-9 pr-3 py-2 text-sm text-white outline-none" />
           </label>
           <button type="submit" disabled={!comentario.trim()} aria-label="Enviar comentario" className="w-10 h-10 grid place-items-center rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white cursor-pointer disabled:opacity-40"><Send size={15} /></button>
         </form>

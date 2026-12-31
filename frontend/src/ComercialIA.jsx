@@ -29,14 +29,14 @@ export default function ComercialIA() {
     <div className="flex-1 flex flex-col h-full min-h-0 bg-[#050505] text-zinc-100 overflow-hidden relative font-sans">
       <header className="px-4 sm:px-6 pt-4 sm:pt-5 border-b border-zinc-800 bg-[#080808] shrink-0">
         <div className="flex items-baseline gap-3 flex-wrap">
-          <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">Comercial <span className="text-[#FF5A00]">IA</span></h1>
+          <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">Comercial <span className="text-cono">IA</span></h1>
           <p className="text-sm text-zinc-500">Consultas, productos y precios en un solo lugar</p>
         </div>
         <nav className="flex gap-1 mt-3 -mb-px overflow-x-auto" aria-label="Secciones">
           {TABS.map(({ id, texto, icono: Icono }) => (
-            <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} className={`px-4 py-2.5 text-sm font-medium border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${tab === id ? "border-[#FF5A00] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
-              <Icono size={16} className={tab === id ? "text-[#FF5A00]" : ""} /> {texto}
-              {id === "consultas" && cuentaMails > 0 && <span className="text-[11px] font-semibold bg-[#FF5A00] text-black rounded-full px-1.5 min-w-[18px] text-center">{cuentaMails}</span>}
+            <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} className={`px-4 py-2.5 text-sm font-medium border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${tab === id ? "border-cono text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
+              <Icono size={16} className={tab === id ? "text-cono" : ""} /> {texto}
+              {id === "consultas" && cuentaMails > 0 && <span className="text-[11px] font-semibold bg-cono text-black rounded-full px-1.5 min-w-[18px] text-center">{cuentaMails}</span>}
             </button>
           ))}
         </nav>

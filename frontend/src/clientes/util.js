@@ -23,7 +23,7 @@ export function idProvincia(nombre, provincias) {
 }
 
 export const PRIORIDAD = {
-  1: { t: "Ir ya", barra: "bg-[#FF5A00]", chip: "bg-[#FF5A00]/15 text-[#ff8a4d] border-[#FF5A00]/40" },
+  1: { t: "Ir ya", barra: "bg-cono", chip: "bg-cono/15 text-[#ff8a4d] border-cono/40" },
   2: { t: "Interesante", barra: "bg-[#FFD60A]", chip: "bg-[#FFD60A]/10 text-[#FFD60A] border-[#FFD60A]/30" },
   3: { t: "A futuro", barra: "bg-zinc-600", chip: "bg-white/[0.05] text-zinc-400 border-white/[0.1]" },
 };
@@ -52,7 +52,7 @@ export function reloj(o) {
   if (d === null) return o.fecha ? { t: o.fecha, clase: "text-zinc-300 border-white/[0.1] bg-white/[0.04]" } : null;
   const verbo = o.fecha_tipo === "cierre" ? "Cierra" : o.fecha_tipo === "inicio" ? "Empieza" : "Fecha";
   const t = d < 0 ? `Pasó hace ${-d} ${-d === 1 ? "día" : "días"}` : d === 0 ? `${verbo} hoy` : d === 1 ? `${verbo} mañana` : `${verbo} en ${d} días`;
-  const clase = d < 0 ? "text-zinc-500 border-white/[0.08] bg-white/[0.03]" : d <= 3 ? "text-rose-300 border-rose-500/40 bg-rose-500/12" : d <= 10 ? "text-[#ff8a4d] border-[#FF5A00]/40 bg-[#FF5A00]/12" : "text-[#FFD60A] border-[#FFD60A]/30 bg-[#FFD60A]/10";
+  const clase = d < 0 ? "text-zinc-500 border-white/[0.08] bg-white/[0.03]" : d <= 3 ? "text-rose-300 border-rose-500/40 bg-rose-500/12" : d <= 10 ? "text-[#ff8a4d] border-cono/40 bg-cono/12" : "text-[#FFD60A] border-[#FFD60A]/30 bg-[#FFD60A]/10";
   return { t, clase, dias: d };
 }
 

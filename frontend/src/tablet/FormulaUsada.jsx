@@ -83,7 +83,7 @@ export default function FormulaUsada({ lineas, setLineas, original, version, por
                   <p className="text-base font-bold text-white truncate">{l.nombre || l.codigo}</p>
                   <div className="mt-2 flex items-stretch gap-2">
                     <button type="button" onClick={() => sumar(l, -pasoDe(kg, porTachada))} aria-label={`Restar a ${l.nombre || l.codigo}`} className="w-14 min-h-[52px] rounded-xl bg-white/[0.07] text-zinc-200 grid place-items-center active:bg-white/[0.15] cursor-pointer"><Minus size={22} /></button>
-                    <div className="flex-1 min-w-0 flex items-center justify-center rounded-xl bg-[#0f0f12] border border-white/[0.12] focus-within:border-[#FF5A00]">
+                    <div className="flex-1 min-w-0 flex items-center justify-center rounded-xl bg-[#0f0f12] border border-white/[0.12] focus-within:border-cono">
                       <input value={l.kg} onChange={(e) => cambiarKg(l.mp_id, e.target.value)} inputMode="decimal" aria-label={`Kg de ${l.nombre || l.codigo}`} className="w-full min-w-0 bg-transparent text-center text-2xl font-extrabold text-white tabular-nums py-2 focus:outline-none" />
                       <span className="pr-3 text-sm font-bold text-zinc-500">kg</span>
                     </div>
@@ -109,7 +109,7 @@ export default function FormulaUsada({ lineas, setLineas, original, version, por
                 <div className="pt-3">
                   <div className="relative">
                     <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
-                    <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar material…" className="w-full min-h-[52px] rounded-xl bg-[#17171c] border border-white/[0.1] pl-11 pr-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]" />
+                    <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar material…" className="w-full min-h-[52px] rounded-xl bg-[#17171c] border border-white/[0.1] pl-11 pr-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono" />
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {candidatas.map((m) => (

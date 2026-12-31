@@ -166,7 +166,7 @@ export default function FirmaSolicitudPublica({
               <h1 className="text-xs font-black tracking-widest uppercase text-white  ">
                 SOLICITUD DE COMPRA • SC-{String(solicitud.id).padStart(5, "0")}
               </h1>
-              <p className="text-[10px] text-[#FF5A00] font-bold uppercase tracking-wider">
+              <p className="text-[10px] text-cono font-bold uppercase tracking-wider">
                 {tituloCargo}
               </p>
             </div>
@@ -273,7 +273,7 @@ export default function FirmaSolicitudPublica({
                 type="button"
                 disabled={guardando || !haFirmado}
                 onClick={guardarFirma}
-                className="w-full mt-4 bg-[#FF5A00] hover:bg-[#ff6e1f] disabled:opacity-40 text-white font-bold uppercase tracking-widest text-xs py-3 rounded-xl transition-all cursor-pointer shadow-lg flex items-center justify-center gap-2"
+                className="w-full mt-4 bg-cono hover:bg-[#ff6e1f] disabled:opacity-40 text-white font-bold uppercase tracking-widest text-xs py-3 rounded-xl transition-all cursor-pointer shadow-lg flex items-center justify-center gap-2"
               >
                 <CheckCircle2 size={16} />
                 <span>

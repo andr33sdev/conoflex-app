@@ -52,7 +52,7 @@ function Tarjeta({ a, lanzado, onAbrir, onAprobar, onSoltarCard }) {
           <span className="text-[15px] font-extrabold text-white tabular-nums leading-none">{num(cant)}<span className="text-[11px] font-bold text-zinc-500 ml-0.5">u</span></span>
           {a.operario ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] pl-0.5 pr-2 py-0.5">
-              <span className="w-4 h-4 rounded-full grid place-items-center text-[8px] font-extrabold bg-gradient-to-br from-[#FF5A00] to-[#ff8a4d] text-black">{iniciales(a.operario)}</span>
+              <span className="w-4 h-4 rounded-full grid place-items-center text-[8px] font-extrabold bg-gradient-to-br from-cono to-[#ff8a4d] text-black">{iniciales(a.operario)}</span>
               <span className="text-[11px] font-semibold text-zinc-300 max-w-[110px] truncate">{a.operario}</span>
             </span>
           ) : (
@@ -84,9 +84,9 @@ function Celda({ asigs, lanzado, sinProd, onAbrir, onAprobar, turno, maqId, onSo
   if (sinProd) return <div {...attrs} className="rounded-2xl border border-white/[0.05] bg-white/[0.015] grid place-items-center text-[12px] text-zinc-600 min-h-[76px]">No se produce</div>;
   if (!asigs.length)
     return (
-      <button {...attrs} onClick={onAbrir} className="group w-full h-full min-h-[76px] rounded-2xl border border-dashed border-white/[0.12] hover:border-[#FF5A00]/60 hover:bg-[#FF5A00]/[0.05] grid place-items-center cursor-pointer transition-colors">
+      <button {...attrs} onClick={onAbrir} className="group w-full h-full min-h-[76px] rounded-2xl border border-dashed border-white/[0.12] hover:border-cono/60 hover:bg-cono/[0.05] grid place-items-center cursor-pointer transition-colors">
         <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-zinc-600 group-hover:text-[#ff8a4d] transition-colors">
-          <span className="w-5 h-5 rounded-full grid place-items-center border border-white/[0.14] group-hover:border-[#FF5A00]/60 text-lg leading-none pb-0.5">+</span> Libre
+          <span className="w-5 h-5 rounded-full grid place-items-center border border-white/[0.14] group-hover:border-cono/60 text-lg leading-none pb-0.5">+</span> Libre
         </span>
       </button>
     );
@@ -266,11 +266,11 @@ export default function VistaDia({ plan, maquinas, onAbrirTurno, onCambio, onMaq
           const conCosas = plan.asignaciones.some((a) => a.fecha === fecha);
           return (
             <motion.button key={fecha} whileTap={{ scale: 0.95 }} onClick={() => setElegido(fecha)}
-              className={`relative shrink-0 min-w-[62px] py-2.5 rounded-2xl border text-center cursor-pointer transition-colors ${sel ? "bg-gradient-to-b from-[#FF5A00] to-[#e64e00] border-[#FF5A00] text-black shadow-[0_10px_26px_-8px_rgba(255,90,0,0.6)]" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]"}`}>
+              className={`relative shrink-0 min-w-[62px] py-2.5 rounded-2xl border text-center cursor-pointer transition-colors ${sel ? "bg-gradient-to-b from-cono to-[#e64e00] border-cono text-black shadow-[0_10px_26px_-8px_rgba(255,90,0,0.6)]" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.08]"}`}>
               <span className="block text-[11px] font-extrabold uppercase">{diaCorto(fecha)}</span>
               <span className={`block text-xl font-extrabold tabular-nums leading-tight ${sel ? "text-black" : "text-white"}`}>{diaMes(fecha).split(" ")[0]}</span>
-              {fecha === hoy && <span className={`absolute top-1 right-1.5 text-[8px] font-extrabold ${sel ? "text-black/70" : "text-[#FF5A00]"}`}>HOY</span>}
-              {conCosas && !sel && <span className="absolute left-1/2 -translate-x-1/2 bottom-1.5 w-1 h-1 rounded-full bg-[#FF5A00]" />}
+              {fecha === hoy && <span className={`absolute top-1 right-1.5 text-[8px] font-extrabold ${sel ? "text-black/70" : "text-cono"}`}>HOY</span>}
+              {conCosas && !sel && <span className="absolute left-1/2 -translate-x-1/2 bottom-1.5 w-1 h-1 rounded-full bg-cono" />}
             </motion.button>
           );
         })}

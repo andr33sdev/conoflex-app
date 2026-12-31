@@ -109,7 +109,7 @@ function useEscape(activo, fn) {
 
 const TONOS = {
   gris: "bg-white/[0.06] text-zinc-300 border-white/[0.08]",
-  naranja: "bg-[#FF5A00]/12 text-[#ff8a4d] border-[#FF5A00]/30",
+  naranja: "bg-cono/12 text-[#ff8a4d] border-cono/30",
   amarillo: "bg-[#FFD60A]/12 text-[#FFD60A] border-[#FFD60A]/30",
   verde: "bg-emerald-500/12 text-emerald-300 border-emerald-500/30",
   rojo: "bg-rose-500/12 text-rose-300 border-rose-500/30",
@@ -129,7 +129,7 @@ export function Barra({ total, hecho = 0, asignado = 0 }) {
   const pct = (v) => (total > 0 ? Math.min(100, (v / total) * 100) : 0);
   return (
     <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden relative">
-      <motion.div className="absolute inset-y-0 left-0 bg-[#FF5A00]/35" initial={{ width: 0 }} animate={{ width: `${pct(asignado)}%` }} transition={{ duration: 0.6, ease: suave }} />
+      <motion.div className="absolute inset-y-0 left-0 bg-cono/35" initial={{ width: 0 }} animate={{ width: `${pct(asignado)}%` }} transition={{ duration: 0.6, ease: suave }} />
       <motion.div className="absolute inset-y-0 left-0 bg-emerald-400" initial={{ width: 0 }} animate={{ width: `${pct(hecho)}%` }} transition={{ duration: 0.6, ease: suave }} />
     </div>
   );
@@ -137,7 +137,7 @@ export function Barra({ total, hecho = 0, asignado = 0 }) {
 
 const BOTONES = {
   primario: "bg-[#FFD60A] text-black hover:bg-white shadow-[0_8px_24px_rgba(255,214,10,0.18)]",
-  naranja: "bg-[#FF5A00] text-black hover:bg-[#ff7a30]",
+  naranja: "bg-cono text-black hover:bg-[#ff7a30]",
   suave: "bg-white/[0.06] text-zinc-100 hover:bg-white/[0.11] border border-white/[0.08]",
   peligro: "bg-rose-500/12 text-rose-300 hover:bg-rose-500/20 border border-rose-500/30",
   fantasma: "text-zinc-400 hover:text-white hover:bg-white/[0.06]",

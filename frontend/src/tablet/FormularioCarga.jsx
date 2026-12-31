@@ -36,7 +36,7 @@ const variantes = {
   sale: (dir) => ({ opacity: 0, x: dir * -64, scale: 0.985, filter: "blur(6px)", transition: { duration: 0.24, ease: EASE } }),
 };
 
-const campoTexto = "w-full min-h-[64px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 text-xl font-bold text-white placeholder:text-zinc-700 focus:outline-none focus:border-[#FF5A00]";
+const campoTexto = "w-full min-h-[64px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 text-xl font-bold text-white placeholder:text-zinc-700 focus:outline-none focus:border-cono";
 
 // Dos botones grandes: "sí, es lo que se indicó" / "no, cambiar".
 function SiNo({ si, no, cambiando, onSi, onNo }) {
@@ -242,7 +242,7 @@ function Cuerpo({ a, operarios, onCerrar, onGuardado, toast }) {
         {otroNombre && (
           <div className="flex flex-wrap gap-2">
             {nombres.map((o) => (
-              <button key={o} type="button" onClick={() => { set("operario")(o); setOtroNombre(otra); }} className={`min-h-[52px] px-5 rounded-2xl text-base font-bold border transition-colors cursor-pointer ${f.operario === o ? "bg-[#FF5A00] text-black border-[#FF5A00]" : "bg-[#17171c] text-zinc-200 border-white/[0.1] hover:border-white/30"}`}>
+              <button key={o} type="button" onClick={() => { set("operario")(o); setOtroNombre(otra); }} className={`min-h-[52px] px-5 rounded-2xl text-base font-bold border transition-colors cursor-pointer ${f.operario === o ? "bg-cono text-black border-cono" : "bg-[#17171c] text-zinc-200 border-white/[0.1] hover:border-white/30"}`}>
                 {o}
               </button>
             ))}

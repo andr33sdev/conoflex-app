@@ -28,7 +28,7 @@ function Aviso({ h, onCambiar, ocupado }) {
   return (
     <li className={`py-4 ${abierto ? "" : "opacity-55"}`}>
       <div className="flex gap-3">
-        <span className={`mt-[7px] w-2 h-2 shrink-0 ${h.severidad === "ALTA" && abierto ? "bg-[#FF5A00]" : "bg-zinc-600"}`} aria-hidden="true" />
+        <span className={`mt-[7px] w-2 h-2 shrink-0 ${h.severidad === "ALTA" && abierto ? "bg-cono" : "bg-zinc-600"}`} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-zinc-500">{meta}</p>
           <p className="mt-1 text-[15px] font-semibold text-white leading-snug break-words">{h.titulo}</p>
@@ -44,7 +44,7 @@ function Aviso({ h, onCambiar, ocupado }) {
           {abierto && !justificando && (
             <div className="mt-2.5 flex flex-wrap gap-1.5 -ml-1">
               {TIPOS_CON_DIA.has(h.tipo) && h.operario && h.fecha && (
-                <button onClick={() => abrirDiaEnAsistencia(h)} disabled={ocupado} className={`${btn} bg-[#FF5A00] text-white hover:bg-[#ff6e1f]`}>Abrir el día</button>
+                <button onClick={() => abrirDiaEnAsistencia(h)} disabled={ocupado} className={`${btn} bg-cono text-white hover:bg-[#ff6e1f]`}>Abrir el día</button>
               )}
               {h.tipo === "POSIBLE_FALTA" && (
                 <button onClick={() => setJustificando(true)} disabled={ocupado} className={`${btn} bg-white text-black hover:bg-zinc-200`}>Justificar falta</button>

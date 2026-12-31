@@ -48,7 +48,7 @@ export default function CostoMP({ m, onGuardado }) {
       <form onSubmit={guardar} className="flex flex-col gap-2">
         <label htmlFor={`costo-${m.id}`} className="text-sm text-zinc-400">US$ por {abrev(m.unidad_medida)} (dejalo vacío para quitarlo)</label>
         <div className="flex gap-2">
-          <input id={`costo-${m.id}`} autoFocus inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="Ej: 2,60" className="flex-1 min-h-[46px] rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-[#FF5A00]/60 px-3 text-white outline-none" />
+          <input id={`costo-${m.id}`} autoFocus inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="Ej: 2,60" className="flex-1 min-h-[46px] rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-cono/60 px-3 text-white outline-none" />
           <button type="submit" disabled={guardando} aria-label="Guardar costo" className="min-h-[46px] px-4 rounded-xl bg-[#FFD60A] text-black font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50">
             {guardando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} strokeWidth={3} />}
           </button>

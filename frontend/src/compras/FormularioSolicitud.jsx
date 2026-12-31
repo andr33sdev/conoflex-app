@@ -92,11 +92,11 @@ export default function FormularioSolicitud({ abierto, solicitud, materias, prov
     >
       <div className="w-full sm:w-56 mb-6">
         <Etiqueta>Fecha de emisión</Etiqueta>
-        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.1] px-3 text-[15px] font-semibold text-white outline-none focus:border-[#FF5A00]/70 [color-scheme:dark]" />
+        <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.1] px-3 text-[15px] font-semibold text-white outline-none focus:border-cono/70 [color-scheme:dark]" />
       </div>
 
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-base font-extrabold text-white flex items-center gap-2"><Boxes size={17} className="text-[#FF5A00]" /> Artículos a solicitar <span className="text-zinc-500 font-bold">({items.length})</span></h3>
+        <h3 className="text-base font-extrabold text-white flex items-center gap-2"><Boxes size={17} className="text-cono" /> Artículos a solicitar <span className="text-zinc-500 font-bold">({items.length})</span></h3>
         <button onClick={() => setItems((l) => [...l, nuevaFila()])} className="min-h-[40px] px-3.5 rounded-xl bg-[#FFD60A]/10 text-[#FFD60A] hover:bg-[#FFD60A]/20 text-sm font-extrabold inline-flex items-center gap-1.5 cursor-pointer"><Plus size={16} /> Agregar</button>
       </div>
 
@@ -121,7 +121,7 @@ export default function FormularioSolicitud({ abierto, solicitud, materias, prov
               <Autocompletar etiqueta="Proveedor sugerido" valor={i.proveedor} icono={Building2} placeholder="Buscar proveedor…" opciones={opcionesProv} onTexto={(t) => cambiar(i.k, { proveedor: t })} onElegir={(o) => cambiar(i.k, { proveedor: o.valor.nombre })} />
               <div>
                 <Etiqueta>Cantidad</Etiqueta>
-                <input type="number" inputMode="decimal" step="0.01" min="0" value={i.cantidad_solicitada} onChange={(e) => cambiar(i.k, { cantidad_solicitada: e.target.value })} className="w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.1] px-3 text-[15px] font-extrabold text-white text-right tabular-nums outline-none focus:border-[#FF5A00]/70" />
+                <input type="number" inputMode="decimal" step="0.01" min="0" value={i.cantidad_solicitada} onChange={(e) => cambiar(i.k, { cantidad_solicitada: e.target.value })} className="w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.1] px-3 text-[15px] font-extrabold text-white text-right tabular-nums outline-none focus:border-cono/70" />
               </div>
             </div>
             <div className="mt-4">

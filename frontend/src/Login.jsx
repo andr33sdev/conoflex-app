@@ -130,7 +130,7 @@ export default function Login({ onLogin }) {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full h-12 bg-white/[0.04] border border-white/10 rounded-xl text-white pl-11 pr-4 text-[15px] focus:outline-none focus:border-[#FF5A00] focus:bg-white/[0.06] transition-colors"
+                  className="w-full h-12 bg-white/[0.04] border border-white/10 rounded-xl text-white pl-11 pr-4 text-[15px] focus:outline-none focus:border-cono focus:bg-white/[0.06] transition-colors"
                   placeholder="nombre@conoflex.com.ar"
                 />
               </div>
@@ -151,7 +151,7 @@ export default function Login({ onLogin }) {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-12 bg-white/[0.04] border border-white/10 rounded-xl text-white pl-11 pr-12 text-[15px] focus:outline-none focus:border-[#FF5A00] focus:bg-white/[0.06] transition-colors"
+                  className="w-full h-12 bg-white/[0.04] border border-white/10 rounded-xl text-white pl-11 pr-12 text-[15px] focus:outline-none focus:border-cono focus:bg-white/[0.06] transition-colors"
                   placeholder="Tu contraseña"
                 />
                 <button
@@ -179,7 +179,7 @@ export default function Login({ onLogin }) {
             <button
               type="submit"
               disabled={loading || !email || !password}
-              className="cf-brillo w-full h-12 rounded-xl bg-[#FF5A00] hover:bg-[#ff6d1f] text-black font-bold text-[15px] flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="cf-brillo w-full h-12 rounded-xl bg-cono hover:bg-[#ff6d1f] text-black font-bold text-[15px] flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {loading ? (
                 "Verificando…"

@@ -81,9 +81,9 @@ export default function Archivos({ p, accion, aviso, recargar }) {
         onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
         onDragLeave={() => setArrastrando(false)}
         onDrop={(e) => { e.preventDefault(); setArrastrando(false); subir(e.dataTransfer.files); }}
-        className={`rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${arrastrando ? "border-[#FF5A00] bg-[#FF5A00]/5" : "border-zinc-800"}`}
+        className={`rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${arrastrando ? "border-cono bg-cono/5" : "border-zinc-800"}`}
       >
-        {subiendo ? <Loader2 className="mx-auto animate-spin text-[#FF5A00]" /> : <UploadCloud className="mx-auto text-zinc-500" />}
+        {subiendo ? <Loader2 className="mx-auto animate-spin text-cono" /> : <UploadCloud className="mx-auto text-zinc-500" />}
         <p className="mt-2 text-sm text-zinc-300">Arrastrá fotos, renders, planos (PDF, DWG, STEP) o documentos</p>
         <button onClick={() => input.current?.click()} disabled={subiendo} className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-zinc-700 hover:border-zinc-500 text-white cursor-pointer"><ImagePlus size={16} /> Elegir archivos</button>
         <p className="mt-2 text-xs text-zinc-600">Hasta 25 MB cada uno. Desde el celular podés sacar la foto directamente.</p>
@@ -93,7 +93,7 @@ export default function Archivos({ p, accion, aviso, recargar }) {
       {p.archivos.length > 0 && (
         <div className="mt-5 flex gap-1.5 flex-wrap">
           {[["TODOS", "Todos"], ["OFICIAL", "Oficiales"], ...tipos.map((t) => [t, TIPOS_ARCHIVO[t]])].map(([k, t]) => (
-            <button key={k} onClick={() => setFiltro(k)} className={`px-3 py-1.5 rounded-lg text-sm cursor-pointer border ${filtro === k ? "border-[#FF5A00] text-white bg-[#FF5A00]/10" : "border-zinc-800 text-zinc-400 hover:text-white"}`}>{t}</button>
+            <button key={k} onClick={() => setFiltro(k)} className={`px-3 py-1.5 rounded-lg text-sm cursor-pointer border ${filtro === k ? "border-cono text-white bg-cono/10" : "border-zinc-800 text-zinc-400 hover:text-white"}`}>{t}</button>
           ))}
         </div>
       )}
@@ -118,7 +118,7 @@ export default function Archivos({ p, accion, aviso, recargar }) {
                   {p.etapas.map((e) => <option key={e.etapa} value={e.etapa}>{NOMBRE_ETAPA[e.etapa]}</option>)}
                 </select>
               </div>
-              <input defaultValue={a.descripcion || ""} onBlur={(e) => e.target.value !== (a.descripcion || "") && editar(a, { descripcion: e.target.value })} placeholder="Descripción" aria-label="Descripción" className="mt-2 w-full bg-black border border-zinc-800 focus:border-[#FF5A00] rounded-lg px-2 py-1.5 text-xs text-zinc-200 outline-none" />
+              <input defaultValue={a.descripcion || ""} onBlur={(e) => e.target.value !== (a.descripcion || "") && editar(a, { descripcion: e.target.value })} placeholder="Descripción" aria-label="Descripción" className="mt-2 w-full bg-black border border-zinc-800 focus:border-cono rounded-lg px-2 py-1.5 text-xs text-zinc-200 outline-none" />
               <div className="mt-2 flex items-center gap-1">
                 <button onClick={() => editar(a, { es_oficial: !a.es_oficial }, a.es_oficial ? "Ya no es la imagen oficial." : "Marcada como imagen oficial 2D/3D aprobada.")} title="Imagen 2D/3D oficial aprobada antes de la primera producción" className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs cursor-pointer ${a.es_oficial ? "text-emerald-300 bg-emerald-500/10" : "text-zinc-400 hover:text-white hover:bg-zinc-900"}`}><BadgeCheck size={14} /> {a.es_oficial ? "Oficial" : "Marcar oficial"}</button>
                 {a.tiene_miniatura && p.portada_id !== a.id && <button onClick={() => editar(a, { portada: true }, "Portada cambiada.")} title="Usar de portada" aria-label="Usar de portada" className="w-8 h-8 grid place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 cursor-pointer"><Star size={14} /></button>}

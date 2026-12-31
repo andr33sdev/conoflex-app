@@ -299,7 +299,7 @@ export default function ClientesNuevos() {
             <button onClick={() => setVista(null)} className="min-h-[40px] px-3.5 rounded-xl bg-white/10 font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-white/20"><RotateCcw size={14} /> Volver a la última</button>
           </div>
         )}
-        {base.fallo_reciente && !vista && <div role="alert" className="mb-4 rounded-2xl border border-[#FF5A00]/30 bg-[#FF5A00]/10 px-4 py-3 text-sm text-orange-100">La última búsqueda no pudo completarse: {base.fallo_reciente} Te muestro la anterior.</div>}
+        {base.fallo_reciente && !vista && <div role="alert" className="mb-4 rounded-2xl border border-cono/30 bg-cono/10 px-4 py-3 text-sm text-orange-100">La última búsqueda no pudo completarse: {base.fallo_reciente} Te muestro la anterior.</div>}
         <Resumen texto={r.resumen} />
         {r.segmentos_sin_resultado?.length > 0 && <p className="mt-3 text-sm text-[#ff8a4d]">No pude buscar: {r.segmentos_sin_resultado.join(", ")}. Probá de nuevo para completarlo.</p>}
         {ops.length === 0 ? (
@@ -378,12 +378,12 @@ export default function ClientesNuevos() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-[#FF5A00]/30">
+      <div className="h-full overflow-y-auto custom-scrollbar bg-black text-zinc-200 relative selection:bg-cono/30">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(60%_100%_at_15%_0%,rgba(255,90,0,0.16),transparent_70%),radial-gradient(40%_80%_at_95%_0%,rgba(255,214,10,0.07),transparent_70%)]" />
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-9 pb-24">
           <motion.header initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }} className="flex flex-wrap items-end gap-x-6 gap-y-4">
             <div className="mr-auto min-w-0">
-              <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Clientes <span className="text-[#FF5A00]">nuevos</span></h1>
+              <h1 className="text-[34px] sm:text-5xl font-extrabold tracking-tight text-white leading-none">Clientes <span className="text-cono">nuevos</span></h1>
               <p className="mt-2.5 text-[15px] text-zinc-500">{subtitulo}</p>
             </div>
             <div className="flex items-center gap-2.5">
@@ -415,7 +415,7 @@ export default function ClientesNuevos() {
                   <button key={p.v} role="tab" aria-selected={sel} onClick={() => setPestaña(p.v)} className={`relative shrink-0 min-h-[46px] px-4 text-[15px] font-bold cursor-pointer transition-colors ${sel ? "text-white" : "text-zinc-500 hover:text-zinc-200"}`}>
                     {p.t}
                     {p.v === "seguimiento" && seg.length > 0 && <span className="ml-1.5 text-xs tabular-nums text-[#FFD60A]">{seg.length}</span>}
-                    {sel && <motion.span layoutId="cn-subrayado" className="absolute left-3 right-3 -bottom-px h-[3px] rounded-full bg-[#FF5A00]" transition={{ duration: 0.3, ease: EASE }} />}
+                    {sel && <motion.span layoutId="cn-subrayado" className="absolute left-3 right-3 -bottom-px h-[3px] rounded-full bg-cono" transition={{ duration: 0.3, ease: EASE }} />}
                   </button>
                 );
               })}
@@ -435,7 +435,7 @@ export default function ClientesNuevos() {
 function Buscando({ trabajo }) {
   return (
     <div className="rounded-3xl border border-white/[0.08] bg-[#0d0d10] p-8 sm:p-10 text-center" role="status">
-      <div className="mx-auto w-16 h-16 rounded-2xl bg-[#FF5A00]/15 grid place-items-center text-[#FF5A00]"><Radar size={30} className="animate-pulse" /></div>
+      <div className="mx-auto w-16 h-16 rounded-2xl bg-cono/15 grid place-items-center text-cono"><Radar size={30} className="animate-pulse" /></div>
       <p className="mt-5 text-xl font-extrabold text-white">Saliendo a buscar…</p>
       <p className="mt-1.5 text-[15px] text-zinc-400">{trabajo?.progreso || "Empezando…"}</p>
       <p className="mt-4 text-sm text-zinc-600">Tarda entre uno y dos minutos. Podés dejar esta pantalla abierta.</p>

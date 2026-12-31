@@ -475,7 +475,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
           <div className="flex items-center gap-1 rounded-xl bg-white/[0.05] border border-white/[0.07] p-0.5">
             {ZOOMS.map((z) => (
               <button key={z.id} onClick={() => setZoomId(z.id)}
-                className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors cursor-pointer ${zoom.id === z.id ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>
+                className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors cursor-pointer ${zoom.id === z.id ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>
                 {z.label}
               </button>
             ))}
@@ -503,7 +503,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
             <div style={{ height: RULER_H }} className="relative border-b border-white/[0.07]">
               {dias.map((d, i) => (
                 <div key={d} style={{ left: i * 24 * px, width: 24 * px }}
-                  className={`absolute top-0 h-[26px] flex items-center justify-center text-[12px] font-extrabold capitalize border-l border-white/[0.06] ${d === hoy ? "text-[#ff8a4d] bg-[#FF5A00]/[0.06]" : "text-zinc-200"}`}>
+                  className={`absolute top-0 h-[26px] flex items-center justify-center text-[12px] font-extrabold capitalize border-l border-white/[0.06] ${d === hoy ? "text-[#ff8a4d] bg-cono/[0.06]" : "text-zinc-200"}`}>
                   <span className="truncate px-1">{nombreDia(d)} {diaMes(d)}</span>
                 </div>
               ))}
@@ -597,8 +597,8 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
 
             {/* Línea de ahora */}
             {nowLeft >= 0 && (
-              <div style={{ left: nowLeft, top: RULER_H }} className="absolute bottom-0 w-px bg-[#FF5A00] z-20 pointer-events-none">
-                <span className="absolute -top-1 -left-1 w-2 h-2 rounded-full bg-[#FF5A00]" />
+              <div style={{ left: nowLeft, top: RULER_H }} className="absolute bottom-0 w-px bg-cono z-20 pointer-events-none">
+                <span className="absolute -top-1 -left-1 w-2 h-2 rounded-full bg-cono" />
               </div>
             )}
           </div>
@@ -610,7 +610,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
         {LEYENDA.map(([k, t]) => (
           <span key={k} className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: COLOR[k] }} />{t}</span>
         ))}
-        <span className="inline-flex items-center gap-1.5 ml-auto text-zinc-500"><span className="w-2.5 h-2.5 rounded-full bg-[#FF5A00]" /> Ahora</span>
+        <span className="inline-flex items-center gap-1.5 ml-auto text-zinc-500"><span className="w-2.5 h-2.5 rounded-full bg-cono" /> Ahora</span>
       </div>
 
       {/* Confirmación de cambio de cantidad al estirar/achicar una barra */}
@@ -621,7 +621,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
             <motion.div initial={{ scale: 0.92, y: 12, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ type: "spring", stiffness: 440, damping: 34 }}
               className="relative w-full max-w-sm rounded-3xl border border-white/[0.1] bg-[#141418] p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
               <div className="flex items-center gap-3 mb-4">
-                <span className="w-11 h-11 rounded-2xl grid place-items-center bg-[#FF5A00]/15 text-[#FF5A00]"><MoveHorizontal size={20} /></span>
+                <span className="w-11 h-11 rounded-2xl grid place-items-center bg-cono/15 text-cono"><MoveHorizontal size={20} /></span>
                 <div className="min-w-0">
                   <h3 className="text-[16px] font-extrabold text-white leading-tight">{confirmCant.newCant > confirmCant.cant ? "Estirar la producción" : "Achicar la producción"}</h3>
                   <p className="text-[12px] text-zinc-500">Cantidad según el tiempo por pieza de la receta.</p>
@@ -791,7 +791,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                       style={nuevoEvento.tipo === t.id ? { background: t.c } : undefined}>{t.label.replace(" de máquina", "").replace("Cambio de ", "Cambio ")}</button>
                   ))}
                 </div>
-                <input autoFocus value={nuevoEvento.titulo} onChange={(e) => setNuevoEvento((v) => ({ ...v, titulo: e.target.value }))} placeholder={tipoDe(nuevoEvento.tipo).label} className="w-full min-h-[46px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-3.5 text-[15px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/60" />
+                <input autoFocus value={nuevoEvento.titulo} onChange={(e) => setNuevoEvento((v) => ({ ...v, titulo: e.target.value }))} placeholder={tipoDe(nuevoEvento.tipo).label} className="w-full min-h-[46px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-3.5 text-[15px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/60" />
                 <div className="grid grid-cols-2 gap-2.5">
                   <select value={nuevoEvento.maquina_id ?? ""} onChange={(e) => setNuevoEvento((v) => ({ ...v, maquina_id: e.target.value ? Number(e.target.value) : null }))} className="min-h-[46px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-3 text-[14px] font-semibold text-white focus:outline-none cursor-pointer">
                     {maquinas.filter((m) => m.activa).map((m) => <option key={m.id} value={m.id} className="bg-[#141418]">{m.nombre}</option>)}
@@ -802,7 +802,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                 </div>
                 <div className="flex rounded-2xl border border-white/[0.1] bg-white/[0.04] p-1">
                   {["DIA", "NOCHE"].map((t) => (
-                    <button key={t} onClick={() => setNuevoEvento((v) => ({ ...v, turno: t }))} className={`flex-1 min-h-[38px] rounded-xl text-[13px] font-bold cursor-pointer transition-colors ${nuevoEvento.turno === t ? "bg-[#FF5A00] text-black" : "text-zinc-400"}`}>{t === "DIA" ? "Día" : "Noche"}</button>
+                    <button key={t} onClick={() => setNuevoEvento((v) => ({ ...v, turno: t }))} className={`flex-1 min-h-[38px] rounded-xl text-[13px] font-bold cursor-pointer transition-colors ${nuevoEvento.turno === t ? "bg-cono text-black" : "text-zinc-400"}`}>{t === "DIA" ? "Día" : "Noche"}</button>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -846,7 +846,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
                     style={popup.tipo === t.id ? { background: t.c } : undefined}>{t.label.replace(" de máquina", "").replace("Cambio de ", "Cambio ")}</button>
                 ))}
               </div>
-              <input autoFocus value={popup.titulo} onChange={(e) => setPopup((p) => ({ ...p, titulo: e.target.value }))} placeholder={tipoDe(popup.tipo).label} className="w-full min-h-[40px] rounded-xl bg-[#111114] border border-white/[0.1] px-3 text-[14px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/60 mb-2" />
+              <input autoFocus value={popup.titulo} onChange={(e) => setPopup((p) => ({ ...p, titulo: e.target.value }))} placeholder={tipoDe(popup.tipo).label} className="w-full min-h-[40px] rounded-xl bg-[#111114] border border-white/[0.1] px-3 text-[14px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/60 mb-2" />
               <div className="grid grid-cols-2 gap-2 mb-3">
                 <div className="flex items-center justify-between rounded-xl bg-white/[0.04] border border-white/[0.07] pl-2.5 pr-1 py-1.5">
                   <div><p className="text-[9px] font-bold uppercase text-zinc-500">Inicio</p><p className="text-[14px] font-extrabold text-white tabular-nums">{relojDe(popup.turno, popup.inicio_min)}</p></div>
@@ -865,7 +865,7 @@ export default function GanttSemana({ plan, maquinas, onCambio, toast }) {
               </div>
               <div className="flex gap-2">
                 <button onClick={() => setPopup(null)} className="flex-1 min-h-[38px] rounded-xl text-[13px] font-bold text-zinc-300 bg-white/[0.05] border border-white/[0.08] hover:bg-white/[0.1] cursor-pointer transition-colors">Cancelar</button>
-                <button onClick={crearDesdePopup} disabled={guardando} className="flex-1 min-h-[38px] rounded-xl text-[13px] font-extrabold text-black bg-[#FF5A00] hover:brightness-110 disabled:opacity-60 cursor-pointer transition-all">Generar</button>
+                <button onClick={crearDesdePopup} disabled={guardando} className="flex-1 min-h-[38px] rounded-xl text-[13px] font-extrabold text-black bg-cono hover:brightness-110 disabled:opacity-60 cursor-pointer transition-all">Generar</button>
               </div>
             </motion.div>
           </>

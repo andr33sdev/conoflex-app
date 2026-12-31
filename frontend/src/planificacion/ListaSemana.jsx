@@ -88,7 +88,7 @@ function Renglon({ item, i, onCambio, toast }) {
               )}
               {editando ? (
                 <div className="mt-3 flex items-center gap-2">
-                  <input type="number" inputMode="numeric" min="1" value={cant} onChange={(e) => setCant(e.target.value)} onKeyDown={(e) => e.key === "Enter" && guardar()} autoFocus className="w-28 min-h-[40px] rounded-xl bg-[#17171c] border border-white/[0.12] px-3 text-sm text-white focus:outline-none focus:border-[#FF5A00]/70" />
+                  <input type="number" inputMode="numeric" min="1" value={cant} onChange={(e) => setCant(e.target.value)} onKeyDown={(e) => e.key === "Enter" && guardar()} autoFocus className="w-28 min-h-[40px] rounded-xl bg-[#17171c] border border-white/[0.12] px-3 text-sm text-white focus:outline-none focus:border-cono/70" />
                   <Boton variante="naranja" onClick={guardar} disabled={ocupado} icono={Check}>Guardar</Boton>
                   <Boton variante="fantasma" onClick={() => { setEditando(false); setCant(String(item.cantidad_semana)); }} icono={X} aria-label="Cancelar" />
                 </div>

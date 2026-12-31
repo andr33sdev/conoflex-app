@@ -11,12 +11,14 @@ import {
   ChevronDown,
   Moon,
   Sun,
+  Palette,
+  Check,
 } from "lucide-react";
 
 import logo from "./assets/logo.svg";
 import CommandPalette from "./CommandPalette";
 import Campanita from "./Campanita";
-import { cambiarTema, useTema } from "./tema";
+import { cambiarTema, useTema, cambiarAcento, useAcento, ACENTOS } from "./tema";
 import {
   GRUPOS,
   INICIO,
@@ -60,7 +62,7 @@ function NavItem({ item, activo, colapsado, onClick }) {
       {activo && (
         <motion.span
           layoutId="nav-activo"
-          className="absolute inset-0 rounded-xl bg-[#FF5A00]/[0.13] ring-1 ring-inset ring-[#FF5A00]/25"
+          className="absolute inset-0 rounded-xl bg-cono/[0.13] ring-1 ring-inset ring-cono/25"
           transition={{ type: "spring", stiffness: 500, damping: 40 }}
         />
       )}
@@ -69,7 +71,7 @@ function NavItem({ item, activo, colapsado, onClick }) {
       )}
       <Icon
         size={18}
-        className={`relative shrink-0 ${activo ? "text-[#FF5A00]" : ""}`}
+        className={`relative shrink-0 ${activo ? "text-cono" : ""}`}
       />
       {!colapsado && <span className="relative truncate">{item.label}</span>}
       {!colapsado && item.highlight && !activo && (
@@ -169,10 +171,46 @@ function BotonTema() {
       onClick={async () => setError(!(await cambiarTema(claro ? "oscuro" : "claro")))}
       title={error ? "No pude guardar tu preferencia en el servidor; queda solo en este dispositivo" : claro ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
       aria-label={claro ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
-      className={`p-2 rounded-lg transition-colors hover:bg-white/[0.06] ${error ? "text-amber-400" : "text-zinc-500 hover:text-[#FF5A00]"}`}
+      className={`p-2 rounded-lg transition-colors hover:bg-white/[0.06] ${error ? "text-amber-400" : "text-zinc-500 hover:text-cono"}`}
     >
       {claro ? <Moon size={17} /> : <Sun size={17} />}
     </button>
+  );
+}
+
+function SelectorAcento() {
+  const acento = useAcento();
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setAbierto((v) => !v)}
+        title="Color de acento"
+        aria-label="Elegir color de acento"
+        className="p-2 rounded-lg transition-colors hover:bg-white/[0.06] text-zinc-500 hover:text-cono"
+      >
+        <Palette size={17} />
+      </button>
+      {abierto && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setAbierto(false)} />
+          <div className="absolute bottom-full right-0 mb-2 z-50 flex gap-1.5 p-2 rounded-xl bg-[#17171c] border border-white/[0.1] shadow-xl">
+            {Object.entries(ACENTOS).map(([clave, color]) => (
+              <button
+                key={clave}
+                onClick={async () => { await cambiarAcento(clave); setAbierto(false); }}
+                title={clave}
+                aria-label={`Acento ${clave}`}
+                className="w-6 h-6 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                style={{ backgroundColor: color, outline: acento === clave ? "2px solid #fff" : "none", outlineOffset: "2px" }}
+              >
+                {acento === clave && <Check size={13} className="text-white" />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -181,7 +219,7 @@ function Usuario({ usuario, onLogout, colapsado }) {
     <div
       className={`p-3 border-t border-white/[0.06] ${colapsado ? "flex flex-col items-center gap-2" : "flex items-center gap-3"}`}
     >
-      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FF5A00] to-[#c23f00] grid place-items-center text-[13px] font-bold text-black shrink-0">
+      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cono to-[#c23f00] grid place-items-center text-[13px] font-bold text-black shrink-0">
         {iniciales(usuario.nombre || usuario.email)}
       </div>
       {!colapsado && (
@@ -194,6 +232,7 @@ function Usuario({ usuario, onLogout, colapsado }) {
           </p>
         </div>
       )}
+      <SelectorAcento />
       <BotonTema />
       <button
         onClick={onLogout}
@@ -275,7 +314,7 @@ export default function Layout({
   }, [recientes, items]);
 
   return (
-    <div className="h-dvh w-full flex bg-[#0a0a0c] text-zinc-100 font-sans antialiased overflow-hidden selection:bg-[#FF5A00]/30 selection:text-white print:h-auto print:block print:bg-white print:overflow-visible">
+    <div className="h-dvh w-full flex bg-[#0a0a0c] text-zinc-100 font-sans antialiased overflow-hidden selection:bg-cono/30 selection:text-white print:h-auto print:block print:bg-white print:overflow-visible">
       {/* ESCRITORIO: menú fijo */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 bg-[#0e0e11] border-r border-white/[0.06] transition-[width] duration-300 ease-out print:hidden ${colapsado ? "w-[76px]" : "w-[268px]"}`}
@@ -432,9 +471,9 @@ export default function Layout({
                 className={`relative flex flex-col items-center justify-center gap-1 py-2 min-h-[56px] ${activo ? "text-white" : "text-zinc-500"}`}
               >
                 {activo && (
-                  <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-[#FF5A00]" />
+                  <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-cono" />
                 )}
-                <Icon size={20} className={activo ? "text-[#FF5A00]" : ""} />
+                <Icon size={20} className={activo ? "text-cono" : ""} />
                 <span className="text-[10.5px] font-medium max-w-full px-1 truncate">
                   {it.corto || it.label}
                 </span>

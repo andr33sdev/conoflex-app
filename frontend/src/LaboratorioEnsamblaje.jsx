@@ -757,7 +757,7 @@ export default function LaboratorioEnsamblaje() {
             {/* Header Modal */}
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="font-extrabold italic text-slate-900 flex items-center gap-2 text-lg">
-                <PenTool size={20} className="text-[#FF5A00]" /> CREADOR DE
+                <PenTool size={20} className="text-cono" /> CREADOR DE
                 GRÁFICA
               </h3>
               <button
@@ -778,12 +778,12 @@ export default function LaboratorioEnsamblaje() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={agregarTexto}
-                      className="bg-white border border-slate-200 hover:border-[#FF5A00] p-3 rounded-xl flex flex-col items-center gap-2 transition shadow-sm"
+                      className="bg-white border border-slate-200 hover:border-cono p-3 rounded-xl flex flex-col items-center gap-2 transition shadow-sm"
                     >
                       <Type size={20} className="text-slate-600" />
                       <span className="text-[10px] font-bold">TEXTO</span>
                     </button>
-                    <label className="bg-white border border-slate-200 hover:border-[#FF5A00] p-3 rounded-xl flex flex-col items-center gap-2 transition shadow-sm cursor-pointer">
+                    <label className="bg-white border border-slate-200 hover:border-cono p-3 rounded-xl flex flex-col items-center gap-2 transition shadow-sm cursor-pointer">
                       <ImagePlus size={20} className="text-slate-600" />
                       <span className="text-[10px] font-bold">IMAGEN</span>
                       <input
@@ -815,7 +815,7 @@ export default function LaboratorioEnsamblaje() {
                 {capaActiva ? (
                   <div className="space-y-4 pt-4 border-t border-slate-200">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#FF5A00] uppercase tracking-widest">
+                      <span className="text-xs font-bold text-cono uppercase tracking-widest">
                         Editar Selección
                       </span>
                       <button
@@ -834,7 +834,7 @@ export default function LaboratorioEnsamblaje() {
                           onChange={(e) =>
                             updateCapaActiva("content", e.target.value)
                           }
-                          className="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-bold focus:border-[#FF5A00] outline-none"
+                          className="w-full border border-slate-300 rounded-lg p-2.5 text-sm font-bold focus:border-cono outline-none"
                         />
                         <select
                           value={capaActiva.font}
@@ -878,7 +878,7 @@ export default function LaboratorioEnsamblaje() {
                         onChange={(e) =>
                           updateCapaActiva("scale", parseFloat(e.target.value))
                         }
-                        className="w-full accent-[#FF5A00]"
+                        className="w-full accent-cono"
                       />
                     </div>
 
@@ -894,7 +894,7 @@ export default function LaboratorioEnsamblaje() {
                         onChange={(e) =>
                           updateCapaActiva("rotation", parseInt(e.target.value))
                         }
-                        className="w-full accent-[#FF5A00]"
+                        className="w-full accent-cono"
                       />
                     </div>
                   </div>
@@ -925,7 +925,7 @@ export default function LaboratorioEnsamblaje() {
                     <div
                       key={capa.id}
                       onPointerDown={(e) => onPointerDownLayer(e, capa.id)}
-                      className={`absolute cursor-move select-none ${capaActivaId === capa.id ? "ring-2 ring-dashed ring-[#FF5A00] ring-offset-2" : ""}`}
+                      className={`absolute cursor-move select-none ${capaActivaId === capa.id ? "ring-2 ring-dashed ring-cono ring-offset-2" : ""}`}
                       style={{
                         left: capa.x,
                         top: capa.y,
@@ -964,7 +964,7 @@ export default function LaboratorioEnsamblaje() {
               </button>
               <button
                 onClick={generarGraficaYAplicar}
-                className="px-8 py-2.5 rounded-xl text-xs font-bold text-white bg-[#FF5A00] hover:bg-[#e14f00] shadow-md transition flex items-center gap-2"
+                className="px-8 py-2.5 rounded-xl text-xs font-bold text-white bg-cono hover:bg-[#e14f00] shadow-md transition flex items-center gap-2"
               >
                 <CheckCircle2 size={16} /> APLICAR AL MODELO
               </button>
@@ -977,7 +977,7 @@ export default function LaboratorioEnsamblaje() {
       <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20 shadow-xl">
         <div className="p-6 border-b border-slate-200 bg-white flex flex-col justify-center h-28">
           <h2 className="text-xl font-extrabold italic text-slate-900 uppercase tracking-tighter flex items-center gap-2">
-            <Wrench size={22} className="text-[#FF5A00]" /> PERSONALIZADOR 3D
+            <Wrench size={22} className="text-cono" /> PERSONALIZADOR 3D
           </h2>
           <p className="text-xs text-slate-500 font-medium tracking-wide mt-1">
             Diseñá tu producto a medida.
@@ -1002,14 +1002,14 @@ export default function LaboratorioEnsamblaje() {
                   className={`border p-4 rounded-xl flex items-center gap-4 text-left transition-all group ${
                     isAdded
                       ? "bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed"
-                      : "bg-white hover:bg-slate-50 border-slate-200 hover:border-[#FF5A00] cursor-pointer shadow-sm hover:shadow-md"
+                      : "bg-white hover:bg-slate-50 border-slate-200 hover:border-cono cursor-pointer shadow-sm hover:shadow-md"
                   }`}
                 >
                   <div
                     className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                       isAdded
                         ? "bg-slate-200 text-slate-400"
-                        : "bg-[#FF5A00]/10 text-[#FF5A00] group-hover:bg-[#FF5A00] group-hover:text-white"
+                        : "bg-cono/10 text-cono group-hover:bg-cono group-hover:text-white"
                     }`}
                   >
                     {item.tipo === "BASE" ? (
@@ -1070,7 +1070,7 @@ export default function LaboratorioEnsamblaje() {
         <div className="absolute top-6 right-6 z-10 bg-white/95 border border-slate-200 backdrop-blur-xl p-5 rounded-2xl shadow-xl min-w-[280px] pointer-events-none transition-transform">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
             <span className="text-[11px] font-black tracking-widest text-slate-800 uppercase flex items-center gap-2">
-              <ShoppingCart size={14} className="text-[#FF5A00]" /> RESUMEN DE
+              <ShoppingCart size={14} className="text-cono" /> RESUMEN DE
               ORDEN
             </span>
           </div>
@@ -1095,7 +1095,7 @@ export default function LaboratorioEnsamblaje() {
               </span>
             </div>
             <div
-              className={`flex justify-between items-center ${tieneGrafica ? "text-[#FF5A00]" : "text-slate-400 line-through"}`}
+              className={`flex justify-between items-center ${tieneGrafica ? "text-cono" : "text-slate-400 line-through"}`}
             >
               <span className="flex items-center gap-1.5">
                 <Sparkles size={12} /> Impresión Vinilo
@@ -1152,7 +1152,7 @@ export default function LaboratorioEnsamblaje() {
                       style={{ backgroundColor: col.hex }}
                       className={`w-5 h-5 rounded-full border transition-all cursor-pointer ${
                         colorActivoPaleta === col.hex
-                          ? "ring-2 ring-[#FF5A00] ring-offset-2 scale-110 border-transparent"
+                          ? "ring-2 ring-cono ring-offset-2 scale-110 border-transparent"
                           : "border-slate-300 hover:scale-110 opacity-80 hover:opacity-100"
                       }`}
                     />
@@ -1182,7 +1182,7 @@ export default function LaboratorioEnsamblaje() {
 
                 <span className="text-slate-300 text-xs px-1">ó</span>
 
-                <label className="bg-[#FF5A00] hover:bg-[#ff6e1f] text-white px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition shadow-md">
+                <label className="bg-cono hover:bg-[#ff6e1f] text-white px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition shadow-md">
                   <ImageIcon size={14} /> SUBIR LOGO
                   <input
                     type="file"

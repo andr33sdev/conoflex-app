@@ -31,8 +31,8 @@ export default function Nuevo({ onCerrar, onCreado, aviso }) {
             { id: "NUEVO", t: "Producto nuevo", d: "Circuito completo del R.032", i: Sparkles },
             { id: "MODIFICACION", t: "Modificación", d: "Cambio menor en uno existente", i: Wrench },
           ].map(({ id, t, d, i: I }) => (
-            <button key={id} type="button" role="radio" aria-checked={f.tipo === id} onClick={() => setF((x) => ({ ...x, tipo: id }))} className={`text-left rounded-xl border p-3 cursor-pointer ${f.tipo === id ? "border-[#FF5A00] bg-[#FF5A00]/10" : "border-zinc-800 hover:border-zinc-600"}`}>
-              <I size={18} className={f.tipo === id ? "text-[#FF5A00]" : "text-zinc-500"} />
+            <button key={id} type="button" role="radio" aria-checked={f.tipo === id} onClick={() => setF((x) => ({ ...x, tipo: id }))} className={`text-left rounded-xl border p-3 cursor-pointer ${f.tipo === id ? "border-cono bg-cono/10" : "border-zinc-800 hover:border-zinc-600"}`}>
+              <I size={18} className={f.tipo === id ? "text-cono" : "text-zinc-500"} />
               <span className="block mt-2 text-sm font-semibold text-white">{t}</span>
               <span className="block text-xs text-zinc-500">{d}</span>
             </button>

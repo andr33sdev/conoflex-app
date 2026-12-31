@@ -32,5 +32,5 @@ export async function subirForm(path, fd, method = "POST") {
   return json;
 }
 
-export const campo = "w-full bg-[#0b0b0c] border border-zinc-800 focus:border-[#FF5A00] focus:ring-1 focus:ring-[#FF5A00]/40 rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 transition-colors";
+export const campo = "w-full bg-[#0b0b0c] border border-zinc-800 focus:border-cono focus:ring-1 focus:ring-cono/40 rounded-lg px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 transition-colors";
 export const etiqueta = "block text-xs font-medium text-zinc-400 mb-1.5";

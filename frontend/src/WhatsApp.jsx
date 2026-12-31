@@ -56,8 +56,8 @@ export default function WhatsApp() {
         </div>
         <nav className="flex gap-1 mt-3 -mb-px overflow-x-auto" aria-label="Secciones">
           {TABS.map(({ id, texto, icono: Icono }) => (
-            <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} className={`px-4 py-2.5 text-sm font-medium border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${tab === id ? "border-[#FF5A00] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
-              <Icono size={16} className={tab === id ? "text-[#FF5A00]" : ""} /> {texto}
+            <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} className={`px-4 py-2.5 text-sm font-medium border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${tab === id ? "border-cono text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
+              <Icono size={16} className={tab === id ? "text-cono" : ""} /> {texto}
             </button>
           ))}
         </nav>

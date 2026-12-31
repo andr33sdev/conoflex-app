@@ -155,7 +155,7 @@ export default function Connie() {
                 className={`flex w-full cf-msg ${esUsuario ? "justify-end" : "justify-start"}`}
               >
                 {esUsuario ? (
-                  <div className="max-w-[88%] sm:max-w-[75%] bg-[#FF5A00] text-black font-medium text-[15px] leading-relaxed px-4 py-2.5 rounded-2xl rounded-br-md break-words whitespace-pre-wrap">
+                  <div className="max-w-[88%] sm:max-w-[75%] bg-cono text-black font-medium text-[15px] leading-relaxed px-4 py-2.5 rounded-2xl rounded-br-md break-words whitespace-pre-wrap">
                     {m.texto}
                   </div>
                 ) : (
@@ -218,7 +218,7 @@ export default function Connie() {
                   <button
                     key={s}
                     onClick={() => enviar(s)}
-                    className="text-left text-[13.5px] px-3.5 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-zinc-300 hover:border-[#FF5A00]/60 hover:text-white hover:bg-[#FF5A00]/[0.07]"
+                    className="text-left text-[13.5px] px-3.5 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-zinc-300 hover:border-cono/60 hover:text-white hover:bg-cono/[0.07]"
                   >
                     {s}
                   </button>
@@ -236,7 +236,7 @@ export default function Connie() {
                 {[0, 1, 2].map((n) => (
                   <span
                     key={n}
-                    className="w-2 h-2 rounded-full bg-[#FF5A00] cf-punto"
+                    className="w-2 h-2 rounded-full bg-cono cf-punto"
                     style={{ animationDelay: `${n * 0.15}s` }}
                   />
                 ))}
@@ -248,7 +248,7 @@ export default function Connie() {
       </div>
 
       <div className="shrink-0 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0a0a0c] border-t border-white/[0.06]">
-        <div className="w-full max-w-[820px] mx-auto flex items-center gap-2 bg-[#131317] border border-white/10 focus-within:border-[#FF5A00] rounded-2xl pl-4 pr-2 h-14 transition-colors">
+        <div className="w-full max-w-[820px] mx-auto flex items-center gap-2 bg-[#131317] border border-white/10 focus-within:border-cono rounded-2xl pl-4 pr-2 h-14 transition-colors">
           <input
             type="text"
             value={inputChat}
@@ -261,7 +261,7 @@ export default function Connie() {
             onClick={() => enviar()}
             disabled={enviando || !inputChat.trim()}
             aria-label="Enviar"
-            className="w-10 h-10 grid place-items-center rounded-xl bg-[#FF5A00] hover:bg-[#ff6d1f] text-black disabled:bg-white/10 disabled:text-zinc-600 disabled:cursor-not-allowed shrink-0"
+            className="w-10 h-10 grid place-items-center rounded-xl bg-cono hover:bg-[#ff6d1f] text-black disabled:bg-white/10 disabled:text-zinc-600 disabled:cursor-not-allowed shrink-0"
           >
             <ArrowUp size={19} strokeWidth={2.5} />
           </button>

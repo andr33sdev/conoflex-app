@@ -83,7 +83,7 @@ function Variantes({ r, abierto, alternar, busqueda }) {
             {r.variantes.map((v) => {
               const marca = t && (norm(v.codigo).includes(t) || norm(v.nombre).includes(t));
               return (
-                <li key={v.id} title={v.nombre} className={`mt-1 rounded-lg border px-2 py-1 text-[12px] font-bold font-mono ${marca ? "border-[#FF5A00]/60 bg-[#FF5A00]/15 text-[#ffb386]" : "border-white/[0.09] bg-white/[0.04] text-zinc-300"}`}>{v.codigo}</li>
+                <li key={v.id} title={v.nombre} className={`mt-1 rounded-lg border px-2 py-1 text-[12px] font-bold font-mono ${marca ? "border-cono/60 bg-cono/15 text-[#ffb386]" : "border-white/[0.09] bg-white/[0.04] text-zinc-300"}`}>{v.codigo}</li>
               );
             })}
           </motion.ul>
@@ -95,7 +95,7 @@ function Variantes({ r, abierto, alternar, busqueda }) {
 
 function Sello({ nombre }) {
   return (
-    <span aria-hidden className="shrink-0 min-w-11 h-11 px-2 rounded-xl bg-gradient-to-br from-[#FF5A00]/25 to-[#FFD60A]/10 border border-[#FF5A00]/25 grid place-items-center text-[13px] font-extrabold text-[#ffb386] tabular-nums tracking-tight">
+    <span aria-hidden className="shrink-0 min-w-11 h-11 px-2 rounded-xl bg-gradient-to-br from-cono/25 to-[#FFD60A]/10 border border-cono/25 grid place-items-center text-[13px] font-extrabold text-[#ffb386] tabular-nums tracking-tight">
       {sello(nombre)}
     </span>
   );
@@ -134,7 +134,7 @@ function Tabla({ cambiados, recien, filas, admin, seleccion, alternar, alternarT
                   initial={i < 14 ? { opacity: 0, y: 8 } : false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25, delay: i < 14 ? i * 0.025 : 0, ease: suave }}
-                  className={`group transition-colors duration-700 ${sel ? "bg-[#FF5A00]/[0.07]" : cambiados.has(r.id) ? "bg-[#FFD60A]/[0.06]" : recien.has(r.id) ? "bg-emerald-500/[0.10]" : "hover:bg-white/[0.025]"}`}
+                  className={`group transition-colors duration-700 ${sel ? "bg-cono/[0.07]" : cambiados.has(r.id) ? "bg-[#FFD60A]/[0.06]" : recien.has(r.id) ? "bg-emerald-500/[0.10]" : "hover:bg-white/[0.025]"}`}
                 >
                   {admin && (
                     <td className={`sticky left-0 z-10 border-b border-white/[0.05] ${fondo}`}>
@@ -184,7 +184,7 @@ function Tarjetas({ cambiados, recien, filas, admin, seleccion, alternar, cambia
             initial={i < 8 ? { opacity: 0, y: 14 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: i < 8 ? i * 0.04 : 0, ease: suave }}
-            className={`rounded-3xl border p-4 transition-colors duration-700 ${sel ? "border-[#FF5A00]/50 bg-[#FF5A00]/[0.06]" : cambiados.has(r.id) ? "border-[#FFD60A]/50 bg-[#FFD60A]/[0.05]" : recien.has(r.id) ? "border-emerald-400/50 bg-emerald-500/[0.07]" : "border-white/[0.08] bg-gradient-to-b from-[#141418] to-[#111114]"}`}
+            className={`rounded-3xl border p-4 transition-colors duration-700 ${sel ? "border-cono/50 bg-cono/[0.06]" : cambiados.has(r.id) ? "border-[#FFD60A]/50 bg-[#FFD60A]/[0.05]" : recien.has(r.id) ? "border-emerald-400/50 bg-emerald-500/[0.07]" : "border-white/[0.08] bg-gradient-to-b from-[#141418] to-[#111114]"}`}
           >
             <div className="flex items-start gap-3">
               {admin && <Casilla on={sel} onChange={() => alternar(r.id)} etiqueta={`Seleccionar ${r.nombre}`} tam="h-11 w-11 shrink-0" />}
@@ -252,9 +252,9 @@ function BarraSeleccion({ cantidad, onLimpiar, onAplicar, ocupado, subida }) {
       transition={{ duration: 0.32, ease: suave }}
       className={`fixed z-[60] left-3 right-3 ${subida ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))] lg:bottom-28" : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6"} lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:w-[min(760px,calc(100vw-8rem))]`}
     >
-      <div className="rounded-3xl border border-[#FF5A00]/40 bg-[#17120f]/95 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] p-4">
+      <div className="rounded-3xl border border-cono/40 bg-[#17120f]/95 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] p-4">
         <div className="flex items-center gap-3">
-          <span className="min-w-9 h-9 px-2 rounded-full bg-[#FF5A00] text-black text-base font-extrabold grid place-items-center tabular-nums">{cantidad}</span>
+          <span className="min-w-9 h-9 px-2 rounded-full bg-cono text-black text-base font-extrabold grid place-items-center tabular-nums">{cantidad}</span>
           <p className="flex-1 text-[15px] font-bold text-white leading-tight">{cantidad === 1 ? "artículo elegido" : "artículos elegidos"}<span className="block text-xs font-medium text-zinc-400">Tocá cada dato para poner ✓ o sacar ✕</span></p>
           <button onClick={onLimpiar} aria-label="Quitar la selección" className="w-11 h-11 grid place-items-center rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.07] cursor-pointer"><X size={20} /></button>
         </div>
@@ -534,13 +534,13 @@ export default function Reflectivas({ usuarioActual }) {
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Buscar artículo o código de variante…"
                 aria-label="Buscar artículo"
-                className="w-full min-h-[48px] rounded-2xl bg-[#17171c] border border-white/[0.1] pl-11 pr-11 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70"
+                className="w-full min-h-[48px] rounded-2xl bg-[#17171c] border border-white/[0.1] pl-11 pr-11 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70"
               />
               {q && <button onClick={() => setQ("")} aria-label="Borrar búsqueda" className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 grid place-items-center rounded-lg text-zinc-500 hover:text-white cursor-pointer"><X size={16} /></button>}
             </div>
             <div className="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar pb-0.5" role="tablist" aria-label="Filtrar">
               {FILTROS.map((f) => (
-                <button key={f.id} role="tab" aria-selected={filtro === f.id} onClick={() => setFiltro(f.id)} className={`shrink-0 min-h-[38px] px-4 rounded-full text-sm font-bold border transition-colors cursor-pointer ${filtro === f.id ? "bg-[#FF5A00] border-[#FF5A00] text-black" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.09]"}`}>
+                <button key={f.id} role="tab" aria-selected={filtro === f.id} onClick={() => setFiltro(f.id)} className={`shrink-0 min-h-[38px] px-4 rounded-full text-sm font-bold border transition-colors cursor-pointer ${filtro === f.id ? "bg-cono border-cono text-black" : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:bg-white/[0.09]"}`}>
                   {f.label}
                 </button>
               ))}
@@ -557,7 +557,7 @@ export default function Reflectivas({ usuarioActual }) {
           <Esqueleto />
         ) : !hayArticulos ? (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: suave }} className="rounded-3xl border border-dashed border-white/[0.14] bg-white/[0.02] px-6 py-16 text-center">
-            <span className="mx-auto w-20 h-20 rounded-3xl bg-gradient-to-br from-[#FF5A00]/25 to-[#FFD60A]/10 border border-[#FF5A00]/25 grid place-items-center text-[#ff9a63]"><Sparkles size={34} /></span>
+            <span className="mx-auto w-20 h-20 rounded-3xl bg-gradient-to-br from-cono/25 to-[#FFD60A]/10 border border-cono/25 grid place-items-center text-[#ff9a63]"><Sparkles size={34} /></span>
             <p className="mt-5 text-xl font-extrabold text-white">Todavía no hay artículos</p>
             <p className="mt-2 text-sm text-zinc-400 max-w-md mx-auto">
               {admin ? "Creá un artículo (por ejemplo “2071 Econo”) y elegí qué variantes incluye: 2071NA, 2071RO, 2071AM… Cargás la reflectiva una sola vez para todas." : "El administrador todavía no cargó ningún artículo."}

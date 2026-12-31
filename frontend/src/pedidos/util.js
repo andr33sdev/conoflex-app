@@ -32,6 +32,6 @@ export const avancePedido = (p) => {
 
 export const ESTADOS = {
   PENDIENTE: { texto: "Pendiente", clase: "text-zinc-300 bg-white/[0.07] border-white/[0.12]", punto: "bg-zinc-400" },
-  EN_PROCESO: { texto: "En proceso", clase: "text-[#ff8a4d] bg-[#FF5A00]/12 border-[#FF5A00]/30", punto: "bg-[#FF5A00]" },
+  EN_PROCESO: { texto: "En proceso", clase: "text-[#ff8a4d] bg-cono/12 border-cono/30", punto: "bg-cono" },
   COMPLETADO: { texto: "Completado", clase: "text-emerald-300 bg-emerald-500/12 border-emerald-500/30", punto: "bg-emerald-400" },
 };

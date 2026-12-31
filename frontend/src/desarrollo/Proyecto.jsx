@@ -67,7 +67,7 @@ export default function Proyecto({ id, onVolver, aviso }) {
       <div className="flex-1 grid place-items-center p-6 text-center">
         <div>
           <p className="text-zinc-300">{error}</p>
-          <button onClick={onVolver} className="mt-4 text-sm text-[#FF5A00] cursor-pointer">Volver a la lista</button>
+          <button onClick={onVolver} className="mt-4 text-sm text-cono cursor-pointer">Volver a la lista</button>
         </div>
       </div>
     );
@@ -125,7 +125,7 @@ export default function Proyecto({ id, onVolver, aviso }) {
               return (
                 <li key={e.etapa} className={`${actual ? "flex-[3] sm:flex-1" : "flex-1"} min-w-[24px] sm:min-w-[96px]`}>
                   <button onClick={() => setSeccion("etapas")} className="w-full text-left cursor-pointer" title={e.nombre}>
-                    <div className={`h-1.5 rounded-full ${e.cerrada ? "bg-emerald-400" : actual ? "bg-[#FF5A00]" : e.aprobacion_estado === "PEDIDA" ? "bg-amber-400" : "bg-zinc-800"}`} />
+                    <div className={`h-1.5 rounded-full ${e.cerrada ? "bg-emerald-400" : actual ? "bg-cono" : e.aprobacion_estado === "PEDIDA" ? "bg-amber-400" : "bg-zinc-800"}`} />
                     <span className={`mt-1.5 items-center gap-1 text-[11px] truncate ${actual ? "flex" : "hidden sm:flex"} ${e.cerrada ? "text-emerald-300" : actual ? "text-white font-medium" : "text-zinc-500"}`}>
                       {e.cerrada ? <Check size={12} /> : <span className="tabular-nums">{i + 1}.</span>} {e.nombre}
                     </span>
@@ -137,8 +137,8 @@ export default function Proyecto({ id, onVolver, aviso }) {
 
           <nav className="flex gap-1 mt-2 -mb-px overflow-x-auto" aria-label="Secciones">
             {secciones.map(({ id: sid, texto, icono: Icono }) => (
-              <button key={sid} onClick={() => setSeccion(sid)} aria-current={seccion === sid ? "page" : undefined} className={`px-3.5 py-2.5 text-sm font-medium border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${seccion === sid ? "border-[#FF5A00] text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
-                <Icono size={15} className={seccion === sid ? "text-[#FF5A00]" : ""} /> {texto}
+              <button key={sid} onClick={() => setSeccion(sid)} aria-current={seccion === sid ? "page" : undefined} className={`px-3.5 py-2.5 text-sm font-medium border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${seccion === sid ? "border-cono text-white" : "border-transparent text-zinc-500 hover:text-zinc-200"}`}>
+                <Icono size={15} className={seccion === sid ? "text-cono" : ""} /> {texto}
                 {sid === "archivos" && p.archivos.length > 0 && <span className="text-[11px] text-zinc-500">{p.archivos.length}</span>}
                 {sid === "pruebas" && p.pruebas.length > 0 && <span className="text-[11px] text-zinc-500">{p.pruebas.length}</span>}
               </button>

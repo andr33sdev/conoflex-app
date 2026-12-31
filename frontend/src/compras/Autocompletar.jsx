@@ -49,7 +49,7 @@ export default function Autocompletar({ valor, onTexto, onElegir, opciones, plac
   return (
     <div className={`relative ${className}`} ref={ref}>
       {etiqueta && <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500 mb-1.5">{etiqueta}</span>}
-      <div className="flex items-center gap-2.5 rounded-xl bg-[#17171c] border border-white/[0.1] px-3 min-h-[48px] focus-within:border-[#FF5A00]/70 transition-colors">
+      <div className="flex items-center gap-2.5 rounded-xl bg-[#17171c] border border-white/[0.1] px-3 min-h-[48px] focus-within:border-cono/70 transition-colors">
         {Icono && <Icono size={16} className="text-zinc-500 shrink-0" />}
         <input
           value={valor}
@@ -78,7 +78,7 @@ export default function Autocompletar({ valor, onTexto, onElegir, opciones, plac
                   elegir(o);
                 }}
                 onMouseEnter={() => setActivo(i)}
-                className={`w-full text-left rounded-lg px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${i === activo ? "bg-[#FF5A00]/15" : "hover:bg-white/[0.05]"}`}
+                className={`w-full text-left rounded-lg px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${i === activo ? "bg-cono/15" : "hover:bg-white/[0.05]"}`}
               >
                 <span className="min-w-0">
                   <span className="block text-sm font-bold text-white truncate">{o.titulo}</span>

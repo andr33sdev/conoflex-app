@@ -19,7 +19,7 @@ function Formulario({ inicial, onGuardar, onCerrar }) {
       <form onSubmit={(e) => { e.preventDefault(); onGuardar(f); }} className="flex flex-col gap-3.5">
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de prueba">
           {GRUPOS.map((g) => (
-            <button key={g.id} type="button" role="radio" aria-checked={f.tipo === g.id} onClick={() => setF((x) => ({ ...x, tipo: g.id }))} className={`rounded-xl border px-3 py-2 text-sm font-semibold cursor-pointer ${f.tipo === g.id ? "border-[#FF5A00] bg-[#FF5A00]/10 text-white" : "border-zinc-800 text-zinc-400"}`}>{g.titulo}</button>
+            <button key={g.id} type="button" role="radio" aria-checked={f.tipo === g.id} onClick={() => setF((x) => ({ ...x, tipo: g.id }))} className={`rounded-xl border px-3 py-2 text-sm font-semibold cursor-pointer ${f.tipo === g.id ? "border-cono bg-cono/10 text-white" : "border-zinc-800 text-zinc-400"}`}>{g.titulo}</button>
           ))}
         </div>
         <label className={etiqueta}>Qué se prueba<input autoFocus required value={f.que} onChange={set("que")} placeholder="Ej: Espesor de pared" className={campo} /></label>

@@ -22,7 +22,7 @@ export function Recorrido({ estado }) {
   return (
     <div className="flex gap-1" role="img" aria-label={`Paso ${idx + 1} de 4: ${ESTADO[estado]?.texto || ""}`}>
       {PASOS.map((p, i) => (
-        <span key={p} className={`h-1 flex-1 rounded-full transition-colors ${i <= idx ? (estado === "ENTREGADO" ? "bg-emerald-400" : "bg-gradient-to-r from-[#FF5A00] to-[#FFD60A]") : "bg-white/[0.08]"}`} />
+        <span key={p} className={`h-1 flex-1 rounded-full transition-colors ${i <= idx ? (estado === "ENTREGADO" ? "bg-emerald-400" : "bg-gradient-to-r from-cono to-[#FFD60A]") : "bg-white/[0.08]"}`} />
       ))}
     </div>
   );
@@ -32,7 +32,7 @@ export function BarraRetiro({ retirada, total }) {
   const pct = total > 0 ? Math.min(100, (retirada / total) * 100) : 0;
   return (
     <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-      <div className="h-full rounded-full bg-gradient-to-r from-[#FF5A00] to-[#FFD60A] transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-gradient-to-r from-cono to-[#FFD60A] transition-[width] duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -51,4 +51,4 @@ export function Campo({ etiqueta, ayuda, children, derecha }) {
 }
 
 export const inputCls =
-  "w-full min-h-[52px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#FF5A00]/70 focus:bg-[#1b1b21] transition-colors";
+  "w-full min-h-[52px] rounded-2xl bg-[#17171c] border border-white/[0.1] px-4 text-base text-white placeholder:text-zinc-600 focus:outline-none focus:border-cono/70 focus:bg-[#1b1b21] transition-colors";

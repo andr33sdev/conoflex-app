@@ -52,12 +52,12 @@ function JustificarDia({ operario, fecha, onCerrar, onGuardado }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-[11px] text-zinc-400">Día</label>
-        <input type="date" value={f} max={hoy} onChange={(e) => setF(e.target.value)} className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded-lg outline-none focus:border-[#FF5A00] [color-scheme:dark]" />
+        <input type="date" value={f} max={hoy} onChange={(e) => setF(e.target.value)} className="bg-[#18181b] border border-zinc-700 text-white text-xs p-2 rounded-lg outline-none focus:border-cono [color-scheme:dark]" />
       </div>
-      <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} autoFocus placeholder="Motivo: retiro anticipado por turno médico, falta avisada, permiso, etc." className="w-full bg-[#18181b] border border-zinc-700 focus:border-[#FF5A00] rounded-lg p-2.5 text-sm text-white outline-none resize-y placeholder:text-zinc-600" />
+      <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} autoFocus placeholder="Motivo: retiro anticipado por turno médico, falta avisada, permiso, etc." className="w-full bg-[#18181b] border border-zinc-700 focus:border-cono rounded-lg p-2.5 text-sm text-white outline-none resize-y placeholder:text-zinc-600" />
       {error && <p className="text-xs text-rose-300">{error}</p>}
       <div className="flex items-center gap-2">
-        <button onClick={guardar} disabled={guardando || !motivo.trim()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FF5A00] hover:bg-[#ff7a2e] text-black text-xs font-bold cursor-pointer disabled:opacity-50">{guardando && <Loader2 size={14} className="animate-spin" />} Guardar en Mis notas</button>
+        <button onClick={guardar} disabled={guardando || !motivo.trim()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cono hover:bg-[#ff7a2e] text-black text-xs font-bold cursor-pointer disabled:opacity-50">{guardando && <Loader2 size={14} className="animate-spin" />} Guardar en Mis notas</button>
         <button onClick={onCerrar} className="px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-white cursor-pointer">Cancelar</button>
       </div>
     </div>
@@ -246,7 +246,7 @@ export default function Legajo({ operarioInicial, onCerrar }) {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-zinc-800 bg-[#121212]">
           <h3 className="text-xs font-black tracking-widest uppercase text-white shrink-0">Legajo</h3>
           {soloLectura && <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-sky-300 bg-sky-950/40 border border-sky-800/60 px-2 py-1 rounded shrink-0"><Eye size={11} /> Solo lectura</span>}
-          <select value={operario} onChange={(e) => { setOperario(e.target.value); setDatos(null); setCantNotas(null); }} className="flex-1 min-w-0 bg-[#18181b] border border-zinc-700 text-white font-bold text-xs p-2 rounded focus:border-[#FF5A00] outline-none">
+          <select value={operario} onChange={(e) => { setOperario(e.target.value); setDatos(null); setCantNotas(null); }} className="flex-1 min-w-0 bg-[#18181b] border border-zinc-700 text-white font-bold text-xs p-2 rounded focus:border-cono outline-none">
             {lista.map((o) => <option key={o.nombre} value={o.nombre}>{o.nombre}{o.sanciones ? ` · ${o.sanciones} sanc.` : ""}</option>)}
           </select>
           <button onClick={onCerrar} className="text-zinc-500 hover:text-white p-1 rounded hover:bg-zinc-800 cursor-pointer" aria-label="Cerrar"><X size={16} /></button>
@@ -254,18 +254,18 @@ export default function Legajo({ operarioInicial, onCerrar }) {
 
         <div className={`px-5 py-3 border-b border-zinc-800 flex-wrap items-center gap-1.5 ${tab === "notas" ? "hidden" : "flex"}`}>
           {RANGOS.map((r) => (
-            <button key={r.id} onClick={() => elegirRango(r)} className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${rango === r.id ? "bg-[#FF5A00] text-white" : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>{r.texto}</button>
+            <button key={r.id} onClick={() => elegirRango(r)} className={`px-3 py-1 rounded text-[11px] font-bold cursor-pointer ${rango === r.id ? "bg-cono text-white" : "bg-zinc-900 text-zinc-400 hover:text-white"}`}>{r.texto}</button>
           ))}
           <span className="flex items-center gap-1.5 ml-auto">
-            <input type="date" value={fechas.desde} onChange={(e) => { setRango("otro"); setFechas((f) => ({ ...f, desde: e.target.value })); }} className="bg-[#18181b] border border-zinc-700 text-white font-mono text-[11px] p-1.5 rounded outline-none focus:border-[#FF5A00]" aria-label="Desde" />
+            <input type="date" value={fechas.desde} onChange={(e) => { setRango("otro"); setFechas((f) => ({ ...f, desde: e.target.value })); }} className="bg-[#18181b] border border-zinc-700 text-white font-mono text-[11px] p-1.5 rounded outline-none focus:border-cono" aria-label="Desde" />
             <span className="text-zinc-600 text-xs">a</span>
-            <input type="date" value={fechas.hasta} onChange={(e) => { setRango("otro"); setFechas((f) => ({ ...f, hasta: e.target.value })); }} className="bg-[#18181b] border border-zinc-700 text-white font-mono text-[11px] p-1.5 rounded outline-none focus:border-[#FF5A00]" aria-label="Hasta" />
+            <input type="date" value={fechas.hasta} onChange={(e) => { setRango("otro"); setFechas((f) => ({ ...f, hasta: e.target.value })); }} className="bg-[#18181b] border border-zinc-700 text-white font-mono text-[11px] p-1.5 rounded outline-none focus:border-cono" aria-label="Hasta" />
           </span>
         </div>
 
         <div className="px-5 border-b border-zinc-800 flex gap-1">
           {tabs.map(([id, t]) => (
-            <button key={id} onClick={() => setTab(id)} className={`px-3.5 py-2.5 text-xs font-bold border-b-2 cursor-pointer ${tab === id ? "border-[#FF5A00] text-white" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}>{t}</button>
+            <button key={id} onClick={() => setTab(id)} className={`px-3.5 py-2.5 text-xs font-bold border-b-2 cursor-pointer ${tab === id ? "border-cono text-white" : "border-transparent text-zinc-500 hover:text-zinc-300"}`}>{t}</button>
           ))}
         </div>
 

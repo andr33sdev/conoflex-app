@@ -65,8 +65,8 @@ export default function LibroRecetas({ parent, abierto, onCerrar, onCambio, onNu
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl border border-white/[0.1] bg-white/[0.04] p-1" role="tablist">
-            <button role="tab" aria-selected={tab === "recetas"} onClick={() => setTab("recetas")} className={`min-h-[40px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${tab === "recetas" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}><ScrollText size={15} /> Recetas{recetas ? ` (${recetas.length})` : ""}</button>
-            <button role="tab" aria-selected={tab === "historial"} onClick={() => setTab("historial")} className={`min-h-[40px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${tab === "historial" ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}><History size={15} /> Historial ({historial.length})</button>
+            <button role="tab" aria-selected={tab === "recetas"} onClick={() => setTab("recetas")} className={`min-h-[40px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${tab === "recetas" ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}><ScrollText size={15} /> Recetas{recetas ? ` (${recetas.length})` : ""}</button>
+            <button role="tab" aria-selected={tab === "historial"} onClick={() => setTab("historial")} className={`min-h-[40px] px-4 rounded-lg text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${tab === "historial" ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}><History size={15} /> Historial ({historial.length})</button>
           </div>
           <button onClick={() => onNueva(recetas?.length ?? 0)} className="ml-auto min-h-[46px] px-5 rounded-2xl bg-[#FFD60A] text-black text-[15px] font-extrabold inline-flex items-center gap-2 hover:bg-white active:scale-[0.98] transition-all cursor-pointer shadow-[0_8px_24px_rgba(255,214,10,0.16)]"><Plus size={17} strokeWidth={3} /> Nueva receta</button>
         </div>
@@ -74,7 +74,7 @@ export default function LibroRecetas({ parent, abierto, onCerrar, onCambio, onNu
         {error ? (
           <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-100"><b>No se pudo cargar.</b><p className="text-sm mt-1">{error}</p><button onClick={() => setTick((t) => t + 1)} className="mt-3 min-h-[44px] px-4 rounded-xl bg-white/10 font-bold cursor-pointer">Reintentar</button></div>
         ) : !recetas ? (
-          <div className="py-16 grid place-items-center text-[#FF5A00]"><Loader2 className="animate-spin" size={28} /></div>
+          <div className="py-16 grid place-items-center text-cono"><Loader2 className="animate-spin" size={28} /></div>
         ) : tab === "historial" ? (
           <Historial eventos={historial} />
         ) : (
@@ -82,7 +82,7 @@ export default function LibroRecetas({ parent, abierto, onCerrar, onCambio, onNu
             {alertas.map((a) => <AlertaCambio key={a.id} alerta={a} ocupado={ocupado} onAdoptar={(n) => adoptar(a, n)} onDescartar={() => descartar(a)} />)}
             {recetas.length === 0 ? (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-3xl border border-dashed border-white/[0.14] px-6 py-14 text-center">
-                <span className="mx-auto w-16 h-16 rounded-3xl bg-gradient-to-br from-[#FF5A00]/25 to-[#FFD60A]/10 border border-[#FF5A00]/25 grid place-items-center text-[#ff9a63]"><ScrollText size={28} /></span>
+                <span className="mx-auto w-16 h-16 rounded-3xl bg-gradient-to-br from-cono/25 to-[#FFD60A]/10 border border-cono/25 grid place-items-center text-[#ff9a63]"><ScrollText size={28} /></span>
                 <p className="mt-4 text-lg font-extrabold text-white">Este producto no tiene recetas</p>
                 <p className="mt-1 text-sm text-zinc-400">Creá la primera con la fórmula por tachada.</p>
               </motion.div>

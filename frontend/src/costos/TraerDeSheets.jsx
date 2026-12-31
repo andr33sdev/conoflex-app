@@ -82,7 +82,7 @@ export default function TraerDeSheets({ onListo }) {
           <form onSubmit={(e) => { e.preventDefault(); revisar(url); }} className="flex flex-col gap-2">
             <label htmlFor="sheets-url" className="text-sm text-zinc-400">Link de la planilla (Compartir → «Cualquier persona con el enlace»)</label>
             <div className="flex gap-2">
-              <input id="sheets-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" className="flex-1 min-w-0 min-h-[46px] rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-[#FF5A00]/60 px-3 text-sm text-white outline-none" />
+              <input id="sheets-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" className="flex-1 min-w-0 min-h-[46px] rounded-xl bg-white/[0.05] border border-white/[0.1] focus:border-cono/60 px-3 text-sm text-white outline-none" />
               <button type="submit" disabled={cargando || !url.trim()} className="min-h-[46px] px-4 rounded-xl bg-white text-black text-sm font-extrabold cursor-pointer disabled:opacity-40 inline-flex items-center gap-2">
                 {cargando ? <Loader2 size={16} className="animate-spin" /> : "Revisar"}
               </button>

@@ -44,14 +44,14 @@ export default function Lista({ onAbrir, aviso }) {
             <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">Desarrollo de productos</h1>
             <p className="text-sm text-zinc-500 mt-1">Productos nuevos y cambios, de la idea al lanzamiento.</p>
           </div>
-          <button onClick={() => setNuevo(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#FF5A00] hover:bg-[#ff7a2e] text-black cursor-pointer">
+          <button onClick={() => setNuevo(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-cono hover:bg-[#ff7a2e] text-black cursor-pointer">
             <Plus size={18} /> Nuevo
           </button>
         </header>
 
         {pendientes.length > 0 && (
-          <section className="mt-6 rounded-2xl border border-[#FF5A00]/40 bg-[#FF5A00]/[0.06] p-4" aria-label="Te esperan">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><BellRing size={16} className="text-[#FF5A00]" /> Te esperan</h2>
+          <section className="mt-6 rounded-2xl border border-cono/40 bg-cono/[0.06] p-4" aria-label="Te esperan">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><BellRing size={16} className="text-cono" /> Te esperan</h2>
             <ul className="mt-3 flex flex-col gap-2">
               {pendientes.map((p) => (
                 <li key={p.id}>
@@ -64,7 +64,7 @@ export default function Lista({ onAbrir, aviso }) {
                         {p.espera_mi_enterado && "Confirmar que estás enterado"}
                       </span>
                     </span>
-                    <span className="text-xs font-semibold text-[#FF5A00] shrink-0">Ver</span>
+                    <span className="text-xs font-semibold text-cono shrink-0">Ver</span>
                   </button>
                 </li>
               ))}
@@ -82,7 +82,7 @@ export default function Lista({ onAbrir, aviso }) {
           </div>
           <label className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar desarrollo" className="w-full bg-black border border-zinc-800 focus:border-[#FF5A00] rounded-xl pl-9 pr-3 py-2 text-sm text-white outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar desarrollo" className="w-full bg-black border border-zinc-800 focus:border-cono rounded-xl pl-9 pr-3 py-2 text-sm text-white outline-none" />
           </label>
         </div>
 
@@ -102,7 +102,7 @@ export default function Lista({ onAbrir, aviso }) {
                   <div className="relative aspect-[16/9] bg-zinc-950">
                     {p.portada_id ? <ImagenPrivada id={p.portada_id} alt="" className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" /> : <div className="w-full h-full grid place-items-center text-zinc-800">{p.tipo === "MODIFICACION" ? <Wrench size={40} /> : <ImageIcon size={40} />}</div>}
                     <span className={`absolute top-2.5 left-2.5 text-[11px] font-semibold px-2 py-0.5 rounded-full border backdrop-blur ${ESTADOS[p.estado]?.clase}`}>{ESTADOS[p.estado]?.texto}</span>
-                    {(p.espera_mi_aprobacion.length > 0 || p.espera_mi_enterado) && <span className="absolute top-2.5 right-2.5 w-3 h-3 rounded-full bg-[#FF5A00] ring-4 ring-black/40" title="Espera una acción tuya" />}
+                    {(p.espera_mi_aprobacion.length > 0 || p.espera_mi_enterado) && <span className="absolute top-2.5 right-2.5 w-3 h-3 rounded-full bg-cono ring-4 ring-black/40" title="Espera una acción tuya" />}
                   </div>
                   <div className="p-4">
                     <p className="text-[11px] text-zinc-500 font-medium tracking-wide">{p.codigo} · {p.tipo === "MODIFICACION" ? "Modificación" : "Producto nuevo"}</p>

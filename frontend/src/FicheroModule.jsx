@@ -1049,9 +1049,9 @@ export default function FicheroModule() {
   const renderIconoOrden = (campo) => {
     if (columnaOrden !== campo) return null;
     return direccionOrden === "asc" ? (
-      <ArrowUp size={12} className="text-[#FF5A00]" />
+      <ArrowUp size={12} className="text-cono" />
     ) : (
-      <ArrowDown size={12} className="text-[#FF5A00]" />
+      <ArrowDown size={12} className="text-cono" />
     );
   };
 
@@ -1092,7 +1092,7 @@ export default function FicheroModule() {
           <h1 className="cf-h1-largo text-lg md:text-2xl font-black italic tracking-tighter uppercase text-white leading-none">
             CONTROL DE ASISTENCIA Y TARIFAS
           </h1>
-          <p className="text-[#FF5A00] font-bold text-[10px] md:text-[11px] tracking-widest uppercase mt-1">
+          <p className="text-cono font-bold text-[10px] md:text-[11px] tracking-widest uppercase mt-1">
             CONVENIO UOYEP - INDUSTRIA DEL PLÁSTICO
           </p>
         </div>
@@ -1129,8 +1129,8 @@ export default function FicheroModule() {
               size={14}
               className={
                 sincronizandoWeb
-                  ? "animate-spin text-[#FF5A00] shrink-0"
-                  : "text-[#FF5A00] shrink-0"
+                  ? "animate-spin text-cono shrink-0"
+                  : "text-cono shrink-0"
               }
             />
             <span>
@@ -1143,7 +1143,7 @@ export default function FicheroModule() {
             onClick={() => setModalCategoriasAbierto(true)}
             className="bg-[#18181b] hover:bg-[#27272a] border border-zinc-700 text-white font-bold uppercase tracking-widest text-[10px] px-2 sm:px-3.5 py-2.5 rounded flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-sm"
           >
-            <Tag size={14} className="text-[#FF5A00] shrink-0" />
+            <Tag size={14} className="text-cono shrink-0" />
             <span>
               <span className="hidden 2xl:inline">ASIGNAR </span>CATEGORÍAS
             </span>
@@ -1155,7 +1155,7 @@ export default function FicheroModule() {
             aria-label="Cierre de quincena"
             className="bg-[#18181b] hover:bg-[#27272a] border border-zinc-700 text-white font-bold uppercase tracking-widest text-[10px] px-2 sm:px-3.5 py-2.5 rounded flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-sm"
           >
-            <CheckSquare size={14} className="text-[#FF5A00] shrink-0" />
+            <CheckSquare size={14} className="text-cono shrink-0" />
             <span className="hidden 2xl:inline">CIERRE</span>
           </button>
 
@@ -1166,7 +1166,7 @@ export default function FicheroModule() {
               aria-label="Cambios en las fichadas"
               className="bg-[#18181b] hover:bg-[#27272a] border border-zinc-700 text-white font-bold uppercase tracking-widest text-[10px] px-2 sm:px-3.5 py-2.5 rounded flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer shadow-sm"
             >
-              <Clock size={14} className="text-[#FF5A00] shrink-0" />
+              <Clock size={14} className="text-cono shrink-0" />
               <span className="hidden 2xl:inline">CAMBIOS</span>
             </button>
           )}
@@ -1206,7 +1206,7 @@ export default function FicheroModule() {
             </button>
             <button
               onClick={() => setMostrarOperariosMobile(!mostrarOperariosMobile)}
-              className="flex-1 bg-[#FF5A00]/10 border border-[#FF5A00] text-[#FF5A00] py-2.5 rounded text-[10px] font-bold tracking-widest flex items-center justify-center gap-2 cursor-pointer uppercase"
+              className="flex-1 bg-cono/10 border border-cono text-cono py-2.5 rounded text-[10px] font-bold tracking-widest flex items-center justify-center gap-2 cursor-pointer uppercase"
             >
               <Users size={14} />
               {mostrarOperariosMobile ? "OCULTAR OP." : "VER OP."}
@@ -1245,7 +1245,7 @@ export default function FicheroModule() {
                       }}
                       className={`w-full text-left py-2 px-2.5 rounded flex items-center justify-between transition-colors cursor-pointer ${
                         activo
-                          ? "text-white bg-[#161616] border-l-2 border-[#FF5A00]"
+                          ? "text-white bg-[#161616] border-l-2 border-cono"
                           : "text-zinc-500 hover:text-zinc-300"
                       }`}
                     >
@@ -1253,7 +1253,7 @@ export default function FicheroModule() {
                         <span className="text-[11px] font-bold tracking-wider uppercase truncate block">
                           {op.nombre}
                         </span>
-                        <span className="text-[9px] text-[#FF5A00] font-mono tracking-tight block">
+                        <span className="text-[9px] text-cono font-mono tracking-tight block">
                           {catObj ? catObj.nombre : "Sin categoría"}
                         </span>
                       </div>
@@ -1272,7 +1272,7 @@ export default function FicheroModule() {
                     <span>
                       {NOMBRES_MESES[mesCalendario.mes]} {mesCalendario.anio}
                     </span>
-                    <span className="text-[#FF5A00]">
+                    <span className="text-cono">
                       ({operarioSeleccionado})
                     </span>
                     <span className="text-[10px] bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded font-mono">
@@ -1316,7 +1316,7 @@ export default function FicheroModule() {
                     {puedeLegajo && (
                       <button
                         onClick={() => setLegajoAbierto(true)}
-                        className="text-[9px] font-bold uppercase tracking-wider text-[#FF5A00] bg-[#FF5A00]/10 border border-[#FF5A00]/30 hover:bg-[#FF5A00]/20 px-2 py-0.5 rounded cursor-pointer transition-colors flex items-center gap-1"
+                        className="text-[9px] font-bold uppercase tracking-wider text-cono bg-cono/10 border border-cono/30 hover:bg-cono/20 px-2 py-0.5 rounded cursor-pointer transition-colors flex items-center gap-1"
                         title="Legajo: resumen por fechas, producción y amonestaciones"
                       >
                         <Users size={11} />
@@ -1366,7 +1366,7 @@ export default function FicheroModule() {
                         }}
                         className="w-full text-left px-3.5 py-2.5 text-xs font-bold text-zinc-300 hover:text-white hover:bg-zinc-800/80 flex items-center gap-2.5 transition-colors cursor-pointer uppercase tracking-wider"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A00]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-cono" />
                         Exportar este operario
                       </button>
                       <button
@@ -1472,7 +1472,7 @@ export default function FicheroModule() {
                         ))}
                       </div>
                       <div className="flex items-center justify-between mt-2.5 pt-1.5 border-t border-zinc-800 print:border-gray-300">
-                        <span className="text-[#FF5A00] font-black uppercase tracking-wider text-[10px]">Total del período</span>
+                        <span className="text-cono font-black uppercase tracking-wider text-[10px]">Total del período</span>
                         <span className="font-mono text-zinc-400 text-[10px]">
                           {HS(totalesMesOperario.totalHsSeleccion)} · <span className="text-emerald-400 print:text-emerald-700 font-black text-[12px]">{ARS(totalesMesOperario.totalPesosSeleccion)}</span>
                         </span>
@@ -1716,7 +1716,7 @@ export default function FicheroModule() {
                       esFeriado
                         ? "border-purple-500 bg-purple-950/25"
                         : estaTildado
-                          ? "border-[#FF5A00] bg-[#141414]"
+                          ? "border-cono bg-[#141414]"
                           : "border-zinc-750 print:border-gray-300 bg-[#111111] print:bg-white hover:border-zinc-500"
                     }`}
                   >
@@ -1729,7 +1729,7 @@ export default function FicheroModule() {
                             onClick={(e) => e.stopPropagation()}
                             onChange={() => alternarTildeDia(celda.fechaISO)}
                             title="Tildar para liquidar horas extras de este día"
-                            className="w-3.5 h-3.5 accent-[#FF5A00] rounded cursor-pointer print:hidden"
+                            className="w-3.5 h-3.5 accent-cono rounded cursor-pointer print:hidden"
                           />
                         )}
                         <span className="text-[10px] md:text-xs font-black text-white print:text-black">
@@ -1873,7 +1873,7 @@ export default function FicheroModule() {
                     onClick={() => setFiltroTipo(tipo)}
                     className={`flex-1 sm:flex-none px-2 sm:px-4 py-1.5 text-[9px] md:text-[10px] font-bold uppercase tracking-widest rounded transition-colors cursor-pointer ${
                       filtroTipo === tipo
-                        ? "bg-[#FF5A00] text-white"
+                        ? "bg-cono text-white"
                         : "text-zinc-500 hover:text-zinc-300"
                     }`}
                   >
@@ -1884,7 +1884,7 @@ export default function FicheroModule() {
 
               <button
                 onClick={() => setVista("calendario")}
-                className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-[#FF5A00]/10 border border-[#FF5A00] hover:bg-[#FF5A00] text-white text-[9px] md:text-[10px] font-bold uppercase tracking-widest rounded transition-all cursor-pointer shadow-md shadow-[#FF5A00]/20 shrink-0"
+                className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-cono/10 border border-cono hover:bg-cono text-white text-[9px] md:text-[10px] font-bold uppercase tracking-widest rounded transition-all cursor-pointer shadow-md shadow-cono/20 shrink-0"
               >
                 <CalendarIcon size={14} />
                 <span className="hidden sm:inline">CALENDARIO</span>
@@ -1986,7 +1986,7 @@ export default function FicheroModule() {
                           <td className="py-0 px-3 sm:px-5 text-[11px] sm:text-xs text-zinc-200 font-bold uppercase tracking-tight truncate max-w-[100px] sm:max-w-none">
                             {f.nombre}
                           </td>
-                          <td className="py-0 px-3 sm:px-5 text-[10px] text-[#FF5A00] font-mono uppercase font-bold">
+                          <td className="py-0 px-3 sm:px-5 text-[10px] text-cono font-mono uppercase font-bold">
                             {catObj ? catObj.nombre : "-"}
                           </td>
                           <td className="py-0 px-3 sm:px-5 text-center">
@@ -2056,7 +2056,7 @@ export default function FicheroModule() {
           <div className="bg-[#0D0D0D] border border-zinc-800 rounded-xl w-full max-w-md shadow-2xl flex flex-col overflow-hidden text-zinc-200">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-[#121212]">
               <div className="flex items-center gap-2.5">
-                <Sliders size={18} className="text-[#FF5A00]" />
+                <Sliders size={18} className="text-cono" />
                 <h3 className="text-xs font-black tracking-widest uppercase text-white">
                   Configurar Día: {diaConfigurando.fechaISO}
                 </h3>
@@ -2129,14 +2129,14 @@ export default function FicheroModule() {
 
               <div className="border border-zinc-800 p-3.5 rounded-lg bg-[#121212] flex flex-col gap-4">
                 <div className="flex items-center gap-1.5 pb-2 border-b border-zinc-800">
-                  <span className="font-bold text-[#FF5A00] uppercase tracking-wider text-[11px]">
+                  <span className="font-bold text-cono uppercase tracking-wider text-[11px]">
                     Ajuste Individual: {operarioSeleccionado}
                   </span>
                 </div>
 
                 <div>
                   <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-1.5 flex items-center gap-1.5">
-                    <Clock size={12} className="text-[#FF5A00]" />
+                    <Clock size={12} className="text-cono" />
                     Hora de inicio pactada (Opcional):
                   </label>
                   <input
@@ -2144,7 +2144,7 @@ export default function FicheroModule() {
                     value={formHoraInicio}
                     onChange={(e) => setFormHoraInicio(e.target.value)}
                     placeholder="Ej: 15:00"
-                    className="w-full bg-[#18181b] border border-zinc-700 text-white font-mono font-bold text-xs p-2 rounded focus:border-[#FF5A00] outline-none"
+                    className="w-full bg-[#18181b] border border-zinc-700 text-white font-mono font-bold text-xs p-2 rounded focus:border-cono outline-none"
                   />
                   <p className="text-[9px] text-zinc-500 mt-1">
                     Dejá vacío si querés usar la fichada real con tolerancia
@@ -2165,7 +2165,7 @@ export default function FicheroModule() {
                         value="ESTANDAR"
                         checked={formTipoHoras === "ESTANDAR"}
                         onChange={() => setFormTipoHoras("ESTANDAR")}
-                        className="accent-[#FF5A00]"
+                        className="accent-cono"
                       />
                       <span>Estándar (según la categoría)</span>
                     </label>
@@ -2177,9 +2177,9 @@ export default function FicheroModule() {
                         value="TODAS_EXTRA"
                         checked={formTipoHoras === "TODAS_EXTRA"}
                         onChange={() => setFormTipoHoras("TODAS_EXTRA")}
-                        className="accent-[#FF5A00]"
+                        className="accent-cono"
                       />
-                      <span className="text-[#FF5A00] font-bold">
+                      <span className="text-cono font-bold">
                         Todas las horas son extras (0 hs normales)
                       </span>
                     </label>
@@ -2191,7 +2191,7 @@ export default function FicheroModule() {
                         value="PERSONALIZADO"
                         checked={formTipoHoras === "PERSONALIZADO"}
                         onChange={() => setFormTipoHoras("PERSONALIZADO")}
-                        className="accent-[#FF5A00]"
+                        className="accent-cono"
                       />
                       <span>Personalizado</span>
                     </label>
@@ -2210,7 +2210,7 @@ export default function FicheroModule() {
                           onChange={(e) =>
                             setFormHsNormalesPersonalizadas(e.target.value)
                           }
-                          className="w-20 bg-[#18181b] border border-zinc-700 text-white font-mono font-bold text-xs p-1.5 rounded focus:border-[#FF5A00] outline-none"
+                          className="w-20 bg-[#18181b] border border-zinc-700 text-white font-mono font-bold text-xs p-1.5 rounded focus:border-cono outline-none"
                         />
                       </div>
                     )}
@@ -2230,7 +2230,7 @@ export default function FicheroModule() {
               <button
                 type="button"
                 onClick={guardarConfiguracionDia}
-                className="bg-[#FF5A00] hover:bg-[#ff6e1f] text-white font-bold uppercase tracking-widest text-[10px] px-5 py-2 rounded transition cursor-pointer shadow-md"
+                className="bg-cono hover:bg-[#ff6e1f] text-white font-bold uppercase tracking-widest text-[10px] px-5 py-2 rounded transition cursor-pointer shadow-md"
               >
                 Guardar Ajuste
               </button>
@@ -2250,7 +2250,7 @@ export default function FicheroModule() {
           <div className="bg-[#0D0D0D] border border-zinc-800 rounded-xl w-full max-w-2xl shadow-2xl flex flex-col overflow-hidden text-zinc-200">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-[#121212]">
               <div className="flex items-center gap-2.5">
-                <Tag size={18} className="text-[#FF5A00]" />
+                <Tag size={18} className="text-cono" />
                 <h3 className="text-xs font-black tracking-widest uppercase text-white">
                   Asignar Categorías a Operarios (UOYEP)
                 </h3>
@@ -2337,7 +2337,7 @@ export default function FicheroModule() {
                           onChange={(e) =>
                             cambiarAsignacion(op.nombre, e.target.value)
                           }
-                          className="w-full bg-[#18181b] border border-zinc-700 text-xs font-bold text-white rounded p-2 focus:border-[#FF5A00] outline-none cursor-pointer uppercase"
+                          className="w-full bg-[#18181b] border border-zinc-700 text-xs font-bold text-white rounded p-2 focus:border-cono outline-none cursor-pointer uppercase"
                         >
                           <option value="">-- Sin categoría --</option>
                           {categoriasUOYEP.map((c) => {
@@ -2396,7 +2396,7 @@ export default function FicheroModule() {
                     <span>
                       {NOMBRES_MESES[mesExportMulti.mes]} {mesExportMulti.anio}
                     </span>
-                    <span className="text-[#FF5A00]">({nombreOp})</span>
+                    <span className="text-cono">({nombreOp})</span>
                   </h2>
                 </div>
 
@@ -2539,7 +2539,7 @@ export default function FicheroModule() {
           <div className="bg-[#0D0D0D] border border-zinc-800 rounded-xl w-full max-w-lg shadow-[0_0_50px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-zinc-200">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-[#121212]">
               <div className="flex items-center gap-2.5">
-                <Users size={18} className="text-[#FF5A00]" />
+                <Users size={18} className="text-cono" />
                 <h3 className="text-xs font-black tracking-widest uppercase text-white">
                   Exportar Varios Operarios
                 </h3>
@@ -2563,7 +2563,7 @@ export default function FicheroModule() {
                     const [anio, mes] = e.target.value.split("-").map(Number);
                     setMesExportMulti({ anio, mes });
                   }}
-                  className="w-full bg-[#141414] border border-zinc-800 text-xs font-bold text-white rounded px-3 py-2.5 focus:border-[#FF5A00] outline-none cursor-pointer uppercase tracking-wider"
+                  className="w-full bg-[#141414] border border-zinc-800 text-xs font-bold text-white rounded px-3 py-2.5 focus:border-cono outline-none cursor-pointer uppercase tracking-wider"
                 >
                   {mesesDisponibles.map((item) => (
                     <option
@@ -2591,7 +2591,7 @@ export default function FicheroModule() {
                           listaOperarios.map((o) => o.nombre),
                         )
                       }
-                      className="text-[9px] font-bold text-[#FF5A00] hover:underline uppercase tracking-wider cursor-pointer"
+                      className="text-[9px] font-bold text-cono hover:underline uppercase tracking-wider cursor-pointer"
                     >
                       Todos
                     </button>
@@ -2631,7 +2631,7 @@ export default function FicheroModule() {
                               );
                             }
                           }}
-                          className="accent-[#FF5A00] w-4 h-4 rounded cursor-pointer"
+                          className="accent-cono w-4 h-4 rounded cursor-pointer"
                         />
                         <span className="text-xs font-bold text-zinc-300 uppercase tracking-wide">
                           {op.nombre}

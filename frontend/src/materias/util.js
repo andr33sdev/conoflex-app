@@ -34,7 +34,7 @@ export function estadoDe(m) {
 
 export const TONO = {
   sin: { texto: "Sin stock", color: "#fb7185", clase: "text-rose-300", punto: "bg-rose-400", chip: "bg-rose-500/12 text-rose-300 border-rose-500/30" },
-  reponer: { texto: "Reponer", color: "#FF5A00", clase: "text-[#ff8a4d]", punto: "bg-[#FF5A00]", chip: "bg-[#FF5A00]/12 text-[#ff8a4d] border-[#FF5A00]/30" },
+  reponer: { texto: "Reponer", color: "#FF5A00", clase: "text-[#ff8a4d]", punto: "bg-cono", chip: "bg-cono/12 text-[#ff8a4d] border-cono/30" },
   ok: { texto: "Stock ok", color: "#34d399", clase: "text-emerald-300", punto: "bg-emerald-400", chip: "bg-emerald-500/12 text-emerald-300 border-emerald-500/30" },
 };
 

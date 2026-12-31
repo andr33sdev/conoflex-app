@@ -80,7 +80,7 @@ export default function PlanificacionProduccion() {
         <header className="flex flex-wrap items-center gap-x-3 gap-y-3 mb-4">
           <div role="tablist" aria-label="Vista del módulo" className="flex items-center rounded-xl bg-white/[0.05] border border-white/[0.07] p-1 mr-auto">
             {[["plan", "Planificar"], ["gantt", "Gantt"], ["producido", "Producido"], ["calidad", "Calidad"], ["lote", "Lote"]].map(([id, t]) => (
-              <button key={id} role="tab" aria-selected={vista === id} onClick={() => setVista(id)} className={`min-h-[36px] px-4 rounded-lg text-sm font-bold transition-colors cursor-pointer ${vista === id ? "bg-[#FF5A00] text-black" : "text-zinc-400 hover:text-white"}`}>{t}</button>
+              <button key={id} role="tab" aria-selected={vista === id} onClick={() => setVista(id)} className={`min-h-[36px] px-4 rounded-lg text-sm font-bold transition-colors cursor-pointer ${vista === id ? "bg-cono text-black" : "text-zinc-400 hover:text-white"}`}>{t}</button>
             ))}
           </div>
           {(vista === "plan" || vista === "gantt") && (

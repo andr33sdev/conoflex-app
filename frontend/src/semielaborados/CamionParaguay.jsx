@@ -41,7 +41,7 @@ export default function CamionParaguay({ onClose }) {
         </button>
         <div className="p-6 pb-4 pr-14">
           <h3 className="text-2xl font-extrabold text-white flex items-center gap-2.5">
-            <Truck size={24} className="text-[#FF5A00]" /> Próximo camión de Paraguay
+            <Truck size={24} className="text-cono" /> Próximo camión de Paraguay
           </h3>
           <p className="text-zinc-500 text-sm mt-1">Anotá cuánto pedir de cada producto. La sugerencia cubre {data?.meses_cobertura || 3} meses de ventas.</p>
           <div className="mt-4">
@@ -52,7 +52,7 @@ export default function CamionParaguay({ onClose }) {
               <span>referencia {fmt(cap)} u.</span>
             </div>
             <div className="h-1.5 bg-zinc-900">
-              <div className={`h-full ${total > cap ? "bg-[#FF0055]" : "bg-[#FF5A00]"}`} style={{ width: `${pct}%` }} />
+              <div className={`h-full ${total > cap ? "bg-[#FF0055]" : "bg-cono"}`} style={{ width: `${pct}%` }} />
             </div>
           </div>
         </div>
@@ -84,10 +84,10 @@ export default function CamionParaguay({ onClose }) {
                       onChange={(e) => setBorrador((b) => ({ ...b, [i.id]: e.target.value }))}
                       onBlur={(e) => guardar(i, e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                      className="w-28 bg-transparent border border-zinc-800 focus:border-[#FF5A00] text-white text-right px-3 py-1.5 text-sm outline-none"
+                      className="w-28 bg-transparent border border-zinc-800 focus:border-cono text-white text-right px-3 py-1.5 text-sm outline-none"
                     />
                     {i.sugerido > 0 && i.cantidad !== i.sugerido && (
-                      <button onClick={() => guardar(i, i.sugerido)} className="text-[11px] text-[#FF5A00] hover:underline cursor-pointer">
+                      <button onClick={() => guardar(i, i.sugerido)} className="text-[11px] text-cono hover:underline cursor-pointer">
                         Sugerido: {fmt(i.sugerido)}
                       </button>
                     )}

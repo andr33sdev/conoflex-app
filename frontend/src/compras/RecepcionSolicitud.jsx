@@ -11,7 +11,7 @@ const unidad = unidadCorta;
 function Barra({ pct }) {
   return (
     <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className={`h-full rounded-full transition-all duration-500 ${pct >= 100 ? "bg-emerald-500" : "bg-[#FF5A00]"}`} style={{ width: `${pct}%` }} />
+      <div className={`h-full rounded-full transition-all duration-500 ${pct >= 100 ? "bg-emerald-500" : "bg-cono"}`} style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -105,7 +105,7 @@ function Renglon({ item, materias, opcionesMP, onCambio, toast }) {
       <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-3 mt-4">
         <div>
           <Etiqueta>Nº de O.C.</Etiqueta>
-          <input value={oc} onChange={(e) => setOc(e.target.value)} onBlur={guardarOC} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} placeholder="Sin O.C." className="w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.1] px-3 text-[15px] font-bold text-white placeholder:text-zinc-600 outline-none focus:border-[#FF5A00]/70" />
+          <input value={oc} onChange={(e) => setOc(e.target.value)} onBlur={guardarOC} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} placeholder="Sin O.C." className="w-full min-h-[48px] rounded-xl bg-[#17171c] border border-white/[0.1] px-3 text-[15px] font-bold text-white placeholder:text-zinc-600 outline-none focus:border-cono/70" />
         </div>
         <div>
           <Etiqueta>Ingreso de mercadería</Etiqueta>
@@ -147,7 +147,7 @@ export default function RecepcionSolicitud({ abierto, solicitud, materias, onCer
         <>
           <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 mb-4">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-sm font-bold text-zinc-300 flex items-center gap-2"><PackageCheck size={16} className="text-[#FF5A00]" /> Avance general</span>
+              <span className="text-sm font-bold text-zinc-300 flex items-center gap-2"><PackageCheck size={16} className="text-cono" /> Avance general</span>
               <span className="text-lg font-extrabold text-white tabular-nums">{av.pct}%</span>
             </div>
             <Barra pct={av.pct} />

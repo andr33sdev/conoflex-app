@@ -13,8 +13,8 @@ function Fichas({ opciones, valor, onChange, etiqueta }) {
       {opciones.map((o) => {
         const sel = valor === o.v;
         return (
-          <button key={o.v} type="button" role="radio" aria-checked={sel} onClick={() => onChange(o.v)} className={`relative min-h-[46px] px-4 rounded-xl text-[15px] font-bold border transition-colors cursor-pointer ${sel ? "border-[#FF5A00]/60 text-white" : "border-white/[0.09] text-zinc-400 hover:text-white bg-[#17171c]"}`}>
-            {sel && <motion.span layoutId={`ficha-${etiqueta}`} className="absolute inset-0 rounded-xl bg-[#FF5A00]/15" transition={{ duration: 0.3, ease: EASE }} />}
+          <button key={o.v} type="button" role="radio" aria-checked={sel} onClick={() => onChange(o.v)} className={`relative min-h-[46px] px-4 rounded-xl text-[15px] font-bold border transition-colors cursor-pointer ${sel ? "border-cono/60 text-white" : "border-white/[0.09] text-zinc-400 hover:text-white bg-[#17171c]"}`}>
+            {sel && <motion.span layoutId={`ficha-${etiqueta}`} className="absolute inset-0 rounded-xl bg-cono/15" transition={{ duration: 0.3, ease: EASE }} />}
             <span className="relative">{o.t}</span>
           </button>
         );
